@@ -1,13 +1,19 @@
 import React, { useEffect, useState } from 'react';
-import { Alert, Linking, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, Linking, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as DocumentPicker from 'expo-document-picker';
 import * as Location from 'expo-location';
 import { rpc, supabase, uploadDocument } from '../lib/supabase';
-import RideMap, { useMyPosition } from '../RideMap';
+import MapScreen from '../MapScreen';
+import { useMyPosition } from '../RideMap';
+import { Activity, Menu, Tabs } from './Shared';
 import { giveConsent, hasConsent, startTracking, stopTracking } from '../lib/tracking';
-import { ACTIVE, Btn, Choice, Input, money, s, STATUS, useAction, usePolling } from '../ui';
+import { ACTIVE, Btn, C, Choice, Input, money, Page, PlaceRow, s, useAction, usePolling } from '../ui';
 
-export default function Driver({ userId }) {
+const TABS = [['home', 'steering', 'Início'], ['rides', 'cash-multiple', 'Ganhos'], ['menu', 'menu', 'Menu']];
+
+export default function Driver({ userId, profile, onProfile, onSignOut }) {
+  const [tab, setTab] = useState('home'), [map, setMap] = useState({}), here = useMyPosition(false), { top } = useSafeAreaInsets();
   const [state, setState] = useState(null);
   const load = async () => {
     const [d, r] = await Promise.all([
@@ -24,15 +30,31 @@ export default function Driver({ userId }) {
   // religa o GPS se o app foi fechado enquanto o motorista estava online
   useEffect(() => { if (state) shouldTrack ? resume() : stopTracking().catch(() => {}); }, [!!state, shouldTrack]);
   const warning = !!gpsError && <Btn title={`GPS parado: ${gpsError} Toque para tentar de novo`} onPress={resume} />;
-  if (!state) return <Text style={s.muted}>Carregando…</Text>;
-  const { driver } = state;
-  if (!driver || driver.application_status === 'rejected')
-    return <Application userId={userId} reason={driver?.rejection_reason} reload={load} />;
-  if (active) return <>{warning}<Trip ride={active} reload={load} /></>;
-  if (!driver.approved) return (
-    <><Text style={s.heading}>Cadastro em análise</Text>
-      <Text style={s.muted}>Recebemos seus documentos. Você poderá aceitar corridas depois da aprovação.</Text></>);
-  return <>{warning}<Available driver={driver} reload={load} /></>;
+  const driver = state?.driver;
+  let home;
+  if (!state) home = <Page title="Carregando…" top={top}><ActivityIndicator color={C.white} /></Page>;
+  else if (!driver || driver.application_status === 'rejected')
+    home = <Page title="Cadastro de motorista" top={top}><Application userId={userId} reason={driver?.rejection_reason} reload={load} /></Page>;
+  else if (!active && !driver.approved) home = (
+    <Page title="Cadastro em análise" top={top}>
+      <Text style={s.muted}>Recebemos seus documentos. Você poderá aceitar corridas depois da aprovação. Esta tela muda sozinha quando sair o resultado.</Text>
+      <View style={s.card}><PlaceRow icon={driver.vehicle_type === 'moto' ? 'motorbike' : 'car'} title={driver.vehicle_model} detail={driver.plate} /></View>
+    </Page>);
+  else home = (
+    <MapScreen map={{ ...(active ? map : {}), ...(here && { driver: here }), vehicle: driver.vehicle_type }}>
+      {warning}
+      {active ? <Trip ride={active} reload={load} setMap={setMap} /> : <Available driver={driver} reload={load} />}
+    </MapScreen>);
+  return (
+    <View style={{ flex: 1 }}>
+      <View style={{ flex: 1 }}>{home}
+        {tab !== 'home' && <View style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }}>
+          {tab === 'rides' ? <Activity driver rides={state?.rides} /> : <Menu {...{ profile, onProfile, onSignOut }} />}
+        </View>}
+      </View>
+      <Tabs items={TABS} tab={tab} onTab={setTab} />
+    </View>
+  );
 }
 
 function Application({ userId, reason, reload }) {
@@ -54,7 +76,6 @@ function Application({ userId, reason, reload }) {
   });
   return (
     <>
-      <Text style={s.heading}>Cadastro de motorista</Text>
       {!!reason && <Text style={s.bold}>Cadastro reprovado: {reason}. Corrija e envie de novo.</Text>}
       <Choice value={f.type} onChange={set('type')} options={[['moto', 'Moto'], ['car', 'Carro']]} />
       <Input placeholder="Modelo do veículo" value={f.model} onChangeText={set('model')} />
@@ -94,7 +115,8 @@ function Available({ driver, reload }) {
   });
   return (
     <>
-      <Text style={s.heading}>{driver.is_online ? 'Você está online' : 'Você está offline'}</Text>
+      <Text style={[s.heading, { marginTop: 0, color: driver.is_online ? C.green : C.white }]}>{driver.is_online ? 'Você está online' : 'Você está offline'}</Text>
+      <Text style={s.muted}>{driver.is_online ? 'O celular toca quando aparecer uma corrida perto, mesmo com a tela apagada.' : 'Fique online para receber corridas.'}</Text>
       <Btn title={driver.is_online ? 'Ficar offline' : 'Ficar online'} secondary={driver.is_online} disabled={busy} onPress={toggle} />
       {driver.is_online && <Text style={s.heading}>Solicitações próximas</Text>}
       {driver.is_online && !list.length && <Text style={s.muted}>Nenhuma corrida no momento.</Text>}
@@ -110,27 +132,25 @@ function Available({ driver, reload }) {
   );
 }
 
+const STATUS_DRIVER = { accepted: 'Busque o passageiro', arrived: 'Aguardando embarque', in_progress: 'Em viagem' };
 const NEXT = { accepted: ['arrived', 'Cheguei ao local'], arrived: ['in_progress', 'Iniciar viagem'], in_progress: ['completed', 'Finalizar corrida'] };
-function Trip({ ride, reload }) {
+function Trip({ ride, reload, setMap }) {
   const [c, setC] = useState(null);
   const [busy, run] = useAction();
   usePolling(async () => setC((await rpc('ride_contact', { p_ride: ride.id }))[0] || null), 5000);
-  const here = useMyPosition();
   const [to, label] = NEXT[ride.status];
   const goingToPickup = ride.status !== 'in_progress';
+  useEffect(() => { setMap({ pickup: [ride.pickup_lat, ride.pickup_lng], dest: [ride.destination_lat, ride.destination_lng], focus: goingToPickup ? 'a' : 'b' }); }, [ride.id, ride.status]);
   const cancel = () => Alert.alert('Cancelar corrida?', 'O passageiro será avisado e precisará pedir outra.', [
     { text: 'Voltar' },
     { text: 'Cancelar corrida', style: 'destructive', onPress: () => run(async () => {
       await rpc('cancel_ride', { p_ride: ride.id, p_reason: 'Cancelada pelo motorista' }); await reload(); }) },
   ]);
   return (
-    <View style={s.card}>
-      <Text style={s.price}>{STATUS[ride.status]}</Text>
+    <>
+      <Text style={[s.price, { marginTop: 0 }]}>{STATUS_DRIVER[ride.status]}</Text>
       <Text style={s.bold}>{ride.origin_text} → {ride.destination_text}</Text>
       <Text style={s.muted}>{money(ride.estimated_fare)} · {ride.payment_method === 'cash' ? 'Receber em dinheiro' : c?.pix_paid ? 'Pix pago ✓' : ride.status === 'accepted' ? 'Pix na sua chegada' : 'Aguardando o Pix do passageiro'}</Text>
-      <RideMap height={320} pickup={[ride.pickup_lat, ride.pickup_lng]} dest={[ride.destination_lat, ride.destination_lng]}
-        driver={here} vehicle={ride.category} focus={goingToPickup ? 'a' : 'b'} />
-      <Text style={s.muted}>Verde: passageiro · Vermelho: destino</Text>
       {c && <>
         <Text style={s.bold}>{c.name}</Text>
         {!!c.phone && <Btn title="Ligar para o passageiro" secondary onPress={() => Linking.openURL('tel:' + c.phone)} />}
@@ -140,6 +160,6 @@ function Trip({ ride, reload }) {
       </>}
       <Btn title={busy ? 'Aguarde…' : label} disabled={busy} onPress={() => run(async () => { await rpc('advance_ride', { p_ride: ride.id, p_to: to }); await reload(); })} />
       {goingToPickup && <Btn title="Cancelar corrida" secondary disabled={busy} onPress={cancel} />}
-    </View>
+    </>
   );
 }

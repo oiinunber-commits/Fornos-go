@@ -1,8 +1,10 @@
-import { PermissionsAndroid, Platform } from 'react-native';
+import { Platform } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Location from 'expo-location';
 import * as TaskManager from 'expo-task-manager';
 import { rpc } from './supabase';
+import { notify, setupNotifications } from './notify';
+import { money } from '../ui';
 
 const TASK = 'fornos-gps', QUEUE = 'fornos-gps-fila', CONSENT = 'fornos-gps-aceite';
 const MAX_QUEUE = 2000, BATCH = 200;
@@ -10,6 +12,23 @@ const MAX_QUEUE = 2000, BATCH = 200;
 // Uma operação por vez: lotes chegam enquanto o anterior ainda está sendo enviado.
 let chain = Promise.resolve();
 const serial = (fn) => (chain = chain.then(fn, fn));
+
+// O serviço de GPS mantém o app vivo; aproveita cada posição para procurar corridas,
+// inclusive com a tela apagada, e toca o aviso uma vez por corrida.
+let lastCheck = 0;
+const told = new Set();
+async function offerRides(l) {
+  if (Date.now() - lastCheck < 9000) return;
+  lastCheck = Date.now();
+  const rides = await rpc('available_rides', { p_lat: l.coords.latitude, p_lng: l.coords.longitude });
+  const fresh = rides.filter((r) => !told.has(r.id));
+  fresh.forEach((r) => told.add(r.id));
+  if (fresh.length) {
+    const r = fresh[0];
+    await notify(fresh.length > 1 ? `${fresh.length} corridas novas perto de você` : `Nova corrida: ${money(r.estimated_fare)}`,
+      `A ${String(r.km_to_pickup).replace('.', ',')} km · ${r.origin_text.split(',')[0]} → ${r.destination_text.split(',')[0]}`);
+  }
+}
 
 async function handle(locations) {
   let queue = JSON.parse((await AsyncStorage.getItem(QUEUE)) || '[]');
@@ -25,6 +44,7 @@ async function handle(locations) {
     await AsyncStorage.setItem(QUEUE, JSON.stringify(queue));
     if (active === false) return stopTracking(); // offline, bloqueado ou com aprovação revogada
   }
+  await offerRides(locations[locations.length - 1]);
 }
 
 if (Platform.OS === 'android') {
@@ -47,12 +67,12 @@ export async function startTracking() {
   if (p.status !== 'granted') throw new Error('Autorize a localização para ficar online.');
   if (p.android?.accuracy === 'coarse') throw new Error('Escolha a localização "Precisa" nas permissões do app.');
   if (!(await Location.hasServicesEnabledAsync())) throw new Error('Ligue o GPS do celular para ficar online.');
-  if (Platform.Version >= 33) await PermissionsAndroid.request('android.permission.POST_NOTIFICATIONS');
+  await setupNotifications().catch(() => {});
   if (await isTracking()) return;
   await Location.startLocationUpdatesAsync(TASK, {
     accuracy: Location.Accuracy.High,
-    timeInterval: 5000,
-    distanceInterval: 10,
+    timeInterval: 6000,
+    distanceInterval: 0, // parado também precisa procurar corridas
     foregroundService: {
       notificationTitle: 'FORNOS GO: você está online',
       notificationBody: 'Sua localização está sendo compartilhada para as corridas.',

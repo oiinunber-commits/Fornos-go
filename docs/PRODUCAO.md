@@ -15,8 +15,10 @@
 - [x] Atualizar o Expo (SDK 57).
 - [x] Implementar GPS em segundo plano com consentimento e notificação.
 - [ ] Testar o GPS em aparelhos reais com a tela apagada (Xiaomi, Samsung e Motorola podem exigir liberar a bateria).
-- [ ] Contratar um servidor de mapas (`EXPO_PUBLIC_TILE_URL`); o do OpenStreetMap serve só para testes.
-- [ ] Configurar push notifications.
+- [x] Mapa OpenFreeMap (uso comercial liberado, sem garantia de disponibilidade).
+- [ ] Contratar ou hospedar a busca de lugares (`EXPO_PUBLIC_PLACES_URL`); a pública serve só para testes.
+- [x] Aviso de corrida nova ao motorista online (pelo serviço de GPS, sem Firebase).
+- [ ] Push pelo Firebase para o passageiro com o app fechado.
 - [ ] Criar termos de uso, política de privacidade e canal de suporte.
 - [ ] Testar segurança, carga, rede ruim, GPS falso, cancelamentos e disputas.
 - [ ] Gerar APK/AAB assinado, testar em aparelhos e publicar na Play Store.

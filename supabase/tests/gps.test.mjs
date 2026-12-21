@@ -51,3 +51,36 @@ test('Várias cidades: motorista só vê corridas por perto, e nenhuma sem GPS',
   await push(d, pt()); assert.ok((await list(null, null)).includes(r.id));
   await cancel(p, r.id);
 });
+test('Início: motoristas por perto sem identificação; em corrida, somem e não recebem ofertas', async () => {
+  const p = await user(), q = await user(), d = await driver(adm);
+  const near = () => as(p, `select * from nearby_drivers(-10.5,-50.5)`);
+  assert.equal((await near()).length, 0);
+  await push(d, pt({ lat: -10.50012, lng: -50.50012 }));
+  const [n] = await near(); assert.deepEqual(n, { category: 'moto', lat: -10.5, lng: -50.5 });
+  const r = await ride(p); await accept(d, r.id); await ride(q);
+  assert.equal((await near()).length, 0);
+  assert.equal((await as(d, `select * from available_rides(-2.99,-47.35)`)).length, 0);
+  await cancel(p, r.id);
+  assert.ok((await as(d, `select * from available_rides(-2.99,-47.35)`)).length > 0);
+});
+test('Favoritos: cada um só vê e apaga os seus', async () => {
+  const a = await user(), b = await user();
+  await as(a, `insert into saved_places(place,lat,lng) values('Casa',-3,-47)`);
+  await assert.rejects(as(b, `insert into saved_places(user_id,place,lat,lng) values($1,'X1',-3,-47)`, [a]), /permission denied/);
+  assert.equal((await as(b, `select * from saved_places`)).length, 0);
+  assert.equal((await as(b, `delete from saved_places returning 1`)).length, 0);
+  assert.equal((await as(a, `delete from saved_places returning 1`)).length, 1);
+});
+test('CAMINHO INTEIRO: cadastro de cliente e motorista, aprovação, pedido, mapa, dinheiro, fim', async () => {
+  const p = await user('passenger'), d = await user('driver');
+  await assert.rejects(as(d, `select set_driver_online(true)`), /aprovado/);
+  await h.apply(d); await h.review(adm, d); await as(d, `select set_driver_online(true)`);
+  const r = await ride(p, 'cash'); await push(d, pt());
+  assert.ok((await as(d, `select id from available_rides()`)).some((x) => x.id === r.id));
+  await accept(d, r.id); await push(d, pt({ at: Date.now() + 5 }));
+  assert.equal((await live(p)).length, 1);
+  assert.ok((await as(p, `select * from ride_contact($1)`, [r.id]))[0].plate);
+  for (const s of ['arrived', 'in_progress', 'completed']) await go(d, r.id, s);
+  const [f] = await as(p, `select * from rides where id=$1`, [r.id]);
+  assert.equal(f.status, 'completed'); assert.equal(f.final_fare, r.estimated_fare);
+});

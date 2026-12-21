@@ -1,63 +1,77 @@
-import React, { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { View } from 'react-native';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { StyleSheet, Text, View } from 'react-native';
 import * as Location from 'expo-location';
 import { WebView } from 'react-native-webview';
-import { LEAFLET_CSS, LEAFLET_JS } from './lib/leaflet';
-import { C } from './ui';
+import { MAP_CSS, MAP_JS } from './lib/maplibre';
+import { MAP_STYLE } from './lib/mapStyle';
 
-// O servidor gratuito do OpenStreetMap serve para testes. Em produção, use um provedor contratado.
-const TILES = process.env.EXPO_PUBLIC_TILE_URL || 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
+const ORIGIN = process.env.EXPO_PUBLIC_SUPABASE_URL || 'https://localhost'; // só identifica o app para o servidor do mapa
 
-// Só identifica o app para o servidor do mapa.
-const ORIGIN = process.env.EXPO_PUBLIC_SUPABASE_URL || 'https://localhost';
+const MOTO = '<svg viewBox="0 0 48 48" width="44" height="44"><ellipse cx="24" cy="26" rx="9" ry="19" fill="#0006"/><rect x="21" y="3" width="6" height="12" rx="3" fill="#111"/><rect x="21" y="34" width="6" height="12" rx="3" fill="#111"/><path d="M12 14q12-6 24 0l-1 3q-11-5-22 0z" fill="#ddd"/><rect x="18" y="12" width="12" height="26" rx="6" fill="#e52332"/><path d="M15 21q9-5 18 0l-2 11q-7 4-14 0z" fill="#2b2f33"/><circle cx="24" cy="23" r="6.5" fill="#fff" stroke="#e52332" stroke-width="2"/></svg>';
+const CAR = '<svg viewBox="0 0 48 48" width="48" height="48"><rect x="11" y="4" width="26" height="42" rx="10" fill="#0006"/><rect x="12" y="2" width="24" height="42" rx="9" fill="#e52332"/><path d="M15 14q9-5 18 0l-2 7H17z" fill="#1a2329"/><rect x="17" y="22" width="14" height="10" rx="2" fill="#c81c2a"/><path d="M17 33h14l1 5q-8 3-16 0z" fill="#1a2329"/><rect x="14" y="3" width="5" height="3" rx="1" fill="#ffe9a8"/><rect x="29" y="3" width="5" height="3" rx="1" fill="#ffe9a8"/></svg>';
 
-const page = (tiles) => `<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
-<style>${LEAFLET_CSS} html,body,#m{height:100%;margin:0;background:#222}
-.p{width:16px;height:16px;border-radius:50%;border:3px solid #fff;box-shadow:0 1px 4px #000a}
-.me{box-shadow:0 0 0 9px #2f80ed44,0 1px 4px #000a}
-.v{width:38px;height:38px;border-radius:50%;background:#fff;border:3px solid #e52332;box-sizing:border-box;display:flex;align-items:center;justify-content:center;font-size:20px;box-shadow:0 2px 6px #000a}
-.go{transition:transform 1.2s linear}
-#c{position:absolute;right:10px;bottom:26px;z-index:1000;width:44px;height:44px;border-radius:50%;border:0;background:#fff;font-size:22px;box-shadow:0 1px 5px #0008}</style></head>
-<body><div id="m"></div><button id="c" aria-label="Centralizar">◎</button><script>${LEAFLET_JS}</script><script>
-var m=L.map('m',{zoomControl:false});m.attributionControl.setPrefix(false);
-L.control.zoom({position:'topright'}).addTo(m);m.setView([-14.2,-51.9],3);
-L.tileLayer(${JSON.stringify(tiles)},{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(m);
-var send=function(x){window.ReactNativeWebView.postMessage(x)},k={},fitted='',free=false;
-function pin(id,html,size,p){if(!p){if(k[id]){k[id].remove();delete k[id]}return}
- if(k[id]){k[id].setLatLng(p);return}
- k[id]=L.marker(p,{zIndexOffset:id==='v'?1000:0,icon:L.divIcon({className:'',html:html,iconSize:[size,size]})}).addTo(m)}
-var dot=function(c,x){return '<div class="p '+(x||'')+'" style="background:'+c+'"></div>'};
-function fit(){var pts=Object.keys(k).map(function(i){return k[i].getLatLng()});
- // com motorista a caminho, o que importa é ele e o ponto combinado
- if(k.v&&window.focusOn&&k[window.focusOn])pts=[k.v.getLatLng(),k[window.focusOn].getLatLng()];
- if(pts.length)m.fitBounds(L.latLngBounds(pts).pad(0.3),{maxZoom:16})}
-window.show=function(d){window.focusOn=d.focus;
- pin('a',dot('#25c982'),22,d.pickup);pin('b',dot('#e52332'),22,d.dest);pin('u',dot('#2f80ed','me'),22,d.me);
- pin('v','<div class="v">'+(d.vehicle==='car'?'🚗':'🏍️')+'</div>',38,d.driver);
- if(k.v&&k.v._icon)k.v._icon.classList.toggle('go',!zooming);
- var ids=Object.keys(k).sort().join()+(d.focus||'')+JSON.stringify([d.pickup,d.dest]);
- if(ids!==fitted){fitted=ids;free=false;fit()}
- else if(!free&&k.v&&!m.getBounds().pad(-0.1).contains(k.v.getLatLng()))fit()};
-var zooming=false; // sem isto o ícone "escorrega" ao dar zoom
-m.on('zoomstart',function(){zooming=true;if(k.v&&k.v._icon)k.v._icon.classList.remove('go')});
-m.on('zoomend',function(){zooming=false});
-m.on('dragstart',function(){free=true});           // a pessoa mexeu: não puxa o mapa de volta
-m.getContainer().addEventListener('touchstart',function(e){if(e.touches.length>1)free=true},{passive:true});
-document.getElementById('c').onclick=function(e){e.stopPropagation();free=false;fit()};
-m.on('click',function(e){send(JSON.stringify({lat:e.latlng.lat,lng:e.latlng.lng}))});
-send('ready');
+const page = () => `<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<style>${MAP_CSS} html,body,#m{height:100%;margin:0;background:#15181b;overflow:hidden}
+.me{width:20px;height:20px;border-radius:50%;background:#3d8bfd;border:4px solid #fff;box-shadow:0 0 0 16px #3d8bfd33,0 2px 6px #000a;box-sizing:border-box;width:26px;height:26px}
+.pin{position:relative;width:40px;height:54px}.pin b{position:absolute;left:0;top:0;width:40px;height:40px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);box-shadow:0 2px 8px #000a}
+.pin i{position:absolute;left:12px;top:12px;width:16px;height:16px;border-radius:50%;background:#fff}
+.a b{background:#25c982}.b b{background:#e52332}
+.v svg{display:block}.n{opacity:.95}
+#pick{display:none;position:absolute;left:50%;margin-left:-20px;z-index:5;pointer-events:none}
+.maplibregl-ctrl-attrib{font-size:8px!important;opacity:.55;background:#0008!important;color:#ccc!important}.maplibregl-ctrl-attrib a{color:#ccc!important}.maplibregl-ctrl-attrib-button{filter:invert(1);background-color:transparent!important;transform:scale(.8)}.maplibregl-ctrl-top-left{top:var(--t,30px)!important}</style></head>
+<body><div id="m"></div><div id="pick" class="pin b"><b></b><i></i></div><script>${MAP_JS}</script><script>
+var send=function(o){window.ReactNativeWebView.postMessage(JSON.stringify(o))},map,k={},near=[],last={},fitted='',free=false,pad={top:60,bottom:60,left:0,right:0};
+try{
+map=new maplibregl.Map({container:'m',style:${JSON.stringify(MAP_STYLE)},center:[-51.9,-14.2],zoom:3.2,maxZoom:19,attributionControl:false,dragRotate:false,pitchWithRotate:false,fadeDuration:0});
+map.touchZoomRotate.disableRotation();map.addControl(new maplibregl.AttributionControl({compact:true}),'top-left');
+}catch(e){send({t:'fail'})}
+var ll=function(p){return [p[1],p[0]]},el=function(h,c){var d=document.createElement('div');d.className=c||'';d.innerHTML=h;return d};
+var VEH={moto:${JSON.stringify(MOTO)},car:${JSON.stringify(CAR)}};
+function put(id,p,make,anchor){if(!p){if(k[id]){k[id].remove();delete k[id]}return}
+ if(!k[id])k[id]=new maplibregl.Marker({element:make(),anchor:anchor||'center'}).setLngLat(ll(p)).addTo(map);else k[id].setLngLat(ll(p))}
+function bearing(a,b){var y=(b.lng-a.lng)*Math.cos(a.lat*Math.PI/180),x=b.lat-a.lat;return Math.atan2(y,x)*180/Math.PI}
+var anim;function drive(p){if(!k.v||!p)return;var a=k.v.getLngLat(),b=new maplibregl.LngLat(p[1],p[0]);
+ if(a.distanceTo(b)<4)return;
+ k.v.getElement().firstChild.style.transform='rotate('+bearing(a,b)+'deg)';
+ if(a.distanceTo(b)>1500){k.v.setLngLat(b);return}
+ cancelAnimationFrame(anim);var t0=performance.now();(function f(t){var q=Math.min(1,(t-t0)/2500);
+  k.v&&k.v.setLngLat([a.lng+(b.lng-a.lng)*q,a.lat+(b.lat-a.lat)*q]);if(q<1)anim=requestAnimationFrame(f)})(t0)}
+function fit(ms){var d=last,pts=[];if(d.picking)return;
+ if(d.driver&&d.focus)pts=[d.driver,d.focus==='b'?d.dest:d.pickup];
+ else if(d.pickup&&d.dest)pts=[d.pickup,d.dest];else if(d.me||d.pickup||d.driver)pts=[d.me||d.pickup||d.driver];
+ if(!pts.length)return;var o={duration:ms===undefined?700:ms};
+ if(pts.length===1)map.easeTo(Object.assign({center:ll(pts[0]),zoom:d.nearby&&d.nearby.length?15.4:16.3},o));
+ else{var b=new maplibregl.LngLatBounds();pts.forEach(function(p){b.extend(ll(p))});
+  map.fitBounds(b,Object.assign({padding:{top:70,bottom:55,left:55,right:55},maxZoom:16.5},o))}}
+window.show=function(d){if(!map)return;var first=!last.seen,was=last.picking;last=d;d.seen=1;
+ document.documentElement.style.setProperty('--t',d.top+'px');
+ pad={top:d.top,bottom:d.bottom,left:0,right:0};map.setPadding(pad);
+ var pk=document.getElementById('pick');pk.style.display=d.picking?'block':'none';pk.style.top=(d.top+(innerHeight-d.top-d.bottom)/2-54)+'px';
+ put('u',d.me,function(){return el('','me')});
+ put('a',d.picking?null:d.pickup,function(){return el('<b></b><i></i>','pin a')},'bottom');
+ put('b',d.picking?null:d.dest,function(){return el('<b></b><i></i>','pin b')},'bottom');
+ if(!d.driver)put('v',null);else if(!k.v)put('v',d.driver,function(){return el('<div>'+VEH[d.vehicle==='car'?'car':'moto']+'</div>','v')});else drive(d.driver);
+ near.forEach(function(x){x.remove()});near=(d.nearby||[]).map(function(n){return new maplibregl.Marker({element:el(VEH[n.category==='car'?'car':'moto'],'n')}).setLngLat([n.lng,n.lat]).addTo(map)});
+ if(d.picking){if(!was&&d.center)map.jumpTo({center:ll(d.center),zoom:16.5});if(!was)setTimeout(center,300);fitted='pick';return}
+ var id=JSON.stringify([!!d.me,d.pickup,d.dest,!!d.driver,d.focus,Math.round(d.bottom/40),!!(d.nearby&&d.nearby.length)]);
+ if(id!==fitted){fitted=id;free=false;fit(first?0:700)}
+ else if(!free&&d.driver&&d.focus){var s=map.project(ll(d.driver));if(s.x<30||s.x>innerWidth-30||s.y<d.top+20||s.y>innerHeight-d.bottom-20)fit()}};
+window.recenter=function(){free=false;if(last.picking&&last.me)map.easeTo({center:ll(last.me),zoom:16.5});else fit()};
+function center(){if(last.picking){var c=map.getCenter();send({t:'center',lat:c.lat,lng:c.lng})}}
+if(map){map.on('moveend',center);map.on('dragstart',function(){free=true});map.on('zoomstart',function(e){if(e.originalEvent)free=true});
+map.on('error',function(){});setTimeout(function(){var a=document.querySelector('.maplibregl-ctrl-attrib');if(a){a.classList.remove('maplibregl-compact-show');a.removeAttribute('open')}},5000);send({t:'ready'})}
 </script></body></html>`;
 
-/** Enquanto o dedo está no mapa, a página não rola. */
-export const ScrollLock = createContext(() => {});
-
-/** Posição da própria pessoa, só com o app aberto e se ela já permitiu. */
-export function useMyPosition() {
+/** Posição da própria pessoa, só com o app aberto. */
+export function useMyPosition(ask) {
   const [me, setMe] = useState(null);
   useEffect(() => {
     let sub, alive = true;
     (async () => {
-      if ((await Location.getForegroundPermissionsAsync()).status !== 'granted') return;
+      const p = await (ask ? Location.requestForegroundPermissionsAsync() : Location.getForegroundPermissionsAsync());
+      if (p.status !== 'granted' || !alive) return;
+      const quick = await Location.getLastKnownPositionAsync().catch(() => null);
+      if (quick && alive) setMe((m) => m || [quick.coords.latitude, quick.coords.longitude]);
       const w = await Location.watchPositionAsync({ accuracy: Location.Accuracy.High, timeInterval: 4000, distanceInterval: 5 },
         (l) => alive && setMe([l.coords.latitude, l.coords.longitude]));
       alive ? (sub = w) : w.remove();
@@ -67,20 +81,22 @@ export function useMyPosition() {
   return me;
 }
 
-/** focus: 'a' (embarque) ou 'b' (destino), o ponto para onde o motorista está indo. */
-export default function RideMap({ pickup, dest, driver, me, vehicle, focus, onPick, height = 300 }) {
-  const web = useRef(null), lock = useContext(ScrollLock);
-  const [ready, setReady] = useState(false);
-  const html = useMemo(() => page(TILES), []);
-  const data = JSON.stringify({ pickup, dest, driver, me, vehicle, focus });
-  useEffect(() => { if (ready) web.current?.injectJavaScript(`window.show(${data});true`); }, [ready, data]);
-  useEffect(() => () => lock(false), []);
+/** `recenter`: mude o número para centralizar. `focus`: 'a' embarque ou 'b' destino. */
+export default function RideMap({ data, recenter, onCenter }) {
+  const web = useRef(null), [ready, setReady] = useState(false), [fail, setFail] = useState(false);
+  const html = useMemo(page, []), json = JSON.stringify(data);
+  useEffect(() => { if (ready) web.current?.injectJavaScript(`window.show(${json});true`); }, [ready, json]);
+  useEffect(() => { if (ready && recenter) web.current?.injectJavaScript('window.recenter();true'); }, [recenter]);
   return (
-    <View onTouchStart={() => lock(true)} onTouchEnd={() => lock(false)} onTouchCancel={() => lock(false)}
-      style={{ height, borderRadius: 12, overflow: 'hidden', marginVertical: 10, borderWidth: 1, borderColor: C.line }}>
-      <WebView ref={web} originWhitelist={['*']} source={{ html, baseUrl: ORIGIN }} nestedScrollEnabled
-        onMessage={({ nativeEvent: { data: msg } }) => (msg === 'ready' ? setReady(true) : onPick?.(JSON.parse(msg)))}
+    <View style={[StyleSheet.absoluteFill, { backgroundColor: '#15181b' }]}>
+      <WebView ref={web} originWhitelist={['*']} source={{ html, baseUrl: ORIGIN }} style={{ backgroundColor: '#15181b' }} overScrollMode="never"
+        onRenderProcessGone={() => { setReady(false); web.current?.reload(); }}
+        onMessage={({ nativeEvent }) => {
+          const m = JSON.parse(nativeEvent.data);
+          if (m.t === 'ready') setReady(true); else if (m.t === 'fail') setFail(true); else if (m.t === 'center') onCenter?.({ lat: m.lat, lng: m.lng });
+        }}
         onShouldStartLoadWithRequest={(r) => r.url.startsWith(ORIGIN) || r.url.startsWith('about:') || r.url.startsWith('data:')} />
+      {fail && <Text style={{ position: 'absolute', top: 120, alignSelf: 'center', color: '#fff' }}>Este celular não conseguiu abrir o mapa.</Text>}
     </View>
   );
 }

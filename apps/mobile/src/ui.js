@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Alert, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { Alert, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { MaterialCommunityIcons } from '@expo/vector-icons';
 
 export const C = { bg: '#101010', panel: '#1b1b1b', red: '#e52332', white: '#fff', muted: '#aaa', line: '#333', green: '#25c982' };
 export const money = (n) => 'R$ ' + Number(n || 0).toFixed(2).replace('.', ',');
@@ -9,6 +10,27 @@ export const STATUS = {
 };
 export const ACTIVE = ['requested', 'accepted', 'arrived', 'in_progress'];
 
+export const Icon = ({ name, size = 22, color = C.white }) => <MaterialCommunityIcons name={name} size={size} color={color} />;
+/** Linha tocável com ícone redondo, título e detalhe. */
+export function PlaceRow({ icon, title, detail, onPress, right, color = C.white }) {
+  return (
+    <TouchableOpacity accessibilityRole="button" onPress={onPress} disabled={!onPress} style={{ flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 12 }}>
+      <View style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: '#262626', alignItems: 'center', justifyContent: 'center' }}><Icon name={icon} color={color} /></View>
+      <View style={{ flex: 1 }}>
+        <Text numberOfLines={2} style={{ color: C.white, fontWeight: '700', fontSize: 16 }}>{title}</Text>
+        {!!detail && <Text numberOfLines={2} style={{ color: C.muted, marginTop: 2 }}>{detail}</Text>}
+      </View>
+      {right}
+    </TouchableOpacity>
+  );
+}
+export function Page({ title, children, top }) {
+  return (
+    <ScrollView style={{ flex: 1, backgroundColor: C.bg }} contentContainerStyle={{ padding: 18, paddingTop: top + 14, paddingBottom: 30 }} keyboardShouldPersistTaps="handled">
+      <Text style={[s.heading, { marginTop: 0, fontSize: 26 }]}>{title}</Text>{children}
+    </ScrollView>
+  );
+}
 export function Btn({ title, onPress, secondary, disabled }) {
   return (
     <TouchableOpacity accessibilityRole="button" onPress={onPress} disabled={disabled}
