@@ -1,5 +1,5 @@
 import { json, rpc } from "../_shared/db.ts";
-import { applyPayment, getPayment, mp } from "../_shared/mercadopago.ts";
+import { applyPayment, getPayment, mp, MpError } from "../_shared/mercadopago.ts";
 import { sellerToken } from "../_shared/seller.ts";
 
 interface Job { id: string; status: string; provider_payment_id: string; mp_seller: string | null }
@@ -23,6 +23,16 @@ async function run(job: Job): Promise<string> {
 Deno.serve(async (req) => {
   if (!(await rpc<boolean>("valid_cron_secret", { p_secret: req.headers.get("x-cron-secret") ?? "" }))) {
     return json({ error: "Não autorizado" }, 401);
+  }
+  // Conferência pedida pelo administrador: diz se a chave funciona, sem revelar a chave.
+  if ((await req.json().catch(() => ({})))?.check === true) {
+    const token = Deno.env.get("MP_ACCESS_TOKEN") ?? "";
+    try {
+      const me = await mp<{ site_id?: string; tags?: string[] }>("GET", "/users/me");
+      return json({ ok: true, kind: token.split("-")[0], clean: token === token.trim(), country: me.site_id, test_user: !!me.tags?.includes("test_user"), webhook_secret: !!Deno.env.get("MP_WEBHOOK_SECRET") });
+    } catch (e) {
+      return json({ ok: false, kind: token.split("-")[0], clean: token === token.trim(), status: e instanceof MpError ? e.status : 0 });
+    }
   }
   const jobs = await rpc<Job[]>("pix_claim_work", { p_limit: 20 });
   const results = await Promise.all(jobs.map(async (job) => {
