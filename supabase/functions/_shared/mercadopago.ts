@@ -18,12 +18,14 @@ export interface MpPayment {
   };
 }
 
-export async function mp<T>(method: string, path: string, opts: { key?: string; body?: unknown } = {}): Promise<T> {
+export async function mp<T>(method: string, path: string, opts: { key?: string; body?: unknown; token?: string } = {}): Promise<T> {
   const headers: Record<string, string> = {
-    Authorization: `Bearer ${env("MP_ACCESS_TOKEN")}`,
     "Content-Type": "application/json",
     "X-Render-In-Process-Refunds": "true",
   };
+  // token vazio = chamada sem login (OAuth); ausente = conta da plataforma
+  const token = opts.token ?? env("MP_ACCESS_TOKEN");
+  if (token) headers.Authorization = `Bearer ${token}`;
   if (opts.key) headers["X-Idempotency-Key"] = opts.key;
   const res = await fetch(base + path, {
     method,
@@ -36,7 +38,8 @@ export async function mp<T>(method: string, path: string, opts: { key?: string; 
   return JSON.parse(text) as T;
 }
 
-export const getPayment = (id: string) => mp<MpPayment>("GET", `/v1/payments/${encodeURIComponent(id)}`);
+export const getPayment = (id: string, token?: string) =>
+  mp<MpPayment>("GET", `/v1/payments/${encodeURIComponent(id)}`, { token });
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 

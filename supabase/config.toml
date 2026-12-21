@@ -14,6 +14,8 @@ enable_confirmations = true
 # do Mercado Pago, e o worker pelo segredo guardado no Vault.
 [functions.pix-create]
 verify_jwt = false
+[functions.mp-connect]
+verify_jwt = false
 [functions.pix-webhook]
 verify_jwt = false
 [functions.pix-worker]

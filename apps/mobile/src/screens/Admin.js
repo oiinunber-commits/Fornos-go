@@ -89,7 +89,7 @@ function Money({ d, load, top }) {
         <Line label="Saldo dos motoristas (não é seu)" value={money(f.owed_to_drivers)} color="#ffbf73" />
         <Line label="Saques aguardando" value={money(f.pending_payouts)} />
       </View>
-      <Text style={s.note}>O dinheiro das recargas e das corridas em Pix cai no seu Mercado Pago. Deixe sempre lá, no mínimo, o saldo dos motoristas mais os saques aguardando. As tarifas do Mercado Pago não estão descontadas aqui.</Text>
+      <Text style={s.note}>As recargas caem no seu Mercado Pago. O Pix das corridas vai direto para o motorista que conectou a conta dele; o dos outros cai no seu e vira saldo para pagar. Deixe sempre lá, no mínimo, o saldo dos motoristas mais os saques aguardando. As tarifas do Mercado Pago não estão descontadas aqui.</Text>
       <Text style={s.heading}>Saques para pagar</Text>
       {!open.length && <Text style={s.muted}>Nenhum saque aguardando.</Text>}
       {open.map((p) => <Payout key={p.id} p={p} name={name(p.driver_id)} load={load} />)}

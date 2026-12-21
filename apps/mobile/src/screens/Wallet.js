@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
-import { ActivityIndicator, Alert, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, Linking, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { createPix, rpc, supabase } from '../lib/supabase';
+import { createPix, mpConnectUrl, rpc, supabase } from '../lib/supabase';
 import PixBox from '../PixBox';
 import { Btn, C, Icon, Input, money, Page, parseMoney, s, useAction, usePolling, when } from '../ui';
 
@@ -10,13 +10,14 @@ const KIND = { topup: 'Recarga por Pix', topup_reversed: 'Recarga estornada', ri
 
 export default function Wallet() {
   const { top } = useSafeAreaInsets(), [busy, run] = useAction();
-  const [w, setW] = useState(null), [entries, setEntries] = useState([]), [payout, setPayout] = useState(null);
+  const [w, setW] = useState(null), [entries, setEntries] = useState([]), [payout, setPayout] = useState(null), [mpAcc, setMpAcc] = useState(null);
   const [mode, setMode] = useState(null), [amount, setAmount] = useState(''), [key, setKey] = useState(''), [pix, setPix] = useState(null);
   const load = async () => {
-    const [[wallet], e, p] = await Promise.all([rpc('my_wallet'),
+    const [[wallet], e, p, acc] = await Promise.all([rpc('my_wallet'),
       supabase.from('wallet_entries').select('id,kind,amount,note,created_at').order('id', { ascending: false }).limit(40),
-      supabase.from('payout_requests').select('*').order('created_at', { ascending: false }).limit(1).maybeSingle()]);
-    setW(wallet); if (e.data) setEntries(e.data); setPayout(p.data);
+      supabase.from('payout_requests').select('*').order('created_at', { ascending: false }).limit(1).maybeSingle(),
+      rpc('my_mp_account').catch(() => null)]);
+    setW(wallet); if (e.data) setEntries(e.data); setPayout(p.data); if (acc) setMpAcc(acc[0]);
     if (pix) {
       const { data } = await supabase.from('payment_records').select('status').eq('id', pix.id).maybeSingle();
       if (data?.status === 'approved') { setPix(null); setMode(null); Alert.alert('Crédito confirmado', `${money(pix.amount)} já está no seu saldo.`); }
@@ -33,6 +34,9 @@ export default function Wallet() {
     await rpc('request_payout', { p_amount: v, p_pix_key: key }); setMode(null); await load();
     Alert.alert('Saque pedido', 'Você recebe por Pix depois que o administrador fizer o pagamento.');
   });
+  const connect = () => run(async () => { await Linking.openURL(await mpConnectUrl()); });
+  const disconnect = () => Alert.alert('Desconectar?', 'As corridas em Pix voltam a entrar no saldo do app, e você precisa pedir saque.', [{ text: 'Voltar' },
+    { text: 'Desconectar', style: 'destructive', onPress: () => run(async () => { await rpc('mp_disconnect'); await load(); }) }]);
   return (
     <Page title="Ganhos" top={top}>
       <View style={s.card}>
@@ -57,7 +61,15 @@ export default function Wallet() {
         {waiting && <Text style={s.bold}>Saque de {money(payout.amount)} aguardando pagamento.</Text>}
         {payout?.status === 'rejected' && <Text style={s.muted}>Último saque devolvido: {payout.note}</Text>}
       </View>
-      <Text style={s.note}>A taxa é de {Number(w.commission_percent)}% por corrida. Em dinheiro, ela sai do seu crédito. Em Pix, já entra no saldo descontada.</Text>
+      {mpAcc && <View style={s.card}>
+        <Text style={s.bold}>{mpAcc.connected ? 'Pix cai direto na sua conta' : 'Receba o Pix na hora'}</Text>
+        <Text style={s.muted}>{mpAcc.connected ? 'Quando o passageiro paga, sua parte entra no seu Mercado Pago, sem precisar sacar.'
+          : 'Conecte seu Mercado Pago uma vez e o Pix das corridas cai direto na sua conta, sem pedir saque. Ela precisa ter uma chave Pix.'}</Text>
+        {!!mpAcc.problem && <Text style={[s.muted, { color: C.red, marginTop: 8 }]}>{mpAcc.problem}.</Text>}
+        {(!mpAcc.connected || !!mpAcc.problem) && <Btn title={busy ? 'Abrindo…' : 'Conectar Mercado Pago'} disabled={busy} onPress={connect} />}
+        {mpAcc.connected && <Btn title="Desconectar" secondary disabled={busy} onPress={disconnect} />}
+      </View>}
+      <Text style={s.note}>A taxa é de {Number(w.commission_percent)}% por corrida. Em dinheiro, ela sai do seu crédito. Em Pix, ela já vem descontada. O Mercado Pago também cobra a tarifa dele.</Text>
       <Text style={s.heading}>Extrato</Text>
       {!entries.length && <Text style={s.muted}>Nada por aqui ainda.</Text>}
       {entries.map((e) => (

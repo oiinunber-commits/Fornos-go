@@ -1,19 +1,21 @@
 import { json, rpc } from "../_shared/db.ts";
 import { applyPayment, getPayment, mp } from "../_shared/mercadopago.ts";
+import { sellerToken } from "../_shared/seller.ts";
 
-interface Job { id: string; status: string; provider_payment_id: string }
+interface Job { id: string; status: string; provider_payment_id: string; mp_seller: string | null }
 
 async function run(job: Job): Promise<string> {
   // Consulta antes de agir: o pagamento pode ter mudado desde a última vez.
-  let current = await getPayment(job.provider_payment_id);
+  const token = await sellerToken(job.mp_seller);
+  let current = await getPayment(job.provider_payment_id, token);
   let state = await applyPayment(current);
 
   if (state === "cancel_pending" && ["pending", "in_process"].includes(current.status)) {
-    current = await mp("PUT", `/v1/payments/${job.provider_payment_id}`, { body: { status: "cancelled" } });
+    current = await mp("PUT", `/v1/payments/${job.provider_payment_id}`, { token, body: { status: "cancelled" } });
     state = await applyPayment(current);
   } else if (state === "refund_pending" && current.status === "approved") {
-    await mp("POST", `/v1/payments/${job.provider_payment_id}/refunds`, { key: `refund-${job.id}`, body: {} });
-    state = await applyPayment(await getPayment(job.provider_payment_id));
+    await mp("POST", `/v1/payments/${job.provider_payment_id}/refunds`, { token, key: `refund-${job.id}`, body: {} });
+    state = await applyPayment(await getPayment(job.provider_payment_id, token));
   }
   return state;
 }

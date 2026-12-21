@@ -1,5 +1,6 @@
-import { json } from "../_shared/db.ts";
+import { json, rpc } from "../_shared/db.ts";
 import { applyPayment, getPayment, MpError, validSignature } from "../_shared/mercadopago.ts";
+import { sellerToken } from "../_shared/seller.ts";
 
 // O corpo da notificação nunca é usado como verdade: ele só diz qual pagamento consultar.
 Deno.serve(async (req) => {
@@ -9,7 +10,8 @@ Deno.serve(async (req) => {
   try {
     if (!id || !(await validSignature(req, id))) return json({ error: "Assinatura inválida" }, 401);
     if (q.get("type") !== "payment") return json({ ignored: true });
-    const result = await applyPayment(await getPayment(id));
+    const seller = await rpc<string | null>("mp_payment_seller", { p_provider_id: id });
+    const result = await applyPayment(await getPayment(id, await sellerToken(seller)));
     if (result.endsWith("mismatch")) console.error("pix-webhook", id, result);
     return json({ result });
   } catch (e) {

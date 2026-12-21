@@ -24,8 +24,12 @@ export async function rpc(name, args) {
 }
 
 /** { ride_id } paga uma corrida; { topup } recarrega a carteira do motorista. */
-export async function createPix(body) {
-  const { data, error } = await supabase.functions.invoke('pix-create', { body });
+export const createPix = (body) => callFunction('pix-create', body);
+/** Link do Mercado Pago onde o motorista autoriza receber direto na conta dele. */
+export const mpConnectUrl = async () => (await callFunction('mp-connect', {})).url;
+
+async function callFunction(name, body) {
+  const { data, error } = await supabase.functions.invoke(name, { body });
   if (!error) return data;
   const answer = await error.context?.json?.().catch(() => null);
   throw new Error(answer?.error || 'Sem conexão. Tente de novo');
