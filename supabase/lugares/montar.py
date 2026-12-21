@@ -61,12 +61,17 @@ for b, v in bairros.items():
         la, lo = meio(v); n = bonito(b); n = n if re.match(r'(Bairro|Vila|Jardim|Aldeia|Residencial|Conjunto|Assentamento|Colônia|Colonia|Comunidade|Loteamento)\b', n) else 'Bairro ' + n
         guarda(idd('bairro', b), n, 'Bairro', cidade, la, lo, 0.95)
 
+# nomes iguais em bairros diferentes costumam ser ruas diferentes: cada bairro vira uma entrada
 saida = []
 for rua, casas in ruas.items():
-    todos = [p for v in casas.values() for p in v]; cont = collections.Counter(b for (_, b), v in casas.items() for _ in v)
-    c = meio(todos); la, lo = min(todos, key=lambda p: (p[0] - c[0]) ** 2 + (p[1] - c[1]) ** 2)   # um ponto que existe na rua
-    nums = [[n, bonito(b), *meio(v)] for (n, b), v in sorted(casas.items()) if n]
-    saida.append(dict(i=idd('rua', cidade, rua), n=bonito(rua), b=bonito(cont.most_common(1)[0][0]), m=cidade, lat=round(la, 6), lng=round(lo, 6), c=nums))
+    cont = collections.Counter(b for (_, b), v in casas.items() for _ in v); maior = cont.most_common(1)[0][0]
+    grupos = collections.defaultdict(list)
+    for (n, b), v in casas.items(): grupos[b if cont[b] >= 4 else maior].append((n, v))
+    for b, g in grupos.items():
+        todos = [p for _, v in g for p in v]; c = meio(todos)
+        la, lo = min(todos, key=lambda p: (p[0] - c[0]) ** 2 + (p[1] - c[1]) ** 2)   # um ponto que existe na rua
+        saida.append(dict(i=idd('rua', cidade, rua, b), n=bonito(rua), b=bonito(b), m=cidade, lat=round(la, 6), lng=round(lo, 6),
+                          c=[[n, *meio(v)] for n, v in sorted(g) if n]))
 json.dump(lugares, open('lugares.json', 'w'), ensure_ascii=False, separators=(',', ':'))
 json.dump(saida, open('ruas.json', 'w'), ensure_ascii=False, separators=(',', ':'))
 print(cidade, len(lugares), 'lugares', len(saida), 'ruas', sum(len(x['c']) for x in saida), 'números')
