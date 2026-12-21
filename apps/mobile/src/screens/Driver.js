@@ -8,7 +8,7 @@ import MapScreen from '../MapScreen';
 import { useMyPosition } from '../RideMap';
 import { Activity, Menu, Tabs } from './Shared';
 import Wallet from './Wallet';
-import { giveConsent, hasConsent, startTracking, stopTracking } from '../lib/tracking';
+import { giveConsent, hasConsent, ignoreRide, silence, startTracking, stopTracking } from '../lib/tracking';
 import { ACTIVE, Btn, C, Choice, Input, money, Page, PlaceRow, s, useAction, usePolling } from '../ui';
 
 const TABS = [['home', 'steering', 'Início'], ['money', 'wallet', 'Ganhos'], ['rides', 'history', 'Corridas'], ['menu', 'menu', 'Menu']];
@@ -89,7 +89,7 @@ function Application({ userId, reason, reload }) {
 }
 
 function Available({ driver, reload, onWallet }) {
-  const [list, setList] = useState([]), [wallet, setWallet] = useState(null);
+  const [list, setList] = useState([]), [ignored, setIgnored] = useState([]), [wallet, setWallet] = useState(null);
   usePolling(async () => setWallet((await rpc('my_wallet'))[0]), 20000);
   const low = wallet?.cash_limit != null && Number(wallet.cash_limit) < 20;
   const [busy, run] = useAction();
@@ -113,7 +113,7 @@ function Available({ driver, reload, onWallet }) {
       [{ text: 'Agora não' }, { text: 'Concordo', onPress: async () => { await giveConsent(); goOnline(); } }]);
   };
   const accept = (id) => run(async () => {
-    try { await rpc('accept_ride', { p_ride: id }); } catch (e) { setList((l) => l.filter((r) => r.id !== id)); throw e; }
+    try { await rpc('accept_ride', { p_ride: id }); await silence(); } catch (e) { setList((l) => l.filter((r) => r.id !== id)); throw e; }
     await reload();
   });
   return (
@@ -123,13 +123,14 @@ function Available({ driver, reload, onWallet }) {
       {low && <PlaceRow icon="wallet" color="#ffbf73" title={Number(wallet.cash_limit) > 0 ? 'Crédito acabando' : 'Sem crédito'} detail={Number(wallet.cash_limit) > 0 ? `Só cobre corridas em dinheiro de até ${money(wallet.cash_limit)}. Toque para recarregar.` : 'Você só recebe corridas em Pix. Toque para recarregar.'} onPress={onWallet} />}
       <Btn title={driver.is_online ? 'Ficar offline' : 'Ficar online'} secondary={driver.is_online} disabled={busy} onPress={toggle} />
       {driver.is_online && <Text style={s.heading}>Solicitações próximas</Text>}
-      {driver.is_online && !list.length && <Text style={s.muted}>Nenhuma corrida no momento.</Text>}
-      {list.map((r) => (
+      {driver.is_online && !list.some((r) => !ignored.includes(r.id)) && <Text style={s.muted}>Nenhuma corrida no momento.</Text>}
+      {list.filter((r) => !ignored.includes(r.id)).map((r) => (
         <View style={s.card} key={r.id}>
           <Text style={s.bold}>{r.origin_text} → {r.destination_text}</Text>
           <Text style={s.muted}>{money(r.estimated_fare)} · {r.payment_method === 'pix' ? 'Pix' : 'Dinheiro'} · viagem de {r.distance_km} km
             {r.km_to_pickup != null ? ` · a ${r.km_to_pickup} km de você` : ''}</Text>
           <Btn title="Aceitar corrida" disabled={busy} onPress={() => accept(r.id)} />
+          <Btn title="Ignorar" secondary disabled={busy} onPress={() => { setIgnored((x) => [...x, r.id]); ignoreRide(r.id); }} />
         </View>
       ))}
     </>

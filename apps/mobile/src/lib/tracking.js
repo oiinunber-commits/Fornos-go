@@ -3,7 +3,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Location from 'expo-location';
 import * as TaskManager from 'expo-task-manager';
 import { rpc } from './supabase';
-import { notify, setupNotifications } from './notify';
+import { ring, setupNotifications, stopRing } from './notify';
 import { money } from '../ui';
 
 const TASK = 'fornos-gps', QUEUE = 'fornos-gps-fila', CONSENT = 'fornos-gps-aceite';
@@ -14,20 +14,27 @@ let chain = Promise.resolve();
 const serial = (fn) => (chain = chain.then(fn, fn));
 
 // O serviço de GPS mantém o app vivo; aproveita cada posição para procurar corridas,
-// inclusive com a tela apagada, e toca o aviso uma vez por corrida.
-let lastCheck = 0;
-const told = new Set();
+// inclusive com a tela apagada. Toca de novo a cada busca até aceitar, ignorar,
+// a corrida sair da lista ou completar um minuto e meio.
+const MAX_RINGS = 10;
+let lastCheck = 0, ringing = false;
+const rings = new Map();
+export const ignoreRide = (id) => { rings.set(id, MAX_RINGS); return silence(); };
+export async function silence() { if (ringing) { ringing = false; await stopRing(); } }
+
 async function offerRides(l) {
-  if (Date.now() - lastCheck < 9000) return;
+  if (Date.now() - lastCheck < 8000) return;
   lastCheck = Date.now();
   const rides = await rpc('available_rides', { p_lat: l.coords.latitude, p_lng: l.coords.longitude });
-  const fresh = rides.filter((r) => !told.has(r.id));
-  fresh.forEach((r) => told.add(r.id));
-  if (fresh.length) {
-    const r = fresh[0];
-    await notify(fresh.length > 1 ? `${fresh.length} corridas novas perto de você` : `Nova corrida: ${money(r.estimated_fare)}`,
-      `A ${String(r.km_to_pickup).replace('.', ',')} km · ${r.origin_text.split(',')[0]} → ${r.destination_text.split(',')[0]}`);
-  }
+  const open = new Set(rides.map((r) => r.id));
+  for (const id of rings.keys()) if (!open.has(id)) rings.delete(id);
+  const waiting = rides.filter((r) => (rings.get(r.id) || 0) < MAX_RINGS);
+  if (!waiting.length) return silence();
+  const r = waiting[0];
+  waiting.forEach((x) => rings.set(x.id, (rings.get(x.id) || 0) + 1));
+  ringing = true;
+  await ring(waiting.length > 1 ? `${waiting.length} corridas perto de você` : `Nova corrida: ${money(r.estimated_fare)} em ${r.payment_method === 'pix' ? 'Pix' : 'dinheiro'}`,
+    `A ${String(r.km_to_pickup).replace('.', ',')} km · ${r.origin_text.split(',')[0]} → ${r.destination_text.split(',')[0]}`);
 }
 
 async function handle(locations) {
@@ -85,4 +92,5 @@ export async function startTracking() {
 export async function stopTracking() {
   if (await isTracking()) await Location.stopLocationUpdatesAsync(TASK);
   await AsyncStorage.removeItem(QUEUE);
+  await silence();
 }
