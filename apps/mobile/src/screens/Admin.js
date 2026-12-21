@@ -89,7 +89,7 @@ function Money({ d, load, top }) {
         <Line label="Saldo dos motoristas (não é seu)" value={money(f.owed_to_drivers)} color="#ffbf73" />
         <Line label="Saques aguardando" value={money(f.pending_payouts)} />
       </View>
-      <Text style={s.note}>As recargas caem no seu Mercado Pago. O Pix das corridas vai direto para o motorista que conectou a conta dele; o dos outros cai no seu e vira saldo para pagar. Deixe sempre lá, no mínimo, o saldo dos motoristas mais os saques aguardando. As tarifas do Mercado Pago não estão descontadas aqui.</Text>
+      <Text style={s.note}>O passageiro paga direto ao motorista. No seu Mercado Pago caem só as recargas, e a sua taxa sai desse crédito a cada corrida. As tarifas do Mercado Pago não estão descontadas aqui.</Text>
       <Text style={s.heading}>Saques para pagar</Text>
       {!open.length && <Text style={s.muted}>Nenhum saque aguardando.</Text>}
       {open.map((p) => <Payout key={p.id} p={p} name={name(p.driver_id)} load={load} />)}
@@ -124,7 +124,7 @@ function Rides({ d, load, top }) {
         <View style={s.card} key={r.id}>
           <Text style={s.bold}>{r.origin_text.split(',')[0]} → {r.destination_text.split(',')[0]}</Text>
           <Text style={s.muted}>{when(r.created_at)} · {STATUS[r.status]}{'\n'}{money(r.final_fare ?? r.estimated_fare)} · {r.payment_method === 'pix' ? 'Pix' : 'Dinheiro'}{r.platform_fee != null ? ` · sua taxa ${money(r.platform_fee)}` : ''}</Text>
-          {!['completed', 'cancelled'].includes(r.status) && <Btn title="Cancelar corrida" secondary disabled={busy} onPress={() => confirm('Cancelar esta corrida?', 'Se foi paga em Pix, o valor será devolvido ao passageiro.', () => run(async () => { await rpc('cancel_ride', { p_ride: r.id, p_reason: 'Cancelada pelo suporte' }); await load(); }))} />}
+          {!['completed', 'cancelled'].includes(r.status) && <Btn title="Cancelar corrida" secondary disabled={busy} onPress={() => confirm('Cancelar esta corrida?', 'Se o passageiro já pagou, quem devolve é o motorista.', () => run(async () => { await rpc('cancel_ride', { p_ride: r.id, p_reason: 'Cancelada pelo suporte' }); await load(); }))} />}
         </View>
       ))}
     </Page>
@@ -134,7 +134,7 @@ function Rides({ d, load, top }) {
 const FIELDS = [['moto_base', 'Preço inicial da moto (R$)'], ['car_base', 'Preço inicial do carro (R$)'], ['per_km', 'Preço por km (R$)'], ['commission_percent', 'Sua taxa (%)'],
   ['route_factor', 'Ajuste da distância (1,30 = +30%)'], ['max_ride_km', 'Distância máxima da corrida (km)'], ['driver_radius_km', 'Distância para chamar motorista (km)'],
   ['min_topup', 'Recarga mínima (R$)'], ['min_payout', 'Saque mínimo (R$)']];
-const FLAGS = [['cash_requires_credit', 'Exigir crédito para corrida em dinheiro'], ['pix_required_before_start', 'Só começar a viagem com o Pix pago']];
+const FLAGS = [['cash_requires_credit', 'Exigir crédito do motorista para receber corridas'], ['pix_direct', 'Pix da corrida vai direto para o motorista']];
 function Rates({ d, load, top }) {
   const [busy, run] = useAction();
   const [f, setF] = useState(() => ({ ...Object.fromEntries(FIELDS.map(([k]) => [k, String(Number(d.settings[k])).replace('.', ',')])),

@@ -25,8 +25,6 @@ export async function rpc(name, args) {
 
 /** { ride_id } paga uma corrida; { topup } recarrega a carteira do motorista. */
 export const createPix = (body) => callFunction('pix-create', body);
-/** Link do Mercado Pago onde o motorista autoriza receber direto na conta dele. */
-export const mpConnectUrl = async () => (await callFunction('mp-connect', {})).url;
 
 async function callFunction(name, body) {
   const { data, error } = await supabase.functions.invoke(name, { body });

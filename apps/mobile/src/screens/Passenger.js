@@ -5,6 +5,7 @@ import { createPix, rpc, supabase } from '../lib/supabase';
 import { describe, kmBetween } from '../lib/places';
 import { notify, setupNotifications } from '../lib/notify';
 import PixBox from '../PixBox';
+import DirectPix from '../DirectPix';
 import MapScreen from '../MapScreen';
 import SearchScreen, { short } from '../SearchScreen';
 import { useMyPosition } from '../RideMap';
@@ -25,7 +26,7 @@ export default function Passenger({ userId, profile, onProfile, onSignOut }) {
     const last = data[0], before = seen.current;
     if (last && before?.id === last.id && before.status !== last.status) {
       if (last.status === 'accepted') notify('Motorista a caminho!', 'Acompanhe no mapa.');
-      if (last.status === 'arrived') notify('Seu motorista chegou', last.payment_method === 'pix' ? 'Pague com Pix para começar a viagem.' : 'Ele está no local de embarque.');
+      if (last.status === 'arrived') notify('Seu motorista chegou', last.payment_method === 'pix' ? 'Abra o app para ver o Pix e pagar.' : 'Ele está no local de embarque.');
       if (last.status === 'completed') Alert.alert('Corrida concluída', `Valor: ${money(last.final_fare)}. Obrigado por usar o FORNOS GO!`);
       if (last.status === 'cancelled' && last.cancelled_by !== userId) { notify('Corrida cancelada', last.cancel_reason || ''); Alert.alert('Corrida cancelada', last.cancel_reason || 'Peça outra quando quiser.'); }
     }
@@ -197,13 +198,15 @@ function Favorites({ favorites, recents, reload, onGo }) {
 }
 
 function ActiveRide({ ride, reload, setMap }) {
-  const [contact, setContact] = useState(null), [pix, setPix] = useState(null), [payment, setPayment] = useState(null);
+  const [contact, setContact] = useState(null), [pix, setPix] = useState(null), [payment, setPayment] = useState(null), [direct, setDirect] = useState(null);
   const [live, setLive] = useState(null);
   const [busy, run] = useAction();
   usePolling(async () => {
     if (ride.status === 'requested') return;
     setContact((await rpc('ride_contact', { p_ride: ride.id }))[0] || null);
     if (ride.payment_method === 'pix') {
+      const [mode] = await rpc('my_pix'); const [key] = mode?.direct ? await rpc('ride_pix_key', { p_ride: ride.id }) : [];
+      setDirect(mode?.direct ? key || {} : null);
       const { data } = await supabase.from('payment_records').select('id,status').eq('ride_id', ride.id)
         .in('status', ['creating', 'pending', 'approved']).maybeSingle();
       setPayment(data);
@@ -214,7 +217,7 @@ function ActiveRide({ ride, reload, setMap }) {
   const target = ride.status === 'in_progress' ? [ride.destination_lat, ride.destination_lng] : [ride.pickup_lat, ride.pickup_lng];
   const away = live ? kmBetween(live, { lat: target[0], lng: target[1] }) : null;
   const age = live ? Math.round((Date.now() - new Date(live.recorded_at)) / 60000) : 0;
-  const cancel = () => Alert.alert('Cancelar corrida?', 'Se você já pagou por Pix, o valor será devolvido.', [
+  const cancel = () => Alert.alert('Cancelar corrida?', 'Se você já pagou, peça a devolução ao motorista antes de cancelar.', [
     { text: 'Voltar' },
     { text: 'Cancelar corrida', style: 'destructive', onPress: () => run(async () => {
       await rpc('cancel_ride', { p_ride: ride.id, p_reason: 'Cancelada pelo passageiro' }); await reload(); }) },
@@ -250,7 +253,9 @@ function ActiveRide({ ride, reload, setMap }) {
       </>}
       {['requested', 'accepted'].includes(ride.status) && <Text style={s.muted}>Você só paga quando o motorista chegar.</Text>}
       {ride.payment_method === 'cash' && ride.status === 'arrived' && <Text style={s.bold}>Pague {money(ride.estimated_fare)} em dinheiro ao motorista.</Text>}
-      {ride.payment_method === 'pix' && ['arrived', 'in_progress'].includes(ride.status) && (paid
+      {direct && ride.status === 'arrived' && !!direct.pix_key && <DirectPix pix={direct} amount={ride.estimated_fare} />}
+      {direct && ride.status === 'in_progress' && <Text style={s.bold}>Pagamento confirmado pelo motorista ✓</Text>}
+      {ride.payment_method === 'pix' && !direct && ['arrived', 'in_progress'].includes(ride.status) && (paid
         ? <Text style={s.bold}>Pix confirmado ✓</Text>
         : showPix ? <>
             <PixBox pix={pix} />

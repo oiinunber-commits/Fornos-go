@@ -16,7 +16,7 @@ const body = async (q) => { let s = ''; for await (const c of q) s += c; return 
 const send = (res, code, o) => { res.writeHead(code, { 'content-type': 'application/json' }); res.end(JSON.stringify(o)); };
 
 before(async () => {
-  await h.setup(); await sql(`insert into vault.decrypted_secrets values('fornos_cron_secret',$1)`, [CRON]); adm = await user('admin');
+  await h.setup(); await sql(`insert into vault.decrypted_secrets values('fornos_cron_secret',$1)`, [CRON]); adm = await user('admin'); await sql(`update platform_settings set pix_direct=false`);
   gw = http.createServer(async (q, res) => { // Supabase mínimo: auth + rpc como service_role
     if (q.url.startsWith('/auth/v1/user')) {
       const [u] = await sql(`select id,email from auth.users where id::text=$1`, [q.headers.authorization.slice(7)]);

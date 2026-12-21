@@ -1,23 +1,27 @@
 import React, { useState } from 'react';
-import { ActivityIndicator, Alert, Linking, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { createPix, mpConnectUrl, rpc, supabase } from '../lib/supabase';
+import { createPix, rpc, supabase } from '../lib/supabase';
 import PixBox from '../PixBox';
-import { Btn, C, Icon, Input, money, Page, parseMoney, s, useAction, usePolling, when } from '../ui';
+import { Btn, C, Choice, Icon, Input, money, Page, parseMoney, s, useAction, usePolling, when } from '../ui';
 
-const KIND = { topup: 'Recarga por Pix', topup_reversed: 'Recarga estornada', ride_fee: 'Taxa de corrida em dinheiro', ride_credit: 'Corrida paga em Pix',
+const KIND = { topup: 'Recarga por Pix', topup_reversed: 'Recarga estornada', ride_fee: 'Taxa da corrida', ride_credit: 'Corrida paga em Pix',
   payout: 'Saque pedido', payout_returned: 'Saque devolvido', adjust: 'Ajuste do administrador' };
+
+const KEY_HINT = { cpf: 'CPF ou CNPJ', phone: 'Celular com DDD', email: 'E-mail', random: 'Cole a chave aleatória' };
+const KEY_BOARD = { cpf: 'number-pad', phone: 'phone-pad', email: 'email-address', random: 'default' };
 
 export default function Wallet() {
   const { top } = useSafeAreaInsets(), [busy, run] = useAction();
-  const [w, setW] = useState(null), [entries, setEntries] = useState([]), [payout, setPayout] = useState(null), [mpAcc, setMpAcc] = useState(null);
+  const [w, setW] = useState(null), [entries, setEntries] = useState([]), [payout, setPayout] = useState(null), [pixKey, setPixKey] = useState(null);
+  const [editKey, setEditKey] = useState(false), [keyType, setKeyType] = useState('cpf');
   const [mode, setMode] = useState(null), [amount, setAmount] = useState(''), [key, setKey] = useState(''), [pix, setPix] = useState(null);
   const load = async () => {
     const [[wallet], e, p, acc] = await Promise.all([rpc('my_wallet'),
       supabase.from('wallet_entries').select('id,kind,amount,note,created_at').order('id', { ascending: false }).limit(40),
       supabase.from('payout_requests').select('*').order('created_at', { ascending: false }).limit(1).maybeSingle(),
-      rpc('my_mp_account').catch(() => null)]);
-    setW(wallet); if (e.data) setEntries(e.data); setPayout(p.data); if (acc) setMpAcc(acc[0]);
+      rpc('my_pix')]);
+    setW(wallet); if (e.data) setEntries(e.data); setPayout(p.data); setPixKey(acc[0]);
     if (pix) {
       const { data } = await supabase.from('payment_records').select('status').eq('id', pix.id).maybeSingle();
       if (data?.status === 'approved') { setPix(null); setMode(null); Alert.alert('Crédito confirmado', `${money(pix.amount)} já está no seu saldo.`); }
@@ -34,19 +38,17 @@ export default function Wallet() {
     await rpc('request_payout', { p_amount: v, p_pix_key: key }); setMode(null); await load();
     Alert.alert('Saque pedido', 'Você recebe por Pix depois que o administrador fizer o pagamento.');
   });
-  const connect = () => run(async () => { await Linking.openURL(await mpConnectUrl()); });
-  const disconnect = () => Alert.alert('Desconectar?', 'As corridas em Pix voltam a entrar no saldo do app, e você precisa pedir saque.', [{ text: 'Voltar' },
-    { text: 'Desconectar', style: 'destructive', onPress: () => run(async () => { await rpc('mp_disconnect'); await load(); }) }]);
+  const saveKey = () => run(async () => { await rpc('set_pix_key', { p_type: keyType, p_key: key }); setEditKey(false); setKey(''); await load(); });
   return (
     <Page title="Ganhos" top={top}>
       <View style={s.card}>
-        <Text style={s.muted}>Seu saldo</Text>
+        <Text style={s.muted}>{pixKey?.direct ? 'Seu crédito' : 'Seu saldo'}</Text>
         <Text style={[s.price, { fontSize: 36, marginVertical: 0, color: bal < 0 ? C.red : C.white }]}>{money(bal)}</Text>
         {w.cash_limit != null && <Text style={[s.muted, { marginTop: 8 }]}>{Number(w.cash_limit) > 0
-          ? `Seu crédito cobre corridas em dinheiro de até ${money(w.cash_limit)}.` : 'Sem crédito, você só recebe corridas pagas em Pix.'}</Text>}
+          ? `Seu crédito cobre corridas de até ${money(w.cash_limit)}.` : 'Recarregue para receber corridas.'}</Text>}
         <View style={s.row}>
           <View style={{ flex: 1 }}><Btn title="Recarregar" secondary={mode === 'out'} onPress={() => open('in')} /></View>
-          <View style={{ flex: 1 }}><Btn title="Sacar" secondary={mode !== 'out'} disabled={waiting || bal < Number(w.min_payout)} onPress={() => open('out')} /></View>
+          {!pixKey?.direct && <View style={{ flex: 1 }}><Btn title="Sacar" secondary={mode !== 'out'} disabled={waiting || bal < Number(w.min_payout)} onPress={() => open('out')} /></View>}
         </View>
         {mode === 'in' && (pix ? <PixBox pix={pix} /> : <>
           <View style={s.row}>{[...new Set([Number(w.min_topup), 20, 50])].map((v) => <View key={v} style={{ flex: 1 }}><Btn title={money(v).replace(',00', '')} secondary disabled={busy} onPress={() => topup(v)} /></View>)}</View>
@@ -61,15 +63,18 @@ export default function Wallet() {
         {waiting && <Text style={s.bold}>Saque de {money(payout.amount)} aguardando pagamento.</Text>}
         {payout?.status === 'rejected' && <Text style={s.muted}>Último saque devolvido: {payout.note}</Text>}
       </View>
-      {mpAcc && <View style={s.card}>
-        <Text style={s.bold}>{mpAcc.connected ? 'Pix cai direto na sua conta' : 'Receba o Pix na hora'}</Text>
-        <Text style={s.muted}>{mpAcc.connected ? 'Quando o passageiro paga, sua parte entra no seu Mercado Pago, sem precisar sacar.'
-          : 'Conecte seu Mercado Pago uma vez e o Pix das corridas cai direto na sua conta, sem pedir saque. Ela precisa ter uma chave Pix.'}</Text>
-        {!!mpAcc.problem && <Text style={[s.muted, { color: C.red, marginTop: 8 }]}>{mpAcc.problem}.</Text>}
-        {(!mpAcc.connected || !!mpAcc.problem) && <Btn title={busy ? 'Abrindo…' : 'Conectar Mercado Pago'} disabled={busy} onPress={connect} />}
-        {mpAcc.connected && <Btn title="Desconectar" secondary disabled={busy} onPress={disconnect} />}
+      {pixKey?.direct && <View style={s.card}>
+        <Text style={s.bold}>Sua chave Pix</Text>
+        <Text style={s.muted}>{pixKey.pix_key ? `${pixKey.pix_key}. O passageiro paga direto nela quando você chega.` : 'Cadastre a chave do seu banco. O passageiro paga direto para você quando você chega.'}</Text>
+        {editKey ? <>
+          <Choice value={keyType} onChange={setKeyType} options={[['cpf', 'CPF'], ['phone', 'Celular']]} />
+          <Choice value={keyType} onChange={setKeyType} options={[['email', 'E-mail'], ['random', 'Aleatória']]} />
+          <Input placeholder={KEY_HINT[keyType]} autoCapitalize="none" keyboardType={KEY_BOARD[keyType]} value={key} onChangeText={setKey} />
+          <Btn title={busy ? 'Salvando…' : 'Salvar chave'} disabled={busy} onPress={saveKey} />
+          <Btn title="Voltar" secondary disabled={busy} onPress={() => setEditKey(false)} />
+        </> : <Btn title={pixKey.pix_key ? 'Trocar chave' : 'Cadastrar chave Pix'} secondary={!!pixKey.pix_key} onPress={() => { setKey(''); setEditKey(true); }} />}
       </View>}
-      <Text style={s.note}>A taxa é de {Number(w.commission_percent)}% por corrida. Em dinheiro, ela sai do seu crédito. Em Pix, ela já vem descontada. O Mercado Pago também cobra a tarifa dele.</Text>
+      <Text style={s.note}>A taxa é de {Number(w.commission_percent)}% por corrida.{pixKey?.direct ? ' Você recebe o valor cheio do passageiro, e a taxa sai do seu crédito.' : ' Em dinheiro, ela sai do seu crédito. Em Pix, já entra no saldo descontada.'}</Text>
       <Text style={s.heading}>Extrato</Text>
       {!entries.length && <Text style={s.muted}>Nada por aqui ainda.</Text>}
       {entries.map((e) => (

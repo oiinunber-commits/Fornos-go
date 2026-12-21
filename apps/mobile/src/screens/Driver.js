@@ -89,8 +89,8 @@ function Application({ userId, reason, reload }) {
 }
 
 function Available({ driver, reload, onWallet }) {
-  const [list, setList] = useState([]), [ignored, setIgnored] = useState([]), [wallet, setWallet] = useState(null);
-  usePolling(async () => setWallet((await rpc('my_wallet'))[0]), 20000);
+  const [list, setList] = useState([]), [ignored, setIgnored] = useState([]), [wallet, setWallet] = useState(null), [pix, setPix] = useState(null);
+  usePolling(async () => { setWallet((await rpc('my_wallet'))[0]); setPix((await rpc('my_pix'))[0]); }, 20000);
   const low = wallet?.cash_limit != null && Number(wallet.cash_limit) < 20;
   const [busy, run] = useAction();
   usePolling(async () => {
@@ -120,7 +120,8 @@ function Available({ driver, reload, onWallet }) {
     <>
       <Text style={[s.heading, { marginTop: 0, color: driver.is_online ? C.green : C.white }]}>{driver.is_online ? 'Você está online' : 'Você está offline'}</Text>
       <Text style={s.muted}>{driver.is_online ? 'O celular toca quando aparecer uma corrida perto, mesmo com a tela apagada.' : 'Fique online para receber corridas.'}</Text>
-      {low && <PlaceRow icon="wallet" color="#ffbf73" title={Number(wallet.cash_limit) > 0 ? 'Crédito acabando' : 'Sem crédito'} detail={Number(wallet.cash_limit) > 0 ? `Só cobre corridas em dinheiro de até ${money(wallet.cash_limit)}. Toque para recarregar.` : 'Você só recebe corridas em Pix. Toque para recarregar.'} onPress={onWallet} />}
+      {low && <PlaceRow icon="wallet" color="#ffbf73" title={Number(wallet.cash_limit) > 0 ? 'Crédito acabando' : 'Sem crédito'} detail={Number(wallet.cash_limit) > 0 ? `Só cobre corridas de até ${money(wallet.cash_limit)}. Toque para recarregar.` : 'Recarregue para receber corridas. Toque aqui.'} onPress={onWallet} />}
+      {pix?.direct && !pix.pix_key && <PlaceRow icon="cash-fast" color="#ffbf73" title="Falta sua chave Pix" detail="Sem ela você não recebe corridas em Pix. Toque para cadastrar." onPress={onWallet} />}
       <Btn title={driver.is_online ? 'Ficar offline' : 'Ficar online'} secondary={driver.is_online} disabled={busy} onPress={toggle} />
       {driver.is_online && <Text style={s.heading}>Solicitações próximas</Text>}
       {driver.is_online && !list.some((r) => !ignored.includes(r.id)) && <Text style={s.muted}>Nenhuma corrida no momento.</Text>}
@@ -140,10 +141,14 @@ function Available({ driver, reload, onWallet }) {
 const STATUS_DRIVER = { accepted: 'Busque o passageiro', arrived: 'Aguardando embarque', in_progress: 'Em viagem' };
 const NEXT = { accepted: ['arrived', 'Cheguei ao local'], arrived: ['in_progress', 'Iniciar viagem'], in_progress: ['completed', 'Finalizar corrida'] };
 function Trip({ ride, reload, setMap }) {
-  const [c, setC] = useState(null);
+  const [c, setC] = useState(null), [direct, setDirect] = useState(false);
   const [busy, run] = useAction();
-  usePolling(async () => setC((await rpc('ride_contact', { p_ride: ride.id }))[0] || null), 5000);
-  const [to, label] = NEXT[ride.status];
+  usePolling(async () => { setC((await rpc('ride_contact', { p_ride: ride.id }))[0] || null); setDirect(!!(await rpc('my_pix'))[0]?.direct); }, 5000);
+  const cash = ride.payment_method === 'cash', byHand = cash || direct;
+  const [to, next] = NEXT[ride.status], label = byHand && ride.status === 'arrived' ? 'Recebi, iniciar viagem' : next;
+  const go = () => run(async () => { await rpc('advance_ride', { p_ride: ride.id, p_to: to }); await reload(); });
+  const advance = () => byHand && ride.status === 'arrived' ? Alert.alert(`Você recebeu ${money(ride.estimated_fare)}?`,
+    cash ? 'Confira o dinheiro antes de começar.' : 'Olhe no app do seu banco se o Pix caiu. Não confie só no comprovante.', [{ text: 'Ainda não' }, { text: 'Recebi', onPress: go }]) : go();
   const goingToPickup = ride.status !== 'in_progress';
   useEffect(() => { setMap({ pickup: [ride.pickup_lat, ride.pickup_lng], dest: [ride.destination_lat, ride.destination_lng], focus: goingToPickup ? 'a' : 'b' }); }, [ride.id, ride.status]);
   const cancel = () => Alert.alert('Cancelar corrida?', 'O passageiro será avisado e precisará pedir outra.', [
@@ -155,7 +160,7 @@ function Trip({ ride, reload, setMap }) {
     <>
       <Text style={[s.price, { marginTop: 0 }]}>{STATUS_DRIVER[ride.status]}</Text>
       <Text style={s.bold}>{ride.origin_text} → {ride.destination_text}</Text>
-      <Text style={s.muted}>{money(ride.estimated_fare)} · {ride.payment_method === 'cash' ? 'Receber em dinheiro' : c?.pix_paid ? 'Pix pago ✓' : ride.status === 'accepted' ? 'Pix na sua chegada' : 'Aguardando o Pix do passageiro'}</Text>
+      <Text style={s.muted}>{money(ride.estimated_fare)} · {cash ? 'Receber em dinheiro' : direct ? (ride.status === 'in_progress' ? 'Pix recebido ✓' : 'Pix na sua chave, quando você chegar') : c?.pix_paid ? 'Pix pago ✓' : ride.status === 'accepted' ? 'Pix na sua chegada' : 'Aguardando o Pix do passageiro'}</Text>
       {c && <>
         <Text style={s.bold}>{c.name}</Text>
         {!!c.phone && <Btn title="Ligar para o passageiro" secondary onPress={() => Linking.openURL('tel:' + c.phone)} />}
@@ -163,7 +168,7 @@ function Trip({ ride, reload, setMap }) {
           const [lat, lng] = goingToPickup ? [c.pickup_lat, c.pickup_lng] : [c.destination_lat, c.destination_lng];
           Linking.openURL(`https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}`); }} />
       </>}
-      <Btn title={busy ? 'Aguarde…' : label} disabled={busy} onPress={() => run(async () => { await rpc('advance_ride', { p_ride: ride.id, p_to: to }); await reload(); })} />
+      <Btn title={busy ? 'Aguarde…' : label} disabled={busy} onPress={advance} />
       {goingToPickup && <Btn title="Cancelar corrida" secondary disabled={busy} onPress={cancel} />}
     </>
   );
