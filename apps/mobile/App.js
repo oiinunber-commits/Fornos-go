@@ -4,6 +4,7 @@ import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { rpc, supabase } from './src/lib/supabase';
 import { stopTracking } from './src/lib/tracking';
+import { ScrollLock } from './src/RideMap';
 import { Btn, C, s } from './src/ui';
 import Auth from './src/screens/Auth';
 import Passenger from './src/screens/Passenger';
@@ -11,6 +12,7 @@ import Driver from './src/screens/Driver';
 
 export default function App() {
   const [session, setSession] = useState(null), [profile, setProfile] = useState(null), [failed, setFailed] = useState(false);
+  const [mapTouched, setMapTouched] = useState(false);
   const userId = session?.user.id;
   useEffect(() => {
     if (!supabase) return;
@@ -32,9 +34,9 @@ export default function App() {
   };
 
   return (
-    <SafeAreaProvider><SafeAreaView style={s.container}>
+    <SafeAreaProvider><ScrollLock.Provider value={setMapTouched}><SafeAreaView style={s.container}>
       <StatusBar style="light" />
-      <ScrollView contentContainerStyle={s.body} nestedScrollEnabled keyboardShouldPersistTaps="handled">
+      <ScrollView contentContainerStyle={s.body} scrollEnabled={!mapTouched} keyboardShouldPersistTaps="handled">
         <Text style={s.logo}>FORNOS <Text style={{ color: C.red }}>GO</Text></Text>
         {!session ? <Auth /> : failed ? <Btn title="Sem conexão. Tentar de novo" onPress={load} /> : !profile ? <Text style={s.muted}>Carregando…</Text> : <>
           <Text style={s.muted}>Olá, {profile.full_name || profile.email}</Text>
@@ -45,6 +47,6 @@ export default function App() {
         </>}
         {session && <Btn title="Sair" secondary onPress={signOut} />}
       </ScrollView>
-    </SafeAreaView></SafeAreaProvider>
+    </SafeAreaView></ScrollLock.Provider></SafeAreaProvider>
   );
 }

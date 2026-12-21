@@ -3,6 +3,7 @@ import { Alert, Linking, Text, View } from 'react-native';
 import * as DocumentPicker from 'expo-document-picker';
 import * as Location from 'expo-location';
 import { rpc, supabase, uploadDocument } from '../lib/supabase';
+import RideMap, { useMyPosition } from '../RideMap';
 import { giveConsent, hasConsent, startTracking, stopTracking } from '../lib/tracking';
 import { ACTIVE, Btn, Choice, Input, money, s, STATUS, useAction, usePolling } from '../ui';
 
@@ -114,6 +115,7 @@ function Trip({ ride, reload }) {
   const [c, setC] = useState(null);
   const [busy, run] = useAction();
   usePolling(async () => setC((await rpc('ride_contact', { p_ride: ride.id }))[0] || null), 5000);
+  const here = useMyPosition();
   const [to, label] = NEXT[ride.status];
   const goingToPickup = ride.status !== 'in_progress';
   const cancel = () => Alert.alert('Cancelar corrida?', 'O passageiro será avisado e precisará pedir outra.', [
@@ -126,6 +128,9 @@ function Trip({ ride, reload }) {
       <Text style={s.price}>{STATUS[ride.status]}</Text>
       <Text style={s.bold}>{ride.origin_text} → {ride.destination_text}</Text>
       <Text style={s.muted}>{money(ride.estimated_fare)} · {ride.payment_method === 'cash' ? 'Receber em dinheiro' : c?.pix_paid ? 'Pix pago ✓' : ride.status === 'accepted' ? 'Pix na sua chegada' : 'Aguardando o Pix do passageiro'}</Text>
+      <RideMap height={320} pickup={[ride.pickup_lat, ride.pickup_lng]} dest={[ride.destination_lat, ride.destination_lng]}
+        driver={here} vehicle={ride.category} focus={goingToPickup ? 'a' : 'b'} />
+      <Text style={s.muted}>Verde: passageiro · Vermelho: destino</Text>
       {c && <>
         <Text style={s.bold}>{c.name}</Text>
         {!!c.phone && <Btn title="Ligar para o passageiro" secondary onPress={() => Linking.openURL('tel:' + c.phone)} />}

@@ -2,9 +2,9 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Alert, Image, Linking, Text, View } from 'react-native';
 import * as Clipboard from 'expo-clipboard';
 import { createPix, rpc, supabase } from '../lib/supabase';
-import { currentPosition, describe } from '../lib/places';
+import { currentPosition, describe, kmBetween } from '../lib/places';
 import PlaceInput from '../PlaceInput';
-import RideMap from '../RideMap';
+import RideMap, { useMyPosition } from '../RideMap';
 import { ACTIVE, Btn, C, Choice, money, s, STATUS, useAction, usePolling } from '../ui';
 
 export default function Passenger({ userId }) {
@@ -79,7 +79,7 @@ function NewRide({ reload }) {
         onFocus={() => setField('from')} onPick={(p) => { last.current++; setFrom(p); setField('to'); }} onClear={() => { last.current++; setFrom(null); }} />
       <PlaceInput label="Digite o destino" color={C.red} place={to} near={from || me} active={field === 'to'}
         onFocus={() => setField('to')} onPick={(p) => { last.current++; setTo(p); }} onClear={() => { last.current++; setTo(null); }} />
-      <RideMap height={300} legend={false} pickup={pair(from)} dest={pair(to)} me={pair(me)} onPick={pick} />
+      <RideMap height={300} pickup={pair(from)} dest={pair(to)} me={pair(me)} onPick={pick} />
       <Text style={s.muted}>Toque no mapa para marcar {field === 'from' ? 'onde buscar você' : 'o destino'}.</Text>
       <Btn title={busy ? 'Aguarde…' : 'Usar minha localização'} secondary disabled={busy} onPress={() => run(locate)} />
       <Choice value={category} onChange={setCategory} options={[['moto', 'Moto'], ['car', 'Carro']]} />
@@ -107,6 +107,9 @@ function ActiveRide({ ride, reload }) {
     const { data: position } = await supabase.from('ride_live_location').select('*').eq('ride_id', ride.id).maybeSingle();
     setLive(position);
   }, 5000);
+  const me = useMyPosition();
+  const target = ride.status === 'in_progress' ? [ride.destination_lat, ride.destination_lng] : [ride.pickup_lat, ride.pickup_lng];
+  const away = live ? kmBetween(live, { lat: target[0], lng: target[1] }) : null;
   const age = live ? Math.round((Date.now() - new Date(live.recorded_at)) / 60000) : 0;
   const cancel = () => Alert.alert('Cancelar corrida?', 'Se você já pagou por Pix, o valor será devolvido.', [
     { text: 'Voltar' },
@@ -122,8 +125,10 @@ function ActiveRide({ ride, reload }) {
       <Text style={s.price}>{STATUS[ride.status]}</Text>
       <Text style={s.bold}>{ride.origin_text} → {ride.destination_text}</Text>
       <Text style={s.muted}>{money(ride.estimated_fare)} · {ride.payment_method === 'pix' ? 'Pix' : 'Dinheiro'}</Text>
-      {ride.status !== 'requested' && <RideMap pickup={[ride.pickup_lat, ride.pickup_lng]}
-        dest={[ride.destination_lat, ride.destination_lng]} driver={live && [live.lat, live.lng]} />}
+      <RideMap height={360} pickup={[ride.pickup_lat, ride.pickup_lng]} dest={[ride.destination_lat, ride.destination_lng]}
+        driver={live && [live.lat, live.lng]} me={me} vehicle={ride.category} focus={ride.status === 'in_progress' ? 'b' : 'a'} />
+      {away != null && ride.status !== 'arrived' && <Text style={s.bold}>{ride.status === 'in_progress' ? 'Faltam' : 'Motorista a'} {away < 1 ? `${Math.max(10, Math.round(away * 100) * 10)} m` : `${away.toFixed(1).replace('.', ',')} km`}{ride.status === 'in_progress' ? ' até o destino' : ' de você'} (em linha reta)</Text>}
+      <Text style={s.muted}>Azul: você · Verde: embarque · Vermelho: destino</Text>
       {ride.status !== 'requested' && !live && <Text style={s.muted}>Aguardando a localização do motorista…</Text>}
       {age >= 2 && <Text style={s.muted}>Última posição do motorista há {age} min.</Text>}
       {contact && <>
