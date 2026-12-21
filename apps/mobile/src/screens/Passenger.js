@@ -48,7 +48,7 @@ export default function Passenger({ userId, profile, onProfile, onSignOut }) {
   return (
     <View style={{ flex: 1 }}>
       <View style={{ flex: 1 }}>
-        <MapScreen map={{ ...map, me }} onCenter={setCenter}>
+        <MapScreen toPickup="até você" map={{ ...map, me }} onCenter={setCenter}>
           {!rides ? <ActivityIndicator color={C.white} style={{ margin: 30 }} />
             : active ? <ActiveRide key={active.id} ride={active} reload={load} setMap={setMap} />
             : <NewRide {...{ me, recents, favorites, target, center, setMap }} reload={load} />}
@@ -132,7 +132,7 @@ function NewRide({ me, recents, favorites, target, center, setMap, reload }) {
     </>
   );
 
-  const box = { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: C.panel, borderRadius: 16, padding: 14, marginBottom: 8 };
+  const box = { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: C.panel, borderRadius: 16, paddingHorizontal: 14, paddingVertical: to ? 9 : 14, marginBottom: 8 };
   const free = (c) => nearby.filter((n) => n.category === c).length;
   return (
     <>
@@ -144,13 +144,13 @@ function NewRide({ me, recents, favorites, target, center, setMap, reload }) {
         <Icon name="circle-slice-8" color={C.green} />
         <View style={{ flex: 1 }}><Text style={{ color: C.muted, fontSize: 12 }}>Partida</Text>
           <Text numberOfLines={1} style={{ color: C.white, fontWeight: '700' }}>{from ? short(from)[0] : me ? 'Localizando…' : 'Escolha onde buscar você'}</Text>
-          {!!from && <Text numberOfLines={1} style={{ color: C.muted, fontSize: 12 }}>{short(from)[1]}</Text>}</View>
+          {!to && !!from && !!short(from)[1] && <Text numberOfLines={1} style={{ color: C.muted, fontSize: 12 }}>{short(from)[1]}</Text>}</View>
         <Icon name="pencil" size={18} color={C.muted} />
       </TouchableOpacity>
       <TouchableOpacity accessibilityRole="button" style={[box, !to && { borderWidth: 1.5, borderColor: C.red }]} onPress={() => setSearch('to')}>
         <Icon name="flag-checkered" color={C.red} />
         <View style={{ flex: 1 }}><Text numberOfLines={1} style={{ color: C.white, fontWeight: '800', fontSize: to ? 15 : 19 }}>{to ? short(to)[0] : 'Para onde?'}</Text>
-          {!!to && <Text numberOfLines={1} style={{ color: C.muted, fontSize: 12 }}>{short(to)[1]}</Text>}</View>
+          {!!to && !!short(to)[1] && <Text numberOfLines={1} style={{ color: C.muted, fontSize: 12 }}>{short(to)[1]}</Text>}</View>
         {to ? <TouchableOpacity accessibilityLabel="Limpar destino" onPress={() => setTo(null)}><Icon name="close" color={C.muted} /></TouchableOpacity> : <Icon name="magnify" color={C.muted} />}
       </TouchableOpacity>
       {!to && (favorites.length + recents.length > 0) && <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" style={{ marginBottom: 8 }}>
@@ -162,8 +162,8 @@ function NewRide({ me, recents, favorites, target, center, setMap, reload }) {
       <View style={{ flexDirection: 'row', gap: 10 }}>
         {[['moto', 'motorbike', 'Moto'], ['car', 'car', 'Carro']].map(([v, icon, label]) => (
           <TouchableOpacity key={v} accessibilityRole="button" accessibilityState={{ selected: category === v }} onPress={() => setCategory(v)}
-            style={{ flex: 1, alignItems: 'center', backgroundColor: C.panel, borderRadius: 18, padding: 12, borderWidth: 2, borderColor: category === v ? C.red : C.panel }}>
-            <Icon name={icon} size={42} color={category === v ? C.red : '#b9b9b9'} />
+            style={{ flex: 1, alignItems: 'center', backgroundColor: C.panel, borderRadius: 18, padding: to ? 6 : 12, borderWidth: 2, borderColor: category === v ? C.red : C.panel }}>
+            <Icon name={icon} size={to ? 28 : 42} color={category === v ? C.red : '#b9b9b9'} />
             <Text style={{ color: C.white, fontWeight: '800', fontSize: 16 }}>{label}</Text>
             <Text style={{ color: quote ? C.white : C.muted, fontWeight: quote ? '800' : '400', fontSize: quote ? 18 : 13 }}>
               {quote ? money(quote[v].fare) : prices ? `a partir de ${money(prices[v + '_base'])}` : ' '}</Text>
@@ -171,7 +171,7 @@ function NewRide({ me, recents, favorites, target, center, setMap, reload }) {
           </TouchableOpacity>))}
       </View>
       {!!to && <>
-        {quote && <Text style={[s.muted, { textAlign: 'center', marginTop: 10 }]}>Cerca de {Number(quote[category].distance_km).toFixed(1).replace('.', ',')} km · você só paga quando o motorista chegar</Text>}
+        {quote && <Text style={[s.muted, { textAlign: 'center', marginTop: 6, marginBottom: 0 }]}>{Number(quote[category].distance_km).toFixed(1).replace('.', ',')} km · pague quando ele chegar</Text>}
         <Choice value={payment} onChange={setPayment} options={[['pix', 'Pix'], ['cash', 'Dinheiro']]} />
         {error ? <><Text style={s.bold}>{error}</Text><Btn title="Calcular de novo" secondary onPress={() => setRetry((n) => n + 1)} /></>
           : <Btn title={busy ? 'Pedindo…' : quote ? `Pedir ${category === 'moto' ? 'moto' : 'carro'} · ${money(quote[category].fare)}` : from ? 'Calculando…' : 'Escolha a partida'} disabled={busy || !quote} onPress={request} />}

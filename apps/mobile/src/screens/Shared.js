@@ -53,7 +53,7 @@ export function Menu({ profile, onProfile, onSignOut }) {
         <PlaceRow icon="cog" title="Permissões do aplicativo" detail="Localização e notificações" onPress={() => Linking.openSettings()} />
         <PlaceRow icon="logout" color={C.red} title="Sair" onPress={() => run(onSignOut)} />
       </View>
-      <Text style={s.note}>FORNOS GO · versão de teste. Mapa: OpenFreeMap © OpenMapTiles © OpenStreetMap.</Text>
+      <Text style={s.note}>FORNOS GO. Mapa: OpenFreeMap © OpenMapTiles © OpenStreetMap. Lugares: Overture Maps Foundation.</Text>
     </Page>
   );
 }

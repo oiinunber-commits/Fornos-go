@@ -79,3 +79,20 @@ test('Google: completa o cadastro uma vez; não vira administrador nem troca de 
   const b = await user(); await ride(b); await assert.rejects(c(b, 'driver'), /já foi usada/); await c(b, 'passenger');
   await assert.rejects(c(adm, 'passenger'), /já foi usada/); await assert.rejects(c(null, 'driver'));
 });
+
+test('Lugares: acha comércio, rua e número; tolera erro; respeita a cidade; base só leitura', async () => {
+  const a = await user(), P = (i, n, m = 'Paragominas', lat = -2.99) => ({ i, n, a: 'Centro', m, lat, lng: -47.35, q: 0.9 });
+  const pad = Array.from({ length: 100 }, (_, i) => P('z' + i, 'Zebra ' + 'bcdfgjlm'[i % 8] + i)), S = (i, n, c, b = 'Centro') => ({ i, n, b, m: 'Paragominas', lat: -2.99, lng: -47.35, c });
+  const streets = [S('r1', 'Rua Paulo VI', [[119, -2.991, -47.351], [180, -2.995, -47.355]]), S('r2', 'Rua 15 de Maio', [[15, -2.98, -47.34]]), ...Array.from({ length: 20 }, (_, i) => S('s' + i, `Alameda Girassol ${i}`, []))];
+  const load = (p, r = streets) => h.as(null, `select import_city($1,$2)`, [JSON.stringify(p), JSON.stringify(r)], 'service_role');
+  await load([...pad, P('1', 'Taika Sushi'), P('2', 'Hospital São Paulo'), P('3', 'Hospital de Fora', 'Ipixuna do Pará', -2.7), P('4', 'Loja que Fechou')]);
+  await load([...pad, P('1', 'Taika Sushi'), P('2', 'Hospital São Paulo'), P('3', 'Hospital de Fora', 'Ipixuna do Pará', -2.7)]);
+  const find = (u, q, city = 'Paragominas', lat = -2.99) => as(u, `select * from search_city($1,$2,-47.35,$3)`, [q, lat, city]), one = async (q) => (await find(a, q))[0]?.name;
+  for (const q of ['sushi e cia', 'xuxi', 'TAIKA SÚCHI']) assert.equal(await one(q), 'Taika Sushi');
+  assert.equal(await one('paulo iv'), 'Rua Paulo VI'); assert.equal(await one('rua 15 de maio'), 'Rua 15 de Maio'); assert.equal(await one('rua 15 de maio 15'), 'Rua 15 de Maio nº 15');
+  const [n] = await find(a, 'rua paulo vi 120'); assert.equal(n.name, 'Rua Paulo VI nº 120'); assert.match(n.detail, /perto do nº 119/); assert.equal(n.lat, -2.991);
+  assert.deepEqual((await find(a, 'hospital')).map((x) => x.name), ['Hospital São Paulo']); assert.ok(!(await find(a, 'loja que fechou')).some((x) => /Loja/.test(x.name)));
+  for (const q of ['%', '', '999999999999', "'; drop"]) assert.equal((await find(a, q)).length, 0); assert.equal((await find(a, 'hospital', 'Teresina', -5.09)).length, 0);
+  await assert.rejects(load(pad.slice(0, 5)), /incompleto/);
+  for (const q of [`select * from city_places`, `select import_city('[]','[]')`]) await assert.rejects(as(a, q), /permission denied/); await assert.rejects(find(null, 'sushi'));
+});

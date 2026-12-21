@@ -35,7 +35,7 @@ export default function SearchScreen({ field, near, recents, favorites, onPick, 
           {list.map((p, i) => <PlaceRow key={i} icon="map-marker" title={p.title}
             detail={[p.km != null && `${p.km < 10 ? p.km.toFixed(1).replace('.', ',') : Math.round(p.km)} km`, p.detail].filter(Boolean).join(' · ')}
             onPress={() => onPick({ lat: p.lat, lng: p.lng, text: [p.title, p.detail].filter(Boolean).join(', ').slice(0, 300) })} />)}
-          {!list.length && !loading && <Text style={[s.muted, { marginTop: 16 }]}>Não achei esse lugar. Use "Escolher no mapa".</Text>}
+          {!list.length && !loading && <Text style={[s.muted, { marginTop: 16 }]}>Não achei "{text.trim()}" na sua cidade.</Text>}
         </> : <>{favorites.map(saved('star'))}{recents.map(saved('history'))}</>}
       </ScrollView>
     </View>
