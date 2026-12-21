@@ -160,7 +160,7 @@ function Trip({ ride, reload, setMap }) {
     <>
       <Text style={[s.price, { marginTop: 0 }]}>{STATUS_DRIVER[ride.status]}</Text>
       <Text style={s.bold}>{ride.origin_text} → {ride.destination_text}</Text>
-      <Text style={s.muted}>{money(ride.estimated_fare)} · {cash ? 'Receber em dinheiro' : direct ? (ride.status === 'in_progress' ? 'Pix recebido ✓' : 'Pix na sua chave, quando você chegar') : c?.pix_paid ? 'Pix pago ✓' : ride.status === 'accepted' ? 'Pix na sua chegada' : 'Aguardando o Pix do passageiro'}</Text>
+      <Text style={s.muted}>{money(ride.estimated_fare)} · {cash ? 'Receber em dinheiro' : direct ? ({ accepted: 'Pix na sua chave, quando você chegar', arrived: 'Confira o Pix no app do seu banco', in_progress: 'Pix recebido ✓' })[ride.status] : c?.pix_paid ? 'Pix pago ✓' : ride.status === 'accepted' ? 'Pix na sua chegada' : 'Aguardando o Pix do passageiro'}</Text>
       {c && <>
         <Text style={s.bold}>{c.name}</Text>
         {!!c.phone && <Btn title="Ligar para o passageiro" secondary onPress={() => Linking.openURL('tel:' + c.phone)} />}
