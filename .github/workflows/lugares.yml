@@ -1,7 +1,7 @@
 name: Lugares da cidade
 # Baixa comércios (Overture Maps) e endereços (IBGE, CNEFE do Censo 2022) e guarda no ramo "dados".
 on:
-  push: { paths: ['.github/workflows/lugares.yml'], branches: [main] }
+  push: { paths: ['.github/workflows/lugares.yml', 'supabase/lugares/**'], branches: [main] }
   schedule: [{ cron: '17 8 1 * *' }]
   workflow_dispatch:
     inputs:
@@ -19,52 +19,13 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - run: pip install -q overturemaps && overturemaps download --bbox="$AREA" -f geojsonseq --type=place -o lugares.jsonl
-      - name: Enxugar
-        run: |
-          python3 - <<'PY'
-          import json,collections
-          out=[];src=collections.Counter()
-          for l in open('lugares.jsonl'):
-              l=l.strip('\x1e\n ')
-              if not l: continue
-              f=json.loads(l);p=f['properties'];n=(p.get('names') or {}).get('primary')
-              if not n: continue
-              a=(p.get('addresses') or [{}])[0] or {}
-              for s in p.get('sources') or []: src[s.get('dataset')]+=1
-              lng,lat=f['geometry']['coordinates']
-              cat=(p.get('categories') or {}).get('primary') or (p.get('taxonomy') or {}).get('primary') or p.get('basic_category')
-              out.append(dict(i=p.get('id') or f.get('id'),n=n,c=cat,a=a.get('freeform'),m=a.get('locality'),lat=round(lat,6),lng=round(lng,6),q=round(p.get('confidence') or 0,2),s=p.get('operating_status')))
-          json.dump(out,open('lugares.json','w'),ensure_ascii=False,separators=(',',':'))
-          print(len(out),src)
-          PY
       - name: Endereços do IBGE
         run: |
           base=https://ftp.ibge.gov.br/Cadastro_Nacional_de_Enderecos_para_Fins_Estatisticos/Censo_Demografico_2022/Arquivos_CNEFE/CSV/Municipio
           uf=$(curl -fsSL --retry 5 "$base/" | grep -oE "${IBGE:0:2}_[A-Z]{2}" | head -1); arq=$(curl -fsSL --retry 5 "$base/$uf/" | grep -oE "${IBGE}[^\"<> ]*\.zip" | head -1)
           echo "$uf/$arq"; curl -fsSL --retry 5 "$base/$uf/$arq" -o e.zip && mkdir -p cnefe && unzip -qo e.zip -d cnefe && ls -la cnefe
-          python3 - <<'PY'
-          import csv,glob,json,collections,re,statistics as st
-          f=glob.glob('cnefe/*.csv')[0]
-          enc='utf-8'
-          try: open(f,encoding=enc).read(200000)
-          except UnicodeDecodeError: enc='latin-1'
-          rd=csv.DictReader(open(f,encoding=enc,newline=''),delimiter=';')
-          print(rd.fieldnames)
-          G=collections.defaultdict(list);E={};esp=collections.Counter();nv=collections.Counter()
-          for r in rd:
-              try: la,lo=float(r['LATITUDE'].replace(',','.')),float(r['LONGITUDE'].replace(',','.'))
-              except ValueError: continue
-              rua=' '.join(x for x in (r['NOM_TIPO_SEGLOGR'],r['NOM_TITULO_SEGLOGR'],r['NOM_SEGLOGR']) if x and x.strip()).strip()
-              num=re.sub(r'\D','',r['NUM_ENDERECO'] or '')
-              esp[r['COD_ESPECIE']]+=1;nv[r.get('NV_GEO_COORD')]+=1
-              if rua: G[(rua,int(num or 0),(r['DSC_LOCALIDADE'] or '').strip())].append((la,lo))
-              nome=(r.get('DSC_ESTABELECIMENTO') or '').strip()
-              if nome and r['COD_ESPECIE'] in ('2','4','5','6','8'):
-                  E.setdefault((nome,rua,num),dict(n=nome,r=rua,k=int(num or 0),b=(r['DSC_LOCALIDADE'] or '').strip(),lat=round(la,6),lng=round(lo,6)))
-          out=[[a,n,b,round(st.median(p[0] for p in v),6),round(st.median(p[1] for p in v),6)] for (a,n,b),v in G.items()]
-          json.dump(out,open('enderecos.json','w'),ensure_ascii=False,separators=(',',':'));json.dump(list(E.values()),open('estabelecimentos.json','w'),ensure_ascii=False,separators=(',',':'))
-          print(len(out),len({x[0] for x in out}),len(E),esp,nv)
-          PY
+          curl -fsSL --retry 5 --compressed "https://servicodados.ibge.gov.br/api/v1/localidades/municipios/$IBGE" -o municipio.json
+          python3 supabase/lugares/montar.py
       - run: |
           git config user.name fornos-go && git config user.email actions@users.noreply.github.com
-          git checkout --orphan dados && git rm -rfq --cached . && git add -f lugares.json enderecos.json estabelecimentos.json && git commit -qm "Lugares ($AREA)" && git push -qf origin dados
+          git checkout --orphan dados && git rm -rfq --cached . && git add -f lugares.json ruas.json && git commit -qm "Lugares ($AREA)" && git push -qf origin dados
