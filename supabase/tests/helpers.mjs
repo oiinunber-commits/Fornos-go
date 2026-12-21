@@ -49,6 +49,7 @@ export async function review(admin, id, ok = true, reason = null) {
 }
 export async function driver(admin, type = 'moto') {
   const id = await user('driver'); await apply(id, type); await review(admin, id);
+  await sql(`insert into wallet_entries(driver_id,kind,amount) values($1,'adjust',100)`, [id]);
   await as(id, `select set_driver_online(true)`); return id;
 }
 const A = [-2.9957, -47.3527], B = [-3.0157, -47.3627];

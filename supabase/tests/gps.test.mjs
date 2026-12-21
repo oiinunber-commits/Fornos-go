@@ -75,6 +75,7 @@ test('CAMINHO INTEIRO: cadastro de cliente e motorista, aprovação, pedido, map
   const p = await user('passenger'), d = await user('driver');
   await assert.rejects(as(d, `select set_driver_online(true)`), /aprovado/);
   await h.apply(d); await h.review(adm, d); await as(d, `select set_driver_online(true)`);
+  await as(adm, `select admin_adjust_wallet($1,10,'boas-vindas')`, [d]);
   const r = await ride(p, 'cash'); await push(d, pt());
   assert.ok((await as(d, `select id from available_rides()`)).some((x) => x.id === r.id));
   await accept(d, r.id); await push(d, pt({ at: Date.now() + 5 }));

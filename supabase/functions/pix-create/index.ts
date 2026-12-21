@@ -18,10 +18,12 @@ Deno.serve(async (req) => {
     const token = (req.headers.get("authorization") ?? "").replace(/^Bearer\s+/i, "");
     const { data: { user } } = await admin.auth.getUser(token);
     if (!user?.email) return json({ error: "Faça login para continuar" }, 401);
-    const { ride_id } = await req.json().catch(() => ({}));
-    if (typeof ride_id !== "string") return json({ error: "Corrida não informada" }, 400);
+    const { ride_id, topup } = await req.json().catch(() => ({}));
+    if (typeof ride_id !== "string" && typeof topup !== "number") return json({ error: "Corrida não informada" }, 400);
 
-    payment = await rpc<Payment>("pix_prepare", { p_ride: ride_id, p_user: user.id });
+    payment = typeof topup === "number"
+      ? await rpc<Payment>("topup_prepare", { p_user: user.id, p_amount: topup })
+      : await rpc<Payment>("pix_prepare", { p_ride: ride_id, p_user: user.id });
     if (payment.status !== "creating") return json(view(payment));
 
     // O id da cobrança é a chave de idempotência: repetir não gera cobrança dupla.
@@ -29,7 +31,7 @@ Deno.serve(async (req) => {
       key: payment.id,
       body: {
         transaction_amount: Number(payment.amount),
-        description: "Corrida FORNOS GO",
+        description: typeof topup === "number" ? "Crédito FORNOS GO" : "Corrida FORNOS GO",
         payment_method_id: "pix",
         external_reference: payment.id,
         date_of_expiration: new Date(payment.expires_at).toISOString().replace("Z", "+00:00"),

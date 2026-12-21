@@ -28,7 +28,7 @@ test('segurança: ninguém se promove, se aprova nem mexe em preço', async () =
 test('segurança: funções internas do Pix e anônimos ficam de fora', async () => {
   const p = await user();
   for (const f of [`pix_apply('${p}','1','approved',1)`, `pix_prepare('${p}','${p}')`, `pix_attach('${p}','1','','','')`,
-    `pix_claim_work(1)`, `pix_fail('${p}','x')`, `expire_stale_rides()`])
+    `pix_claim_work(1)`, `topup_prepare('${p}',10)`, `topup_apply('${p}','1','approved',1)`, `wallet_balance('${p}')`, `pix_fail('${p}','x')`, `expire_stale_rides()`])
     await no(as(p, `select ${f}`), /permission denied/);
   const pub = await sql(`select p.proname from pg_proc p where pronamespace='public'::regnamespace and has_function_privilege('anon',p.oid,'execute')`);
   assert.deepEqual(pub, []);

@@ -23,11 +23,12 @@ export async function rpc(name, args) {
   return data;
 }
 
-export async function createPix(rideId) {
-  const { data, error } = await supabase.functions.invoke('pix-create', { body: { ride_id: rideId } });
+/** { ride_id } paga uma corrida; { topup } recarrega a carteira do motorista. */
+export async function createPix(body) {
+  const { data, error } = await supabase.functions.invoke('pix-create', { body });
   if (!error) return data;
-  const body = await error.context?.json?.().catch(() => null);
-  throw new Error(body?.error || 'Sem conexão. Tente de novo');
+  const answer = await error.context?.json?.().catch(() => null);
+  throw new Error(answer?.error || 'Sem conexão. Tente de novo');
 }
 
 export async function uploadDocument(userId, kind, file) {

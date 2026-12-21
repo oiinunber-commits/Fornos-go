@@ -8,6 +8,7 @@ import { Btn, C, Page, s } from './src/ui';
 import Auth from './src/screens/Auth';
 import Passenger from './src/screens/Passenger';
 import Driver from './src/screens/Driver';
+import Admin from './src/screens/Admin';
 
 function Root() {
   const { top } = useSafeAreaInsets();
@@ -34,9 +35,9 @@ function Root() {
   if (session === undefined || (session && !profile && !failed)) return <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>{logo}<ActivityIndicator color={C.red} size="large" /></View>;
   if (!session) return <Page title={logo} top={top}><Auth /></Page>;
   if (failed) return <Page title={logo} top={top}><Text style={s.muted}>Sem conexão com o servidor.</Text><Btn title="Tentar de novo" onPress={load} /><Btn title="Sair" secondary onPress={signOut} /></Page>;
-  if (profile.is_blocked || profile.role === 'admin') return <Page title={logo} top={top}>
-    <Text style={s.heading}>{profile.is_blocked ? 'Conta bloqueada. Fale com o suporte.' : 'Conta de administrador. Use o painel web.'}</Text><Btn title="Sair" secondary onPress={signOut} /></Page>;
-  const Screen = profile.role === 'driver' ? Driver : Passenger;
+  if (profile.is_blocked) return <Page title={logo} top={top}>
+    <Text style={s.heading}>Conta bloqueada. Fale com o suporte.</Text><Btn title="Sair" secondary onPress={signOut} /></Page>;
+  const Screen = { driver: Driver, admin: Admin }[profile.role] || Passenger;
   return <Screen key={userId} userId={userId} profile={profile} onProfile={load} onSignOut={signOut} />;
 }
 

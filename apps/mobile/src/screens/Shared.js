@@ -2,9 +2,8 @@ import React, { useEffect, useState } from 'react';
 import { Linking, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { supabase } from '../lib/supabase';
-import { Btn, C, Icon, Input, money, Page, PlaceRow, s, STATUS, useAction } from '../ui';
+import { Btn, C, Icon, Input, money, Page, PlaceRow, s, STATUS, useAction, when } from '../ui';
 
-const day = (d) => { const t = new Date(d), p = (n) => String(n).padStart(2, '0'); return `${p(t.getDate())}/${p(t.getMonth() + 1)}/${t.getFullYear()}, ${p(t.getHours())}:${p(t.getMinutes())}`; };
 
 export function Activity({ rides, driver, onRepeat }) {
   const { top } = useSafeAreaInsets();
@@ -20,7 +19,7 @@ export function Activity({ rides, driver, onRepeat }) {
         <View style={s.card} key={r.id}>
           <View style={{ flexDirection: 'row', gap: 10 }}><Icon name="circle-outline" color={C.green} size={18} /><Text style={[s.bold, { flex: 1 }]}>{r.origin_text.split(',').slice(0, 2).join(',')}</Text></View>
           <View style={{ flexDirection: 'row', gap: 10 }}><Icon name="flag-checkered" color={C.red} size={18} /><Text style={[s.bold, { flex: 1 }]}>{r.destination_text.split(',').slice(0, 2).join(',')}</Text></View>
-          <Text style={[s.muted, { marginBottom: 0 }]}>{day(r.created_at)} · {STATUS[r.status]} · {money(r.final_fare ?? r.estimated_fare)}{driver && r.driver_net != null ? ` · sua parte ${money(r.driver_net)}` : ''}</Text>
+          <Text style={[s.muted, { marginBottom: 0 }]}>{when(r.created_at)} · {STATUS[r.status]} · {money(r.final_fare ?? r.estimated_fare)}{driver && r.driver_net != null ? ` · sua parte ${money(r.driver_net)}` : ''}</Text>
           {onRepeat && r.destination_lat != null && <Btn title="Ir de novo" secondary onPress={() => onRepeat({ lat: r.destination_lat, lng: r.destination_lng, text: r.destination_text })} />}
         </View>
       ))}

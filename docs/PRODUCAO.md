@@ -10,7 +10,7 @@
 - [x] Implementar transições de corrida e trilha de auditoria.
 - [x] Integrar provedor Pix (criação de cobrança, webhook assinado, conciliação e estorno).
 - [ ] Testar o Pix com uma conta real do Mercado Pago.
-- [ ] Definir o repasse aos motoristas: o Pix cai na conta da plataforma; `rides.driver_net` guarda quanto cabe a cada um, mas o pagamento a eles não é automático.
+- [x] Carteira: crédito pré-pago, saldo das corridas em Pix e pedido de saque (o administrador faz o Pix e registra).
 - [ ] Definir provedor de mapas/rotas, tiles, geocoding e limites.
 - [x] Atualizar o Expo (SDK 57).
 - [x] Implementar GPS em segundo plano com consentimento e notificação.

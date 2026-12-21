@@ -4,6 +4,9 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 
 export const C = { bg: '#101010', panel: '#1b1b1b', red: '#e52332', white: '#fff', muted: '#aaa', line: '#333', green: '#25c982' };
 export const money = (n) => 'R$ ' + Number(n || 0).toFixed(2).replace('.', ',');
+/** Aceita "20", "20,50" e "1.234,50". */
+export const parseMoney = (v) => { const t = String(v).replace(/[^\d,.]/g, ''), n = Number(t.includes(',') ? t.replace(/\./g, '').replace(',', '.') : t); return Number.isFinite(n) && n > 0 ? Math.round(n * 100) / 100 : 0; };
+export const when = (d) => { const t = new Date(d), p = (n) => String(n).padStart(2, '0'); return `${p(t.getDate())}/${p(t.getMonth() + 1)}/${t.getFullYear()}, ${p(t.getHours())}:${p(t.getMinutes())}`; };
 export const STATUS = {
   requested: 'Procurando motorista', accepted: 'Motorista a caminho', arrived: 'Motorista chegou',
   in_progress: 'Em viagem', completed: 'Concluída', cancelled: 'Cancelada',

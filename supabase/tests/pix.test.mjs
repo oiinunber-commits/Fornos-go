@@ -61,6 +61,8 @@ before(async () => {
 after(() => { kids.forEach((k) => k.kill()); gw.close(); mpSrv.close(); gw.closeAllConnections(); mpSrv.closeAllConnections(); return h.pool.end(); });
 
 const create = async (u, r) => { const x = await fetch(`http://127.0.0.1:${PORT['pix-create']}`, { method: 'POST', headers: { authorization: 'Bearer ' + u }, body: JSON.stringify({ ride_id: r }) }); return { code: x.status, ...(await x.json()) }; };
+const topup = async (u, v) => { const x = await fetch(`http://127.0.0.1:${PORT['pix-create']}`, { method: 'POST', headers: { authorization: 'Bearer ' + u }, body: JSON.stringify({ topup: v }) }); return { code: x.status, ...(await x.json()) }; };
+const bal = async (d) => (await sql(`select wallet_balance($1) b`, [d]))[0].b;
 const hook = async (id, { secret = SECRET } = {}) => {
   const ts = Date.now(), rid = randomUUID();
   const v1 = createHmac('sha256', secret).update(`id:${id};request-id:${rid};ts:${ts};`).digest('hex');
@@ -131,6 +133,20 @@ test('Pix: valor divergente não é aceito; webhook perdido é recuperado pelo w
   m.status = 'approved'; m.transaction_amount = 0.01;
   assert.equal((await hook(m.id)).result, 'amount_mismatch'); assert.equal((await rec(c.id)).status, 'pending');
   m.transaction_amount = c.amount; await work(); assert.equal((await rec(c.id)).status, 'approved');
+});
+test('Carteira: recarga por Pix credita uma vez; estorno retira; limites', async () => {
+  const d = await driver(adm), p = await user(); const b = await bal(d);
+  assert.equal((await topup(d, 5)).code, 409); assert.equal((await topup(d, 501)).code, 409); assert.equal((await topup(p, 20)).code, 409);
+  const cs = await Promise.all(Array.from({ length: 5 }, () => topup(d, 20))); assert.equal(new Set(cs.map((c) => c.id)).size, 1);
+  const c = cs[0]; assert.equal(c.amount, 20); assert.equal(await bal(d), b);
+  remote(c.id).status = 'approved'; await Promise.all(Array.from({ length: 6 }, () => hook(remote(c.id).id)));
+  assert.equal(await bal(d), b + 20);
+  remote(c.id).status = 'refunded'; await hook(remote(c.id).id); await hook(remote(c.id).id); assert.equal(await bal(d), b);
+});
+test('Carteira: corrida em Pix vira saldo e pode ser sacada', async () => {
+  const { p, d, r } = await start(); const b = await bal(d); const c = await create(p, r.id);
+  remote(c.id).status = 'approved'; await hook(remote(c.id).id); await go(d, r.id, 'in_progress');
+  const f = await go(d, r.id, 'completed'); assert.equal(await bal(d), +(b + f.driver_net).toFixed(2));
 });
 test('Pix: worker exige o segredo', async () => {
   assert.equal((await fetch(`http://127.0.0.1:${PORT['pix-worker']}`, { method: 'POST', headers: { 'x-cron-secret': 'errado'.repeat(8) } })).status, 401);

@@ -7,10 +7,11 @@ import { rpc, supabase, uploadDocument } from '../lib/supabase';
 import MapScreen from '../MapScreen';
 import { useMyPosition } from '../RideMap';
 import { Activity, Menu, Tabs } from './Shared';
+import Wallet from './Wallet';
 import { giveConsent, hasConsent, startTracking, stopTracking } from '../lib/tracking';
 import { ACTIVE, Btn, C, Choice, Input, money, Page, PlaceRow, s, useAction, usePolling } from '../ui';
 
-const TABS = [['home', 'steering', 'Início'], ['rides', 'cash-multiple', 'Ganhos'], ['menu', 'menu', 'Menu']];
+const TABS = [['home', 'steering', 'Início'], ['money', 'wallet', 'Ganhos'], ['rides', 'history', 'Corridas'], ['menu', 'menu', 'Menu']];
 
 export default function Driver({ userId, profile, onProfile, onSignOut }) {
   const [tab, setTab] = useState('home'), [map, setMap] = useState({}), here = useMyPosition(false), { top } = useSafeAreaInsets();
@@ -43,13 +44,13 @@ export default function Driver({ userId, profile, onProfile, onSignOut }) {
   else home = (
     <MapScreen map={{ ...(active ? map : {}), ...(here && { driver: here }), vehicle: driver.vehicle_type }}>
       {warning}
-      {active ? <Trip ride={active} reload={load} setMap={setMap} /> : <Available driver={driver} reload={load} />}
+      {active ? <Trip ride={active} reload={load} setMap={setMap} /> : <Available driver={driver} reload={load} onWallet={() => setTab('money')} />}
     </MapScreen>);
   return (
     <View style={{ flex: 1 }}>
       <View style={{ flex: 1 }}>{home}
         {tab !== 'home' && <View style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }}>
-          {tab === 'rides' ? <Activity driver rides={state?.rides} /> : <Menu {...{ profile, onProfile, onSignOut }} />}
+          {tab === 'money' ? <Wallet /> : tab === 'rides' ? <Activity driver rides={state?.rides} /> : <Menu {...{ profile, onProfile, onSignOut }} />}
         </View>}
       </View>
       <Tabs items={TABS} tab={tab} onTab={setTab} />
@@ -87,8 +88,10 @@ function Application({ userId, reason, reload }) {
   );
 }
 
-function Available({ driver, reload }) {
-  const [list, setList] = useState([]);
+function Available({ driver, reload, onWallet }) {
+  const [list, setList] = useState([]), [wallet, setWallet] = useState(null);
+  usePolling(async () => setWallet((await rpc('my_wallet'))[0]), 20000);
+  const low = wallet?.cash_limit != null && Number(wallet.cash_limit) < 20;
   const [busy, run] = useAction();
   usePolling(async () => {
     if (!driver.is_online) return setList([]);
@@ -117,6 +120,7 @@ function Available({ driver, reload }) {
     <>
       <Text style={[s.heading, { marginTop: 0, color: driver.is_online ? C.green : C.white }]}>{driver.is_online ? 'Você está online' : 'Você está offline'}</Text>
       <Text style={s.muted}>{driver.is_online ? 'O celular toca quando aparecer uma corrida perto, mesmo com a tela apagada.' : 'Fique online para receber corridas.'}</Text>
+      {low && <PlaceRow icon="wallet" color="#ffbf73" title={Number(wallet.cash_limit) > 0 ? 'Crédito acabando' : 'Sem crédito'} detail={Number(wallet.cash_limit) > 0 ? `Só cobre corridas em dinheiro de até ${money(wallet.cash_limit)}. Toque para recarregar.` : 'Você só recebe corridas em Pix. Toque para recarregar.'} onPress={onWallet} />}
       <Btn title={driver.is_online ? 'Ficar offline' : 'Ficar online'} secondary={driver.is_online} disabled={busy} onPress={toggle} />
       {driver.is_online && <Text style={s.heading}>Solicitações próximas</Text>}
       {driver.is_online && !list.length && <Text style={s.muted}>Nenhuma corrida no momento.</Text>}

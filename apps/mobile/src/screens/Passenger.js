@@ -1,10 +1,10 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, BackHandler, Image, Linking, Modal, ScrollView, Text, TouchableOpacity, View } from 'react-native';
-import * as Clipboard from 'expo-clipboard';
+import { ActivityIndicator, Alert, BackHandler, Linking, Modal, ScrollView, Text, TouchableOpacity, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { createPix, rpc, supabase } from '../lib/supabase';
 import { describe, kmBetween } from '../lib/places';
 import { notify, setupNotifications } from '../lib/notify';
+import PixBox from '../PixBox';
 import MapScreen from '../MapScreen';
 import SearchScreen, { short } from '../SearchScreen';
 import { useMyPosition } from '../RideMap';
@@ -253,12 +253,9 @@ function ActiveRide({ ride, reload, setMap }) {
       {ride.payment_method === 'pix' && ['arrived', 'in_progress'].includes(ride.status) && (paid
         ? <Text style={s.bold}>Pix confirmado ✓</Text>
         : showPix ? <>
-            {!!pix.qr_code_base64 && <Image accessibilityLabel="QR Code Pix" style={{ width: 220, height: 220, alignSelf: 'center', marginVertical: 10, backgroundColor: '#fff' }}
-              source={{ uri: 'data:image/png;base64,' + pix.qr_code_base64 }} />}
-            <Btn title="Copiar código Pix" onPress={() => run(async () => { await Clipboard.setStringAsync(pix.qr_code); Alert.alert('Código copiado', 'Cole no app do seu banco, em Pix copia e cola.'); })} />
-            <Text style={s.note}>A confirmação aparece aqui automaticamente.</Text>
+            <PixBox pix={pix} />
           </>
-        : <Btn title={busy ? 'Gerando…' : 'Pagar com Pix'} disabled={busy} onPress={() => run(async () => setPix(await createPix(ride.id)))} />)}
+        : <Btn title={busy ? 'Gerando…' : 'Pagar com Pix'} disabled={busy} onPress={() => run(async () => setPix(await createPix({ ride_id: ride.id })))} />)}
       {ride.status !== 'in_progress' && <Btn title="Cancelar corrida" secondary disabled={busy} onPress={cancel} />}
     </>
   );
