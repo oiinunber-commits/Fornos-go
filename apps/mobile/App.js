@@ -5,7 +5,7 @@ import { StatusBar } from 'expo-status-bar';
 import { rpc, supabase } from './src/lib/supabase';
 import { stopTracking } from './src/lib/tracking';
 import { Btn, C, Page, s } from './src/ui';
-import Auth from './src/screens/Auth';
+import Auth, { Complete } from './src/screens/Auth';
 import Passenger from './src/screens/Passenger';
 import Driver from './src/screens/Driver';
 import Admin from './src/screens/Admin';
@@ -37,6 +37,7 @@ function Root() {
   if (failed) return <Page title={logo} top={top}><Text style={s.muted}>Sem conexão com o servidor.</Text><Btn title="Tentar de novo" onPress={load} /><Btn title="Sair" secondary onPress={signOut} /></Page>;
   if (profile.is_blocked) return <Page title={logo} top={top}>
     <Text style={s.heading}>Conta bloqueada. Fale com o suporte.</Text><Btn title="Sair" secondary onPress={signOut} /></Page>;
+  if (!profile.phone && profile.role !== 'admin') return <Page title={logo} top={top}><Complete profile={profile} onDone={load} onSignOut={signOut} /></Page>;
   const Screen = { driver: Driver, admin: Admin }[profile.role] || Passenger;
   return <Screen key={userId} userId={userId} profile={profile} onProfile={load} onSignOut={signOut} />;
 }

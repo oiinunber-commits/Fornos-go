@@ -1,6 +1,6 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Alert, Text } from 'react-native';
-import { supabase } from '../lib/supabase';
+import { googleEnabled, rpc, signInWithGoogle, supabase } from '../lib/supabase';
 import { Btn, Choice, Input, s, useAction } from '../ui';
 
 const PT = {
@@ -19,7 +19,8 @@ const translate = (e) => new Error(PT[e.code] || 'Não foi possível entrar. Con
 export default function Auth() {
   const [signup, setSignup] = useState(false);
   const [f, setF] = useState({ name: '', phone: '', email: '', password: '', role: 'passenger' });
-  const [busy, run] = useAction();
+  const [busy, run] = useAction(), [google, setGoogle] = useState(false);
+  useEffect(() => { googleEnabled().then(setGoogle).catch(() => {}); }, []);
   const set = (k) => (v) => setF((x) => ({ ...x, [k]: v }));
 
   const submit = () => run(async () => {
@@ -44,6 +45,10 @@ export default function Auth() {
     <>
       <Text style={s.muted}>Sua corrida de moto ou carro</Text>
       <Text style={s.heading}>{signup ? 'Criar conta' : 'Acesse sua conta'}</Text>
+      {google && <>
+        <Btn title="Continuar com Google" disabled={busy} onPress={() => run(signInWithGoogle)} />
+        <Text style={[s.muted, { textAlign: 'center', marginVertical: 8 }]}>ou com e-mail</Text>
+      </>}
       {signup && <>
         <Choice value={f.role} onChange={set('role')} options={[['passenger', 'Passageiro'], ['driver', 'Motorista']]} />
         <Input placeholder="Nome completo" value={f.name} onChangeText={set('name')} />
@@ -51,8 +56,26 @@ export default function Auth() {
       </>}
       <Input placeholder="E-mail" autoCapitalize="none" keyboardType="email-address" value={f.email} onChangeText={set('email')} />
       <Input placeholder="Senha" secureTextEntry value={f.password} onChangeText={set('password')} />
-      <Btn title={busy ? 'Aguarde…' : signup ? 'Criar conta' : 'Entrar'} disabled={busy} onPress={submit} />
+      <Btn title={busy ? 'Aguarde…' : signup ? 'Criar conta' : 'Entrar'} secondary={google} disabled={busy} onPress={submit} />
       <Btn title={signup ? 'Já tenho conta' : 'Criar conta'} secondary onPress={() => setSignup(!signup)} />
+    </>
+  );
+}
+
+/** Quem entrou pelo Google ainda precisa dizer o telefone e se é passageiro ou motorista. */
+export function Complete({ profile, onDone, onSignOut }) {
+  const [f, setF] = useState({ name: profile.full_name || '', phone: '', role: profile.role }), [busy, run] = useAction();
+  const set = (k) => (v) => setF((x) => ({ ...x, [k]: v }));
+  const save = () => run(async () => { await rpc('complete_profile', { p_name: f.name, p_phone: f.phone, p_role: f.role }); await onDone(); });
+  return (
+    <>
+      <Text style={s.heading}>Falta pouco</Text>
+      <Text style={s.muted}>Você vai usar o app como:</Text>
+      <Choice value={f.role} onChange={set('role')} options={[['passenger', 'Passageiro'], ['driver', 'Motorista']]} />
+      <Input placeholder="Nome completo" value={f.name} onChangeText={set('name')} />
+      <Input placeholder="Telefone com DDD" keyboardType="phone-pad" value={f.phone} onChangeText={set('phone')} />
+      <Btn title={busy ? 'Salvando…' : 'Continuar'} disabled={busy} onPress={save} />
+      <Btn title="Sair" secondary disabled={busy} onPress={onSignOut} />
     </>
   );
 }

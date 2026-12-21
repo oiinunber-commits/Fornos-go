@@ -1,5 +1,6 @@
 import { AppState } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import * as WebBrowser from 'expo-web-browser';
 import { createClient } from '@supabase/supabase-js';
 
 const url = process.env.EXPO_PUBLIC_SUPABASE_URL;
@@ -7,13 +8,34 @@ const key = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY;
 
 export const supabase = url && key
   ? createClient(url, key, {
-      auth: { storage: AsyncStorage, persistSession: true, autoRefreshToken: true, detectSessionInUrl: false },
+      auth: { storage: AsyncStorage, persistSession: true, autoRefreshToken: true, detectSessionInUrl: false, flowType: 'pkce' },
     })
   : null;
 
 if (supabase) {
   AppState.addEventListener('change', (s) =>
     s === 'active' ? supabase.auth.startAutoRefresh() : supabase.auth.stopAutoRefresh());
+}
+
+/** O botão do Google só aparece depois que o login for ligado no Supabase. */
+export async function googleEnabled() {
+  const r = await fetch(`${url}/auth/v1/settings`, { headers: { apikey: key } });
+  return !!(await r.json()).external?.google;
+}
+
+/** Abre o Google no navegador e volta para o app já conectado. Falso se a pessoa desistiu. */
+export async function signInWithGoogle() {
+  const back = 'fornosgo://login', fail = 'Não foi possível entrar com o Google. Tente de novo';
+  const { data, error } = await supabase.auth.signInWithOAuth({ provider: 'google',
+    options: { redirectTo: back, skipBrowserRedirect: true, queryParams: { prompt: 'select_account' } } });
+  if (error) throw new Error(fail);
+  const r = await WebBrowser.openAuthSessionAsync(data.url, back);
+  if (r.type !== 'success') return false;
+  const code = r.url.match(/[?&]code=([^&#]+)/)?.[1];
+  if (!code) throw new Error(fail);
+  const done = await supabase.auth.exchangeCodeForSession(decodeURIComponent(code));
+  if (done.error) throw new Error(fail);
+  return true;
 }
 
 /** Chama uma função do banco. As regras ficam lá; o app só mostra o resultado. */

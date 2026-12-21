@@ -50,3 +50,7 @@ jobs:
           cp "$apk" "fornos-go-$kind.apk"
           gh release create "apk-${{ github.run_number }}" "fornos-go-$kind.apk" --prerelease --target "$GITHUB_SHA" \
             --title "FORNOS GO APK ${{ github.run_number }} ($kind)" --notes "Baixe o arquivo .apk abaixo no celular Android e abra para instalar."
+          # link fixo do QR Code dos cartazes: sempre a versão mais nova
+          cp "$apk" fornos-go.apk
+          gh release view app >/dev/null 2>&1 || gh release create app --title "Baixar FORNOS GO" --notes "Versão mais nova do aplicativo para Android."
+          gh release upload app fornos-go.apk --clobber

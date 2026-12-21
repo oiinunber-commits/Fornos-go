@@ -70,3 +70,12 @@ test('Pix direto: teste sem exigir crédito; chaves erradas recusadas; passageir
   assert.ok(await bal(d) < 0); await sql(`update platform_settings set cash_requires_credit=true`);
   await assert.rejects(as(d, `update platform_settings set pix_direct=false returning id`).then((x) => { if (!x.length) throw Error('nada mudou'); }));
 });
+
+test('Google: completa o cadastro uma vez; não vira administrador nem troca de tipo depois', async () => {
+  const c = (u, role, tel = '(91) 98888-7777', nome = 'Ana Lima') => as(u, `select complete_profile($1,$2,$3)`, [nome, tel, role]);
+  const a = await user(), role = async (u) => (await sql(`select role, phone from profiles where id=$1`, [u]))[0];
+  await assert.rejects(c(a, 'admin'), /Escolha/); await assert.rejects(c(a, 'driver', '123'), /DDD/); await assert.rejects(c(a, 'driver', undefined, ''), /nome/);
+  await c(a, 'driver'); assert.deepEqual(await role(a), { role: 'driver', phone: '91988887777' }); await assert.rejects(c(a, 'passenger'), /completo/);
+  const b = await user(); await ride(b); await assert.rejects(c(b, 'driver'), /já foi usada/); await c(b, 'passenger');
+  await assert.rejects(c(adm, 'passenger'), /já foi usada/); await assert.rejects(c(null, 'driver'));
+});
