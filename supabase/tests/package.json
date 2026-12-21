@@ -1,0 +1,7 @@
+{
+  "name": "fornos-go-backend-tests",
+  "private": true,
+  "type": "module",
+  "scripts": { "test": "node --test --test-concurrency=1 *.test.mjs" },
+  "dependencies": { "deno": "^2.9.0", "pg": "^8.16.0" }
+}

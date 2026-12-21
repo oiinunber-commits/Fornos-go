@@ -1,0 +1,20 @@
+project_id = "fornos-go"
+
+[db]
+major_version = 17
+
+[auth]
+enable_signup = true
+minimum_password_length = 8
+
+[auth.email]
+enable_confirmations = true
+
+# pix-create confere o login dentro da função. O webhook é validado pela assinatura
+# do Mercado Pago, e o worker pelo segredo guardado no Vault.
+[functions.pix-create]
+verify_jwt = false
+[functions.pix-webhook]
+verify_jwt = false
+[functions.pix-worker]
+verify_jwt = false

@@ -1,0 +1,10 @@
+{
+  "cli": { "appVersionSource": "remote" },
+  "build": {
+    "base": {
+      "env": { "EXPO_PUBLIC_SUPABASE_URL": "https://gohrwjkaxjlqsqfahshn.supabase.co", "EXPO_PUBLIC_SUPABASE_ANON_KEY": "sb_publishable_cn02i28UUA5EiTdHbZueeQ_4aVGfYc5" }
+    },
+    "preview": { "extends": "base", "distribution": "internal", "android": { "buildType": "apk" } },
+    "production": { "extends": "base", "autoIncrement": true }
+  }
+}

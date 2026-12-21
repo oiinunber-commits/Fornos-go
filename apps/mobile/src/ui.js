@@ -1,0 +1,71 @@
+import React, { useEffect, useRef, useState } from 'react';
+import { Alert, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+
+export const C = { bg: '#101010', panel: '#1b1b1b', red: '#e52332', white: '#fff', muted: '#aaa', line: '#333', green: '#25c982' };
+export const money = (n) => 'R$ ' + Number(n || 0).toFixed(2).replace('.', ',');
+export const STATUS = {
+  requested: 'Procurando motorista', accepted: 'Motorista a caminho', arrived: 'Motorista chegou',
+  in_progress: 'Em viagem', completed: 'Concluída', cancelled: 'Cancelada',
+};
+export const ACTIVE = ['requested', 'accepted', 'arrived', 'in_progress'];
+
+export function Btn({ title, onPress, secondary, disabled }) {
+  return (
+    <TouchableOpacity accessibilityRole="button" onPress={onPress} disabled={disabled}
+      style={[s.btn, secondary && s.secondary, disabled && { opacity: 0.5 }]}>
+      <Text style={s.btnText}>{title}</Text>
+    </TouchableOpacity>
+  );
+}
+export const Input = (props) => <TextInput style={s.input} placeholderTextColor="#888" {...props} />;
+export function Choice({ options, value, onChange }) {
+  return (
+    <View style={s.row}>
+      {options.map(([v, label]) => (
+        <View key={v} style={{ flex: 1 }}><Btn title={label} secondary={value !== v} onPress={() => onChange(v)} /></View>
+      ))}
+    </View>
+  );
+}
+/** Impede toque duplo e mostra o erro vindo do servidor. */
+export function useAction() {
+  const [busy, setBusy] = useState(false);
+  const running = useRef(false);
+  const run = async (fn) => {
+    if (running.current) return;
+    running.current = true; setBusy(true);
+    try { await fn(); } catch (e) { Alert.alert('Não foi possível concluir', e.message); }
+    finally { running.current = false; setBusy(false); }
+  };
+  return [busy, run];
+}
+/** Atualiza agora e a cada `ms`, sem empilhar chamadas em rede lenta. */
+export function usePolling(fn, ms) {
+  const latest = useRef(fn); latest.current = fn;
+  useEffect(() => {
+    let alive = true, timer;
+    const tick = async () => {
+      try { await latest.current(); } catch { /* sem rede: tenta no próximo ciclo */ }
+      if (alive) timer = setTimeout(tick, ms);
+    };
+    tick();
+    return () => { alive = false; clearTimeout(timer); };
+  }, [ms]);
+}
+
+export const s = StyleSheet.create({
+  container: { flex: 1, backgroundColor: C.bg },
+  body: { padding: 18, paddingTop: 48, paddingBottom: 45 },
+  logo: { fontSize: 32, fontWeight: '900', color: C.white, marginBottom: 8 },
+  heading: { fontSize: 22, fontWeight: '800', color: C.white, marginTop: 24, marginBottom: 12 },
+  muted: { color: C.muted, marginBottom: 10 },
+  input: { backgroundColor: C.panel, borderColor: C.line, borderWidth: 1, borderRadius: 12, padding: 14, color: C.white, marginVertical: 7 },
+  btn: { backgroundColor: C.red, padding: 14, borderRadius: 12, alignItems: 'center', justifyContent: 'center', marginVertical: 6 },
+  secondary: { backgroundColor: '#292929', borderWidth: 1, borderColor: '#444' },
+  btnText: { color: C.white, fontWeight: '800' },
+  row: { flexDirection: 'row', gap: 8 },
+  card: { backgroundColor: C.panel, borderColor: C.line, borderWidth: 1, borderRadius: 13, padding: 14, marginVertical: 6 },
+  bold: { color: C.white, fontWeight: '700', marginBottom: 5 },
+  price: { fontSize: 24, fontWeight: '900', color: C.white, marginVertical: 12 },
+  note: { fontSize: 12, color: C.muted, lineHeight: 18, marginTop: 10 },
+});
