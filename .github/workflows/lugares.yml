@@ -1,0 +1,38 @@
+name: Lugares da cidade
+# Baixa comércios e pontos conhecidos da base aberta Overture Maps e guarda no ramo "dados".
+on:
+  push: { paths: ['.github/workflows/lugares.yml'], branches: [main] }
+  workflow_dispatch:
+    inputs:
+      area: { description: 'oeste,sul,leste,norte', default: '-47.80,-3.45,-46.90,-2.55' }
+permissions: { contents: write }
+concurrency: { group: lugares }
+jobs:
+  baixar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env: { AREA: "${{ inputs.area || '-47.80,-3.45,-46.90,-2.55' }}" }
+    steps:
+      - uses: actions/checkout@v5
+      - run: pip install -q overturemaps && overturemaps download --bbox="$AREA" -f geojsonseq --type=place -o lugares.jsonl
+      - name: Enxugar
+        run: |
+          python3 - <<'PY'
+          import json,collections
+          out=[];src=collections.Counter()
+          for l in open('lugares.jsonl'):
+              l=l.strip('\x1e\n ')
+              if not l: continue
+              f=json.loads(l);p=f['properties'];n=(p.get('names') or {}).get('primary')
+              if not n: continue
+              a=(p.get('addresses') or [{}])[0] or {}
+              for s in p.get('sources') or []: src[s.get('dataset')]+=1
+              lng,lat=f['geometry']['coordinates']
+              cat=(p.get('categories') or {}).get('primary') or (p.get('taxonomy') or {}).get('primary') or p.get('basic_category')
+              out.append(dict(i=p.get('id') or f.get('id'),n=n,c=cat,a=a.get('freeform'),m=a.get('locality'),lat=round(lat,6),lng=round(lng,6),q=round(p.get('confidence') or 0,2),s=p.get('operating_status')))
+          json.dump(out,open('lugares.json','w'),ensure_ascii=False,separators=(',',':'))
+          print(len(out),src)
+          PY
+      - run: |
+          git config user.name fornos-go && git config user.email actions@users.noreply.github.com
+          git checkout --orphan dados && git rm -rfq --cached . && git add -f lugares.json && git commit -qm "Lugares ($AREA)" && git push -qf origin dados
