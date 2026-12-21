@@ -13,7 +13,7 @@ const CAR = '<svg viewBox="0 0 48 48" width="48" height="48"><rect x="11" y="4" 
 const page = () => `<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
 <style>${MAP_CSS} html,body,#m{height:100%;margin:0;background:#15181b;overflow:hidden}
 .me{width:20px;height:20px;border-radius:50%;background:#3d8bfd;border:4px solid #fff;box-shadow:0 0 0 16px #3d8bfd33,0 2px 6px #000a;box-sizing:border-box;width:26px;height:26px}
-.pin{position:relative;width:40px;height:54px}.pin b{position:absolute;left:0;top:0;width:40px;height:40px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);box-shadow:0 2px 8px #000a}
+.pin{width:40px;height:54px}.pin b{position:absolute;left:0;top:0;width:40px;height:40px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);box-shadow:0 2px 8px #000a}
 .pin i{position:absolute;left:12px;top:12px;width:16px;height:16px;border-radius:50%;background:#fff}
 .a b{background:#25c982}.b b{background:#e52332}
 .v svg{display:block}.n{opacity:.95}
