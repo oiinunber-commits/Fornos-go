@@ -3,7 +3,7 @@ import { ActivityIndicator, Alert, Linking, Switch, Text, View } from 'react-nat
 import * as Clipboard from 'expo-clipboard';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { rpc, supabase } from '../lib/supabase';
-import { Btn, C, Input, money, Page, parseMoney, s, STATUS, useAction, usePolling, when } from '../ui';
+import { Btn, C, Input, money, Page, s, STATUS, useAction, usePolling, when } from '../ui';
 import { Menu, Tabs } from './Shared';
 
 const TABS = [['drivers', 'account-group', 'Motoristas'], ['money', 'cash-multiple', 'Financeiro'], ['rides', 'history', 'Corridas'], ['rates', 'tune', 'Ajustes'], ['menu', 'menu', 'Menu']];
@@ -41,15 +41,14 @@ function Drivers({ d, load, top }) {
   );
 }
 function DriverCard({ x, balance, load }) {
-  const [busy, run] = useAction(), [ask, setAsk] = useState(null), [text, setText] = useState(''), [value, setValue] = useState('');
+  const [busy, run] = useAction(), [ask, setAsk] = useState(null), [text, setText] = useState('');
   const p = x.profile || {}, state = { pending: ['Aguardando análise', '#ffbf73'], approved: ['Aprovado', C.green], rejected: ['Reprovado', C.red] }[x.application_status];
   // link temporário: os documentos continuam privados
   const doc = (path) => run(async () => { const { data, error } = await supabase.storage.from('driver-documents').createSignedUrl(path, 120); if (error) throw new Error('Não foi possível abrir'); await Linking.openURL(data.signedUrl); });
-  const call = (fn, args) => run(async () => { await rpc(fn, args); setAsk(null); setText(''); setValue(''); await load(); });
+  const call = (fn, args) => run(async () => { await rpc(fn, args); setAsk(null); setText(''); await load(); });
   const send = () => {
     if (ask === 'reject') return call('admin_review_driver', { p_driver: x.user_id, p_approve: false, p_submitted_at: x.submitted_at, p_reason: text });
-    if (ask === 'block') return call('admin_set_blocked', { p_user: x.user_id, p_blocked: !p.is_blocked, p_reason: text });
-    return run(async () => { const v = parseMoney(value); if (!v) throw new Error('Informe o valor'); await rpc('admin_adjust_wallet', { p_driver: x.user_id, p_amount: v, p_reason: text || 'Crédito de cortesia' }); setAsk(null); setText(''); setValue(''); await load(); });
+    return call('admin_set_blocked', { p_user: x.user_id, p_blocked: !p.is_blocked, p_reason: text });
   };
   const half = (el) => <View style={{ flex: 1 }}>{el}</View>;
   return (
@@ -67,11 +66,9 @@ function DriverCard({ x, balance, load }) {
       </View>
       {x.approved && <Line label="Saldo na carteira" value={money(balance)} color={balance < 0 ? C.red : C.white} />}
       <View style={s.row}>
-        {x.approved && half(<Btn title="Dar crédito" secondary onPress={() => setAsk(ask === 'credit' ? null : 'credit')} />)}
         {half(<Btn title={p.is_blocked ? 'Desbloquear' : 'Bloquear'} secondary onPress={() => setAsk(ask === 'block' ? null : 'block')} />)}
       </View>
       {ask && <>
-        {ask === 'credit' && <Input placeholder="Valor do crédito" keyboardType="decimal-pad" value={value} onChangeText={setValue} />}
         <Input placeholder={ask === 'reject' ? 'Motivo (o motorista vai ver)' : 'Motivo'} value={text} onChangeText={setText} />
         <Btn title={busy ? 'Aguarde…' : 'Confirmar'} disabled={busy} onPress={send} />
       </>}
