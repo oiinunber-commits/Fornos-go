@@ -1,8 +1,9 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Alert, Linking, Text, View } from 'react-native';
 import * as DocumentPicker from 'expo-document-picker';
 import * as Location from 'expo-location';
 import { rpc, supabase, uploadDocument } from '../lib/supabase';
+import { giveConsent, hasConsent, startTracking, stopTracking } from '../lib/tracking';
 import { ACTIVE, Btn, Choice, Input, money, s, STATUS, useAction, usePolling } from '../ui';
 
 export default function Driver({ userId }) {
@@ -15,16 +16,22 @@ export default function Driver({ userId }) {
     setState({ driver: d.data, rides: r.data });
   };
   usePolling(load, 6000);
+  const active = state?.rides.find((r) => ACTIVE.includes(r.status));
+  const shouldTrack = !!state && (!!active || !!state.driver?.is_online);
+  const [gpsError, setGpsError] = useState('');
+  const resume = async () => { try { if (await hasConsent()) await startTracking(); setGpsError(''); } catch (e) { setGpsError(e.message); } };
+  // religa o GPS se o app foi fechado enquanto o motorista estava online
+  useEffect(() => { if (state) shouldTrack ? resume() : stopTracking().catch(() => {}); }, [!!state, shouldTrack]);
+  const warning = !!gpsError && <Btn title={`GPS parado: ${gpsError} Toque para tentar de novo`} onPress={resume} />;
   if (!state) return <Text style={s.muted}>Carregando…</Text>;
-  const { driver, rides } = state;
+  const { driver } = state;
   if (!driver || driver.application_status === 'rejected')
     return <Application userId={userId} reason={driver?.rejection_reason} reload={load} />;
-  const active = rides.find((r) => ACTIVE.includes(r.status));
-  if (active) return <Trip ride={active} reload={load} />;
+  if (active) return <>{warning}<Trip ride={active} reload={load} /></>;
   if (!driver.approved) return (
     <><Text style={s.heading}>Cadastro em análise</Text>
       <Text style={s.muted}>Recebemos seus documentos. Você poderá aceitar corridas depois da aprovação.</Text></>);
-  return <Available driver={driver} reload={load} />;
+  return <>{warning}<Available driver={driver} reload={load} /></>;
 }
 
 function Application({ userId, reason, reload }) {
@@ -66,10 +73,20 @@ function Available({ driver, reload }) {
     const p = await Location.getLastKnownPositionAsync().catch(() => null);
     setList(await rpc('available_rides', { p_lat: p?.coords.latitude ?? null, p_lng: p?.coords.longitude ?? null }));
   }, 5000);
-  const toggle = () => run(async () => {
-    if (!driver.is_online) await Location.requestForegroundPermissionsAsync();
-    await rpc('set_driver_online', { p_online: !driver.is_online }); await reload();
+  const goOnline = () => run(async () => {
+    await startTracking();
+    try { await rpc('set_driver_online', { p_online: true }); } catch (e) { await stopTracking(); throw e; }
+    await reload();
   });
+  const goOffline = () => run(async () => { await rpc('set_driver_online', { p_online: false }); await stopTracking(); await reload(); });
+  const toggle = async () => {
+    if (driver.is_online) return goOffline();
+    if (await hasConsent()) return goOnline();
+    // aviso destacado exigido pelo Google Play antes da permissão
+    Alert.alert('Uso da sua localização',
+      'O FORNOS GO coleta sua localização enquanto você está online ou em corrida, mesmo com o app fechado ou a tela apagada, para mostrar corridas próximas e deixar o passageiro acompanhar sua chegada. Uma notificação fica visível o tempo todo. A coleta para quando você fica offline.',
+      [{ text: 'Agora não' }, { text: 'Concordo', onPress: async () => { await giveConsent(); goOnline(); } }]);
+  };
   const accept = (id) => run(async () => {
     try { await rpc('accept_ride', { p_ride: id }); } catch (e) { setList((l) => l.filter((r) => r.id !== id)); throw e; }
     await reload();

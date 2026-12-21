@@ -55,7 +55,7 @@ export function usePolling(fn, ms) {
 
 export const s = StyleSheet.create({
   container: { flex: 1, backgroundColor: C.bg },
-  body: { padding: 18, paddingTop: 48, paddingBottom: 45 },
+  body: { padding: 18, paddingTop: 20, paddingBottom: 45 },
   logo: { fontSize: 32, fontWeight: '900', color: C.white, marginBottom: 8 },
   heading: { fontSize: 22, fontWeight: '800', color: C.white, marginTop: 24, marginBottom: 12 },
   muted: { color: C.muted, marginBottom: 10 },

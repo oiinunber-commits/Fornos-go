@@ -1,0 +1,52 @@
+name: APK Android
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['apps/mobile/**', '.github/workflows/android-apk.yml']
+concurrency: { group: apk, cancel-in-progress: true }
+permissions: { contents: write }
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    defaults: { run: { working-directory: apps/mobile } }
+    env:
+      CI: 1
+      # valores públicos por natureza; nenhuma chave secreta entra no app
+      EXPO_PUBLIC_SUPABASE_URL: https://gohrwjkaxjlqsqfahshn.supabase.co
+      EXPO_PUBLIC_SUPABASE_ANON_KEY: sb_publishable_cn02i28UUA5EiTdHbZueeQ_4aVGfYc5
+      HAS_KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: apps/mobile/package-lock.json }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - run: npm ci --no-audit --no-fund
+      - run: npx expo prebuild --platform android --no-install
+      - name: Compilar
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          args=()
+          if [ "$HAS_KEYSTORE" = true ]; then
+            echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
+            args+=("-Pandroid.injected.signing.store.file=$RUNNER_TEMP/release.jks" "-Pandroid.injected.signing.store.password=$STORE_PASSWORD"
+                   "-Pandroid.injected.signing.key.alias=$KEY_ALIAS" "-Pandroid.injected.signing.key.password=$KEY_PASSWORD")
+          fi
+          cd android && ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=armeabi-v7a,arm64-v8a "${args[@]}"
+      - name: Conferir e publicar
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          apk=android/app/build/outputs/apk/release/app-release.apk
+          tools=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          "$tools/apksigner" verify --print-certs "$apk"
+          "$tools/aapt2" dump badging "$apk" | grep -E "^package|targetSdk|uses-permission"
+          kind=teste; [ "$HAS_KEYSTORE" = true ] && kind=assinado
+          cp "$apk" "fornos-go-$kind.apk"
+          gh release create "apk-${{ github.run_number }}" "fornos-go-$kind.apk" --prerelease --target "$GITHUB_SHA" \
+            --title "FORNOS GO APK ${{ github.run_number }} ($kind)" --notes "Baixe o arquivo .apk abaixo no celular Android e abra para instalar."

@@ -12,3 +12,4 @@ select cron.schedule('fornos-pix-worker','* * * * *',$job$
       (select decrypted_secret from vault.decrypted_secrets where name='fornos_cron_secret')),
     body := '{}'::jsonb, timeout_milliseconds := 50000)
 $job$);
+select cron.schedule('fornos-apagar-trajetos','17 6 * * *','select public.purge_old_tracks()');

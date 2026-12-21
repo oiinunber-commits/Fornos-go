@@ -3,6 +3,7 @@ import { Alert, Image, Linking, Text, View } from 'react-native';
 import * as Clipboard from 'expo-clipboard';
 import * as Location from 'expo-location';
 import { createPix, rpc, supabase } from '../lib/supabase';
+import RideMap from '../RideMap';
 import { ACTIVE, Btn, Choice, Input, money, s, STATUS, useAction, usePolling } from '../ui';
 
 const CITY = 'Paragominas, PA, Brasil';
@@ -97,6 +98,7 @@ function NewRide({ reload }) {
 
 function ActiveRide({ ride, reload }) {
   const [contact, setContact] = useState(null), [pix, setPix] = useState(null), [payment, setPayment] = useState(null);
+  const [live, setLive] = useState(null);
   const [busy, run] = useAction();
   usePolling(async () => {
     if (ride.status === 'requested') return;
@@ -106,7 +108,10 @@ function ActiveRide({ ride, reload }) {
         .in('status', ['creating', 'pending', 'approved']).maybeSingle();
       setPayment(data);
     }
+    const { data: position } = await supabase.from('ride_live_location').select('*').eq('ride_id', ride.id).maybeSingle();
+    setLive(position);
   }, 5000);
+  const age = live ? Math.round((Date.now() - new Date(live.recorded_at)) / 60000) : 0;
   const cancel = () => Alert.alert('Cancelar corrida?', 'Se você já pagou por Pix, o valor será devolvido.', [
     { text: 'Voltar' },
     { text: 'Cancelar corrida', style: 'destructive', onPress: () => run(async () => {
@@ -121,6 +126,10 @@ function ActiveRide({ ride, reload }) {
       <Text style={s.price}>{STATUS[ride.status]}</Text>
       <Text style={s.bold}>{ride.origin_text} → {ride.destination_text}</Text>
       <Text style={s.muted}>{money(ride.estimated_fare)} · {ride.payment_method === 'pix' ? 'Pix' : 'Dinheiro'}</Text>
+      {ride.status !== 'requested' && <RideMap pickup={[ride.pickup_lat, ride.pickup_lng]}
+        dest={[ride.destination_lat, ride.destination_lng]} driver={live && [live.lat, live.lng]} />}
+      {ride.status !== 'requested' && !live && <Text style={s.muted}>Aguardando a localização do motorista…</Text>}
+      {age >= 2 && <Text style={s.muted}>Última posição do motorista há {age} min.</Text>}
       {contact && <>
         <Text style={s.bold}>{contact.name} · {contact.vehicle_model} · {contact.plate}</Text>
         {!!contact.phone && <Btn title="Ligar para o motorista" secondary onPress={() => Linking.openURL('tel:' + contact.phone)} />}
