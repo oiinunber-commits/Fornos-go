@@ -2,7 +2,7 @@
   "expo": {
     "name": "FORNOS GO",
     "slug": "fornos-go",
-    "version": "1.2.1",
+    "version": "1.2.0",
     "orientation": "portrait",
     "userInterfaceStyle": "dark",
     "backgroundColor": "#101010",
@@ -12,7 +12,7 @@
     ],
     "android": {
       "package": "br.com.fornosgo.app",
-      "versionCode": 4,
+      "versionCode": 3,
       "adaptiveIcon": {
         "foregroundImage": "./assets/icon-foreground.png",
         "backgroundColor": "#101010"

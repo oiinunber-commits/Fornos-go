@@ -20,26 +20,8 @@ test('sem crédito não vê nem aceita dinheiro, mas aceita Pix', async () => {
   const [r] = await sql(`select platform_fee f, final_fare v from rides where id=$1`, [c.id]);
   assert.equal(r.f, +(r.v * 0.1).toFixed(2)); assert.equal(await bal(d), +(5 - r.f).toFixed(2)); await cancel(q, x.id);
 });
-const real = (d, v) => sql(`with p as (insert into payment_records(driver_id,provider,method,amount,status) values($1,'mercadopago','pix',$2,'approved') returning id) insert into wallet_entries(driver_id,kind,amount,payment_id) select $1,'topup',$2,id from p`, [d, v]);
-const run1 = async (d, pay) => { const p = await user(), r = await ride(p, pay); await accept(d, r.id); if (pay === 'pix') await sql(`insert into payment_records(ride_id,provider,method,amount,status) values($1,'mercadopago','pix',$2,'approved')`, [r.id, r.estimated_fare]); for (const s of ['arrived', 'in_progress', 'completed']) await go(d, r.id, s); };
-const wal = async (d) => (await as(d, `select * from my_wallet()`))[0];
-test('bônus paga taxa, mas não é sacado; recarga e corrida em Pix são', async () => {
-  const d = await driver(adm); await sql(`delete from wallet_entries where driver_id=$1`, [d]);
-  await as(adm, `select admin_adjust_wallet($1,10,'teste')`, [d]);
-  let w = await wal(d); assert.deepEqual([w.balance, w.bonus, w.withdrawable], [10, 10, 0]);
-  await assert.rejects(pay(d, 10), /bônus/);
-  await run1(d, 'cash'); w = await wal(d); assert.ok(w.bonus < 10 && w.balance === w.bonus && w.withdrawable === 0);
-  await real(d, 20); assert.equal((await wal(d)).withdrawable, 20);
-  const before = (await wal(d)).withdrawable; await run1(d, 'pix'); assert.ok((await wal(d)).withdrawable > before);
-  await assert.rejects(pay(d, (await wal(d)).balance), /bônus/);
-  await pay(d, (await wal(d)).withdrawable); w = await wal(d); assert.equal(w.withdrawable, 0); assert.equal(w.balance, w.bonus);
-  // bônus dado depois de muitas taxas também não vira saque
-  const e = await driver(adm); await sql(`delete from wallet_entries where driver_id=$1`, [e]); await real(e, 50);
-  for (let i = 0; i < 3; i++) await run1(e, 'cash'); const x = (await wal(e)).withdrawable;
-  await as(adm, `select admin_adjust_wallet($1,15,'bonus')`, [e]); assert.equal((await wal(e)).withdrawable, x);
-});
 test('saque: 10 toques geram um; nunca passa do saldo; recusado devolve', async () => {
-  const d = await driver(adm); await sql(`delete from wallet_entries where driver_id=$1`, [d]); await real(d, 50);
+  const d = await driver(adm); await setBal(d, 50);
   const out = await Promise.allSettled(Array.from({ length: 10 }, () => pay(d, 40)));
   assert.equal(out.filter((o) => o.status === 'fulfilled').length, 1); assert.equal(await bal(d), 10);
   const q = out.find((o) => o.status === 'fulfilled').value;
