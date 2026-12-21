@@ -87,6 +87,7 @@ function NewRide({ reload }) {
       <Input placeholder="Para onde vamos?" value={destination} onChangeText={change(setDestination)} />
       <Choice value={category} onChange={change(setCategory)} options={[['moto', 'Moto'], ['car', 'Carro']]} />
       <Choice value={payment} onChange={setPayment} options={[['pix', 'Pix'], ['cash', 'Dinheiro']]} />
+      <Text style={s.muted}>Você só paga quando o motorista chegar.</Text>
       {quote ? <>
         <Text style={s.price}>{money(quote.fare)} · {Number(quote.distance_km).toFixed(1).replace('.', ',')} km</Text>
         {!!quote.found && <Text style={s.muted}>Destino encontrado: {quote.found}. Confira antes de pedir.</Text>}
@@ -134,7 +135,9 @@ function ActiveRide({ ride, reload }) {
         <Text style={s.bold}>{contact.name} · {contact.vehicle_model} · {contact.plate}</Text>
         {!!contact.phone && <Btn title="Ligar para o motorista" secondary onPress={() => Linking.openURL('tel:' + contact.phone)} />}
       </>}
-      {ride.payment_method === 'pix' && ride.status !== 'requested' && (paid
+      {['requested', 'accepted'].includes(ride.status) && <Text style={s.muted}>Você só paga quando o motorista chegar.</Text>}
+      {ride.payment_method === 'cash' && ride.status === 'arrived' && <Text style={s.bold}>Pague {money(ride.estimated_fare)} em dinheiro ao motorista.</Text>}
+      {ride.payment_method === 'pix' && ['arrived', 'in_progress'].includes(ride.status) && (paid
         ? <Text style={s.bold}>Pix confirmado ✓</Text>
         : showPix ? <>
             {!!pix.qr_code_base64 && <Image accessibilityLabel="QR Code Pix" style={{ width: 220, height: 220, alignSelf: 'center', marginVertical: 10, backgroundColor: '#fff' }}

@@ -70,14 +70,15 @@ const hook = async (id, { secret = SECRET } = {}) => {
 const work = async () => { await sql(`update payment_records set next_attempt_at=now()`); return (await fetch(`http://127.0.0.1:${PORT['pix-worker']}`, { method: 'POST', headers: { 'x-cron-secret': CRON } })).json(); };
 const rec = async (id) => (await sql(`select * from payment_records where id=$1`, [id]))[0];
 const remote = (id) => mp.keys.get(id);
-const start = async () => { const p = await user(), d = await driver(adm), r = await ride(p, 'pix'); await accept(d, r.id); return { p, d, r }; };
+const start = async () => { const p = await user(), d = await driver(adm), r = await ride(p, 'pix'); await accept(d, r.id); await go(d, r.id, 'arrived'); return { p, d, r }; };
 
 test('Pix: cobra, libera a corrida só depois de pagar, repete webhook sem efeito', async () => {
   const p = await user(), d = await driver(adm), r = await ride(p, 'pix');
   assert.equal((await create(p, r.id)).code, 409); await accept(d, r.id);
+  assert.match((await create(p, r.id)).error, /motorista chega/); await go(d, r.id, 'arrived');
   assert.equal((await create(d, r.id)).code, 409); assert.equal((await create('zzz', r.id)).code, 401);
   const c = await create(p, r.id); assert.equal(c.code, 200); assert.ok(c.qr_code); assert.equal(c.amount, r.estimated_fare);
-  await go(d, r.id, 'arrived'); await assert.rejects(go(d, r.id, 'in_progress'), /Aguardando o pagamento/);
+  await assert.rejects(go(d, r.id, 'in_progress'), /Aguardando o pagamento/);
   assert.equal((await hook(remote(c.id).id)).result, 'pending'); // corpo dizia approved: ignorado
   remote(c.id).status = 'approved';
   assert.equal((await hook(remote(c.id).id, { secret: 'errado' })).code, 401);

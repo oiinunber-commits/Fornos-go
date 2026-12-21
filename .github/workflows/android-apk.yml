@@ -18,10 +18,10 @@ jobs:
       EXPO_PUBLIC_SUPABASE_ANON_KEY: sb_publishable_cn02i28UUA5EiTdHbZueeQ_4aVGfYc5
       HAS_KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with: { node-version: 22, cache: npm, cache-dependency-path: apps/mobile/package-lock.json }
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with: { distribution: temurin, java-version: 17 }
       - run: npm ci --no-audit --no-fund
       - run: npx expo prebuild --platform android --no-install

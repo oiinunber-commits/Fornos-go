@@ -34,7 +34,7 @@ Precisa de Node.js 20+ e contas no Supabase e no Mercado Pago.
 | Aceitação | Um motorista por corrida, uma corrida ativa por motorista e por passageiro |
 | Solicitação | Expira em 20 minutos sem motorista |
 | Preço | Base + km (linha reta x fator de rota), fixo desde o pedido |
-| Pix | Liberado após o aceite; a viagem só começa com ele pago (editável no painel) |
+| Pix | Liberado quando o motorista chega; a viagem só começa com ele pago (editável no painel) |
 | Cancelamento | Até o início da viagem, com devolução integral do Pix e sem taxa |
 | Motorista | CNH e CRLV obrigatórios; reenviar o cadastro exige nova aprovação |
 

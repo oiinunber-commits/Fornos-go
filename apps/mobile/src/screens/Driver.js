@@ -125,7 +125,7 @@ function Trip({ ride, reload }) {
     <View style={s.card}>
       <Text style={s.price}>{STATUS[ride.status]}</Text>
       <Text style={s.bold}>{ride.origin_text} → {ride.destination_text}</Text>
-      <Text style={s.muted}>{money(ride.estimated_fare)} · {ride.payment_method === 'cash' ? 'Receber em dinheiro' : c?.pix_paid ? 'Pix pago ✓' : 'Aguardando Pix'}</Text>
+      <Text style={s.muted}>{money(ride.estimated_fare)} · {ride.payment_method === 'cash' ? 'Receber em dinheiro' : c?.pix_paid ? 'Pix pago ✓' : ride.status === 'accepted' ? 'Pix na sua chegada' : 'Aguardando o Pix do passageiro'}</Text>
       {c && <>
         <Text style={s.bold}>{c.name}</Text>
         {!!c.phone && <Btn title="Ligar para o passageiro" secondary onPress={() => Linking.openURL('tel:' + c.phone)} />}
