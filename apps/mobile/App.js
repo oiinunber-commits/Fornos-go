@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { ActivityIndicator, Text, View } from 'react-native';
+import { ActivityIndicator, Linking, Text, View } from 'react-native';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { rpc, supabase } from './src/lib/supabase';
@@ -31,12 +31,16 @@ function Root() {
     if (profile?.role === 'driver') { await rpc('set_driver_online', { p_online: false }).catch(() => {}); await stopTracking().catch(() => {}); }
     await supabase.auth.signOut({ scope: 'local' });
   };
+  const support = async () => {
+    const { data } = await supabase.from('platform_settings').select('support_whatsapp').single();
+    if (data?.support_whatsapp) Linking.openURL('https://wa.me/' + data.support_whatsapp);
+  };
   const logo = <Text style={s.logo}>FORNOS <Text style={{ color: C.red }}>GO</Text></Text>;
   if (session === undefined || (session && !profile && !failed)) return <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>{logo}<ActivityIndicator color={C.red} size="large" /></View>;
   if (!session) return <Page title={logo} top={top}><Auth /></Page>;
   if (failed) return <Page title={logo} top={top}><Text style={s.muted}>Sem conexão com o servidor.</Text><Btn title="Tentar de novo" onPress={load} /><Btn title="Sair" secondary onPress={signOut} /></Page>;
   if (profile.is_blocked) return <Page title={logo} top={top}>
-    <Text style={s.heading}>Conta bloqueada. Fale com o suporte.</Text><Btn title="Sair" secondary onPress={signOut} /></Page>;
+    <Text style={s.heading}>Conta bloqueada. Fale com o suporte.</Text><Btn title="Falar no WhatsApp" onPress={support} /><Btn title="Sair" secondary onPress={signOut} /></Page>;
   if (!profile.phone && profile.role !== 'admin') return <Page title={logo} top={top}><Complete profile={profile} onDone={load} onSignOut={signOut} /></Page>;
   const Screen = { driver: Driver, admin: Admin }[profile.role] || Passenger;
   return <Screen key={userId} userId={userId} profile={profile} onProfile={load} onSignOut={signOut} />;
