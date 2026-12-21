@@ -49,7 +49,7 @@ function DriverCard({ x, balance, load }) {
   const send = () => {
     if (ask === 'reject') return call('admin_review_driver', { p_driver: x.user_id, p_approve: false, p_submitted_at: x.submitted_at, p_reason: text });
     if (ask === 'block') return call('admin_set_blocked', { p_user: x.user_id, p_blocked: !p.is_blocked, p_reason: text });
-    return run(async () => { const v = parseMoney(value); if (!v) throw new Error('Informe o valor'); await rpc('admin_adjust_wallet', { p_driver: x.user_id, p_amount: v, p_reason: text || 'Crédito de cortesia' }); setAsk(null); setText(''); setValue(''); await load(); });
+    return run(async () => { const v = parseMoney(value); if (!v) throw new Error('Informe o valor'); await rpc('admin_adjust_wallet', { p_driver: x.user_id, p_amount: v, p_reason: text || 'Bônus' }); setAsk(null); setText(''); setValue(''); await load(); });
   };
   const half = (el) => <View style={{ flex: 1 }}>{el}</View>;
   return (
@@ -67,11 +67,12 @@ function DriverCard({ x, balance, load }) {
       </View>
       {x.approved && <Line label="Saldo na carteira" value={money(balance)} color={balance < 0 ? C.red : C.white} />}
       <View style={s.row}>
-        {x.approved && half(<Btn title="Dar crédito" secondary onPress={() => setAsk(ask === 'credit' ? null : 'credit')} />)}
+        {x.approved && half(<Btn title="Dar bônus" secondary onPress={() => setAsk(ask === 'credit' ? null : 'credit')} />)}
         {half(<Btn title={p.is_blocked ? 'Desbloquear' : 'Bloquear'} secondary onPress={() => setAsk(ask === 'block' ? null : 'block')} />)}
       </View>
       {ask && <>
-        {ask === 'credit' && <Input placeholder="Valor do crédito" keyboardType="decimal-pad" value={value} onChangeText={setValue} />}
+        {ask === 'credit' && <Text style={s.note}>O bônus paga a taxa das corridas em dinheiro. O motorista não consegue sacar.</Text>}
+        {ask === 'credit' && <Input placeholder="Valor do bônus" keyboardType="decimal-pad" value={value} onChangeText={setValue} />}
         <Input placeholder={ask === 'reject' ? 'Motivo (o motorista vai ver)' : 'Motivo'} value={text} onChangeText={setText} />
         <Btn title={busy ? 'Aguarde…' : 'Confirmar'} disabled={busy} onPress={send} />
       </>}

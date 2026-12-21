@@ -6,7 +6,7 @@ import PixBox from '../PixBox';
 import { Btn, C, Icon, Input, money, Page, parseMoney, s, useAction, usePolling, when } from '../ui';
 
 const KIND = { topup: 'Recarga por Pix', topup_reversed: 'Recarga estornada', ride_fee: 'Taxa de corrida em dinheiro', ride_credit: 'Corrida paga em Pix',
-  payout: 'Saque pedido', payout_returned: 'Saque devolvido', adjust: 'Ajuste do administrador' };
+  payout: 'Saque pedido', payout_returned: 'Saque devolvido', adjust: 'Bônus ou ajuste' };
 
 export default function Wallet() {
   const { top } = useSafeAreaInsets(), [busy, run] = useAction();
@@ -25,8 +25,8 @@ export default function Wallet() {
   };
   usePolling(load, 5000);
   if (!w) return <Page title="Ganhos" top={top}><ActivityIndicator color={C.white} /></Page>;
-  const bal = Number(w.balance), waiting = payout?.status === 'requested';
-  const open = (m) => { setMode(mode === m ? null : m); setPix(null); setAmount(m === 'out' ? bal.toFixed(2).replace('.', ',') : ''); };
+  const bal = Number(w.balance), free = Number(w.withdrawable ?? w.balance), bonus = Number(w.bonus || 0), waiting = payout?.status === 'requested';
+  const open = (m) => { setMode(mode === m ? null : m); setPix(null); setAmount(m === 'out' ? free.toFixed(2).replace('.', ',') : ''); };
   const topup = (v) => run(async () => { if (!v) throw new Error('Informe o valor'); setPix(await createPix({ topup: v })); });
   const ask = () => run(async () => {
     const v = parseMoney(amount); if (!v) throw new Error('Informe o valor');
@@ -38,11 +38,13 @@ export default function Wallet() {
       <View style={s.card}>
         <Text style={s.muted}>Seu saldo</Text>
         <Text style={[s.price, { fontSize: 36, marginVertical: 0, color: bal < 0 ? C.red : C.white }]}>{money(bal)}</Text>
+        {bonus > 0 && <Text style={{ color: '#ffbf73', marginTop: 6 }}>{money(bonus)} é bônus: paga a taxa das corridas, mas não pode ser sacado.</Text>}
+        <Text style={{ color: C.muted, marginTop: 6 }}>Disponível para saque: {money(free)}</Text>
         {w.cash_limit != null && <Text style={[s.muted, { marginTop: 8 }]}>{Number(w.cash_limit) > 0
           ? `Seu crédito cobre corridas em dinheiro de até ${money(w.cash_limit)}.` : 'Sem crédito, você só recebe corridas pagas em Pix.'}</Text>}
         <View style={s.row}>
           <View style={{ flex: 1 }}><Btn title="Recarregar" secondary={mode === 'out'} onPress={() => open('in')} /></View>
-          <View style={{ flex: 1 }}><Btn title="Sacar" secondary={mode !== 'out'} disabled={waiting || bal < Number(w.min_payout)} onPress={() => open('out')} /></View>
+          <View style={{ flex: 1 }}><Btn title="Sacar" secondary={mode !== 'out'} disabled={waiting || free < Number(w.min_payout)} onPress={() => open('out')} /></View>
         </View>
         {mode === 'in' && (pix ? <PixBox pix={pix} /> : <>
           <View style={s.row}>{[...new Set([Number(w.min_topup), 20, 50])].map((v) => <View key={v} style={{ flex: 1 }}><Btn title={money(v).replace(',00', '')} secondary disabled={busy} onPress={() => topup(v)} /></View>)}</View>
