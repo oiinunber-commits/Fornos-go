@@ -34,7 +34,7 @@ export default function App() {
   return (
     <SafeAreaProvider><SafeAreaView style={s.container}>
       <StatusBar style="light" />
-      <ScrollView contentContainerStyle={s.body} keyboardShouldPersistTaps="handled">
+      <ScrollView contentContainerStyle={s.body} nestedScrollEnabled keyboardShouldPersistTaps="handled">
         <Text style={s.logo}>FORNOS <Text style={{ color: C.red }}>GO</Text></Text>
         {!session ? <Auth /> : failed ? <Btn title="Sem conexão. Tentar de novo" onPress={load} /> : !profile ? <Text style={s.muted}>Carregando…</Text> : <>
           <Text style={s.muted}>Olá, {profile.full_name || profile.email}</Text>

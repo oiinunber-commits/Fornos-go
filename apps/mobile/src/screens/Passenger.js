@@ -1,27 +1,11 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Alert, Image, Linking, Text, View } from 'react-native';
 import * as Clipboard from 'expo-clipboard';
-import * as Location from 'expo-location';
 import { createPix, rpc, supabase } from '../lib/supabase';
+import { currentPosition, describe } from '../lib/places';
+import PlaceInput from '../PlaceInput';
 import RideMap from '../RideMap';
-import { ACTIVE, Btn, Choice, Input, money, s, STATUS, useAction, usePolling } from '../ui';
-
-const CITY = 'Paragominas, PA, Brasil';
-
-async function permission() {
-  const p = await Location.requestForegroundPermissionsAsync();
-  if (p.status !== 'granted') throw new Error('Autorize a localização para pedir corridas.');
-}
-async function findPlace(text) {
-  if (text.trim().length < 3) throw new Error('Informe origem e destino');
-  const [hit] = await Location.geocodeAsync(`${text.trim()}, ${CITY}`);
-  if (!hit) throw new Error(`Endereço não encontrado: ${text}. Tente rua, número e bairro.`);
-  return { lat: hit.latitude, lng: hit.longitude };
-}
-async function describe({ lat, lng }) {
-  const [a] = await Location.reverseGeocodeAsync({ latitude: lat, longitude: lng }).catch(() => []);
-  return [a?.street || a?.name, a?.streetNumber, a?.district, a?.city || a?.subregion].filter(Boolean).join(', ');
-}
+import { ACTIVE, Btn, C, Choice, money, s, STATUS, useAction, usePolling } from '../ui';
 
 export default function Passenger({ userId }) {
   const [rides, setRides] = useState(null);
@@ -49,50 +33,61 @@ export default function Passenger({ userId }) {
 }
 
 function NewRide({ reload }) {
-  const [origin, setOrigin] = useState(''), [gps, setGps] = useState(null);
-  const [destination, setDestination] = useState('');
+  const [me, setMe] = useState(null), [from, setFrom] = useState(null), [to, setTo] = useState(null);
+  const [field, setField] = useState('to'); // qual campo recebe o toque no mapa
   const [category, setCategory] = useState('moto'), [payment, setPayment] = useState('pix');
-  const [quote, setQuote] = useState(null);
+  const [quote, setQuote] = useState(null), [quoteError, setQuoteError] = useState(''), [retry, setRetry] = useState(0);
   const [busy, run] = useAction();
-  const change = (fn) => (v) => { fn(v); setQuote(null); }; // qualquer mudança invalida o valor
+  const last = useRef(0);
 
-  const locate = () => run(async () => {
-    await permission();
-    const l = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.High });
-    const p = { lat: l.coords.latitude, lng: l.coords.longitude };
-    setGps(p); setOrigin((await describe(p)) || 'Minha localização atual'); setQuote(null);
-  });
-  const calculate = () => run(async () => {
-    await permission();
-    const from = gps || await findPlace(origin), to = await findPlace(destination);
-    const [q] = await rpc('quote_ride', {
-      p_category: category, p_pickup_lat: from.lat, p_pickup_lng: from.lng, p_dest_lat: to.lat, p_dest_lng: to.lng });
-    setQuote({ ...q, from, to, found: await describe(to) });
-  });
+  const locate = async () => {
+    const p = await currentPosition(); setMe(p);
+    setFrom({ ...p, text: await describe(p) }); setField('to');
+  };
+  useEffect(() => { locate().catch(() => {}); }, []); // sem permissão, a pessoa ainda pode digitar ou tocar no mapa
+
+  const pick = async (p) => {
+    const set = field === 'from' ? setFrom : setTo, id = ++last.current;
+    set({ ...p, text: 'Ponto no mapa' });
+    const text = await describe(p);
+    if (last.current === id) set({ ...p, text });
+  };
+
+  useEffect(() => {
+    setQuote(null); setQuoteError('');
+    if (!from || !to) return;
+    let alive = true;
+    rpc('quote_ride', { p_category: category, p_pickup_lat: from.lat, p_pickup_lng: from.lng, p_dest_lat: to.lat, p_dest_lng: to.lng })
+      .then(([q]) => alive && setQuote(q), (e) => alive && setQuoteError(e.message));
+    return () => { alive = false; };
+  }, [from?.lat, from?.lng, to?.lat, to?.lng, category, retry]);
+
   const request = () => run(async () => {
     try {
       await rpc('request_ride', {
-        p_origin_text: origin, p_destination_text: destination, p_category: category, p_payment_method: payment,
-        p_pickup_lat: quote.from.lat, p_pickup_lng: quote.from.lng, p_dest_lat: quote.to.lat, p_dest_lng: quote.to.lng,
-        p_expected_fare: quote.fare });
-    } catch (e) { setQuote(null); throw e; }
+        p_origin_text: from.text, p_destination_text: to.text, p_category: category, p_payment_method: payment,
+        p_pickup_lat: from.lat, p_pickup_lng: from.lng, p_dest_lat: to.lat, p_dest_lng: to.lng, p_expected_fare: quote.fare });
+    } catch (e) { setRetry((n) => n + 1); throw e; }
     await reload();
   });
+  const pair = (p) => p && [p.lat, p.lng];
 
   return (
     <>
-      <Text style={s.heading}>Solicitar corrida</Text>
-      <Btn title="Usar minha localização GPS" secondary disabled={busy} onPress={locate} />
-      <Input placeholder="Origem" value={origin} onChangeText={(v) => { setOrigin(v); setGps(null); setQuote(null); }} />
-      <Input placeholder="Para onde vamos?" value={destination} onChangeText={change(setDestination)} />
-      <Choice value={category} onChange={change(setCategory)} options={[['moto', 'Moto'], ['car', 'Carro']]} />
+      <Text style={s.heading}>Para onde vamos?</Text>
+      <PlaceInput label="Onde buscar você" color={C.green} place={from} near={me} active={field === 'from'}
+        onFocus={() => setField('from')} onPick={(p) => { last.current++; setFrom(p); setField('to'); }} onClear={() => { last.current++; setFrom(null); }} />
+      <PlaceInput label="Digite o destino" color={C.red} place={to} near={from || me} active={field === 'to'}
+        onFocus={() => setField('to')} onPick={(p) => { last.current++; setTo(p); }} onClear={() => { last.current++; setTo(null); }} />
+      <RideMap height={300} legend={false} pickup={pair(from)} dest={pair(to)} me={pair(me)} onPick={pick} />
+      <Text style={s.muted}>Toque no mapa para marcar {field === 'from' ? 'onde buscar você' : 'o destino'}.</Text>
+      <Btn title={busy ? 'Aguarde…' : 'Usar minha localização'} secondary disabled={busy} onPress={() => run(locate)} />
+      <Choice value={category} onChange={setCategory} options={[['moto', 'Moto'], ['car', 'Carro']]} />
       <Choice value={payment} onChange={setPayment} options={[['pix', 'Pix'], ['cash', 'Dinheiro']]} />
       <Text style={s.muted}>Você só paga quando o motorista chegar.</Text>
-      {quote ? <>
-        <Text style={s.price}>{money(quote.fare)} · {Number(quote.distance_km).toFixed(1).replace('.', ',')} km</Text>
-        {!!quote.found && <Text style={s.muted}>Destino encontrado: {quote.found}. Confira antes de pedir.</Text>}
-        <Btn title={busy ? 'Aguarde…' : 'Confirmar corrida'} disabled={busy} onPress={request} />
-      </> : <Btn title={busy ? 'Calculando…' : 'Calcular valor'} disabled={busy} onPress={calculate} />}
+      {quote && <Text style={s.price}>{money(quote.fare)} · {Number(quote.distance_km).toFixed(1).replace('.', ',')} km</Text>}
+      {!!quoteError && <><Text style={s.bold}>{quoteError}</Text><Btn title="Calcular de novo" secondary onPress={() => setRetry((n) => n + 1)} /></>}
+      <Btn title={busy ? 'Aguarde…' : quote ? 'Pedir corrida' : from && to ? 'Calculando…' : 'Escolha o destino'} disabled={busy || !quote} onPress={request} />
     </>
   );
 }

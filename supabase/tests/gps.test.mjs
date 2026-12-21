@@ -42,3 +42,12 @@ test('GPS: offline manda parar e apaga posição; passageiro e anônimo não env
   await assert.rejects(as(d, `insert into ride_live_location values(gen_random_uuid(),1,1,1,1,now())`), /permission denied/);
   await assert.rejects(as(d, `select push_location('{}')`), /inválido/);
 });
+test('Várias cidades: motorista só vê corridas por perto, e nenhuma sem GPS', async () => {
+  const p = await user(), d = await driver(adm); const r = await ride(p);
+  const list = async (...a) => (await as(d, `select * from available_rides($1,$2)`, a)).map((x) => x.id);
+  assert.ok((await list(-2.99, -47.35)).includes(r.id));
+  assert.deepEqual(await list(-1.4558, -48.4902), []); // Belém
+  assert.deepEqual(await list(null, null), []);
+  await push(d, pt()); assert.ok((await list(null, null)).includes(r.id));
+  await cancel(p, r.id);
+});

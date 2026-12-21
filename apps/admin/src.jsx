@@ -12,7 +12,7 @@ const RIDE = { requested: 'Solicitada', accepted: 'Aceita', arrived: 'No local',
 const PAY = { creating: 'Gerando', pending: 'Aguardando', approved: 'Pago', rejected: 'Recusado', cancelled: 'Cancelado', expired: 'Expirado',
   cancel_pending: 'Cancelando', refund_pending: 'Estorno em andamento', refunded: 'Estornado', charged_back: 'Contestado' };
 const RATES = [['moto_base', 'Base moto (R$)'], ['car_base', 'Base carro (R$)'], ['per_km', 'Por km (R$)'], ['commission_percent', 'Comissão %'],
-  ['route_factor', 'Fator de rota'], ['max_ride_km', 'Distância máxima (km)']];
+  ['route_factor', 'Fator de rota'], ['max_ride_km', 'Distância máxima (km)'], ['driver_radius_km', 'Raio do motorista (km)']];
 
 function App() {
   const [session, setSession] = useState(null), [profile, setProfile] = useState(null);
@@ -81,7 +81,7 @@ function App() {
     <aside>{logo}<p>ADMINISTRAÇÃO</p><a href="#motoristas">Motoristas</a><a href="#pagamentos">Pagamentos</a><a href="#tarifas">Tarifas</a><a href="#corridas">Corridas</a>
       <button onClick={() => sb.auth.signOut()}>Sair</button></aside>
     <main>
-      <header><div><h2>Painel de operações</h2><p>Paragominas, Pará</p></div><button className="dark" disabled={busy} onClick={() => run(load)}>Atualizar</button></header>
+      <header><div><h2>Painel de operações</h2><p>Todas as cidades</p></div><button className="dark" disabled={busy} onClick={() => run(load)}>Atualizar</button></header>
       {msg && <p className="message" role="status">{msg}</p>}
       <div className="stats">
         <article><small>Motoristas aguardando análise</small><strong>{pending}</strong></article>
