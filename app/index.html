@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>FORNOS GO</title><meta name="theme-color" content="#101010">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="FORNOS GO">
+<link rel="apple-touch-icon" href="icon.png"><link rel="icon" href="icon.png"><link rel="manifest" href="app.webmanifest">
+<style>html,body,#root{height:100%;margin:0;background:#101010;overflow:hidden}#root{display:flex}
+input{font-size:16px!important;outline:none}*{-webkit-tap-highlight-color:transparent}
+#dica{display:none;position:fixed;left:12px;right:12px;bottom:calc(14px + env(safe-area-inset-bottom));z-index:99;background:#fff;color:#111;border-radius:16px;padding:14px 44px 14px 16px;font:15px/1.45 -apple-system,system-ui,sans-serif;box-shadow:0 6px 24px #000a}
+#dica button{position:absolute;right:4px;top:2px;border:0;background:none;font-size:26px;padding:8px 12px;color:#555}</style></head>
+<body><div id="root"></div>
+<div id="dica"><b>Instale no iPhone</b><br>Toque em Compartilhar <svg width="15" height="18" viewBox="0 0 15 18" fill="none" stroke="#0a7aff" stroke-width="1.6" style="vertical-align:-3px"><path d="M4 7H1.5v10h12V7H11M7.5 12V1.5M4.2 4.6 7.5 1.3l3.3 3.3"/></svg> e depois em <b>Adicionar à Tela de Início</b>.<button aria-label="Fechar">×</button></div>
+<script>(function(){var d=document.getElementById('dica'),i=/iPhone|iPad|iPod/.test(navigator.userAgent);try{if(i&&!navigator.standalone&&!localStorage.getItem('dica-iphone'))d.style.display='block'}catch(e){}
+d.querySelector('button').onclick=function(){d.remove();try{localStorage.setItem('dica-iphone','1')}catch(e){}}})()</script>
+<script src="/Fornos-go/app/_expo/static/js/web/index-49b04c5795947f41ec5f4f1e466946c8.js" defer></script></body></html>
