@@ -7,7 +7,7 @@ import { rpc, savedSession, supabase } from './src/lib/supabase';
 import { stopFollowing } from './src/lib/acompanha';
 import { useOnline } from './src/lib/net';
 import { stopTracking } from './src/lib/tracking';
-import { ART, Btn, C, Connecting, Page, s } from './src/ui';
+import { ART, Btn, C, Connecting, Page, s, Wide } from './src/ui';
 import Auth, { Complete } from './src/screens/Auth';
 import Passenger from './src/screens/Passenger';
 import Driver from './src/screens/Driver';
@@ -57,7 +57,7 @@ function Root() {
     const { data } = await supabase.from('platform_settings').select('support_whatsapp').single();
     if (data?.support_whatsapp) Linking.openURL('https://wa.me/' + data.support_whatsapp);
   };
-  const logo = <Image source={ART.logo} accessibilityLabel="FORNOS GO" resizeMode="contain" style={{ width: '100%', aspectRatio: 4.58, marginBottom: 8 }} />;
+  const logo = <Wide source={ART.logo} ratio={4.58} margin={18} accessibilityLabel="FORNOS GO" style={{ marginBottom: 8 }} />;
   if (opening || session === undefined || (session && !profile && !failed)) return <Connecting />;
   if (!session) return <Page title={logo} top={top}><Auth /></Page>;
   if (failed) return <Page title={logo} top={top}><Text style={s.muted}>Sem conexão com o servidor.</Text><Btn title="Tentar de novo" onPress={load} /><Btn title="Sair" secondary onPress={signOut} /></Page>;

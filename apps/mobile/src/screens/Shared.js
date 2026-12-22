@@ -4,7 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { deleteAccount, rpc, supabase } from '../lib/supabase';
 import { nomeCerto, startOf } from '../lib/pontos';
 import { notify } from '../lib/notify';
-import { ART, Btn, C, Chips, Icon, Input, keep, money, Page, PlaceRow, rideCode, s, Sheet, STATUS, useAction, usePolling, when } from '../ui';
+import { ART, Btn, C, Chips, Icon, Input, keep, money, Page, PlaceRow, rideCode, s, Sheet, STATUS, useAction, usePolling, when, Wide } from '../ui';
 
 
 const PROBLEMS = {
@@ -166,7 +166,7 @@ export function Finished({ ride, onClose }) {
   return (
     <Modal visible animationType="fade" onRequestClose={onClose} statusBarTranslucent navigationBarTranslucent>
       <View style={{ flex: 1, backgroundColor: C.bg }}>
-        <Image source={ART.night} resizeMode="contain" style={{ position: 'absolute', left: 0, right: 0, top: top + 70, width: '100%', aspectRatio: 2.16, opacity: 0.8 }} />
+        <Wide source={ART.night} ratio={2.16} style={{ position: 'absolute', top: top + 70, opacity: 0.8 }} />
         <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 20, paddingTop: top + 48, paddingBottom: bottom + 24 }}>
           <View style={{ alignSelf: 'center', width: 118, height: 118, borderRadius: 59, borderWidth: 6, borderColor: C.red, backgroundColor: '#12080a', alignItems: 'center', justifyContent: 'center' }}><Icon name="check-bold" size={62} /></View>
           <Text style={{ color: C.white, fontSize: 26, fontWeight: '900', textAlign: 'center', marginTop: 20 }}>Corrida concluída!</Text>

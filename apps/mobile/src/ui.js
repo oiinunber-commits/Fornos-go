@@ -38,6 +38,11 @@ export function Page({ title, children, top }) {
     </ScrollView>
   );
 }
+/** Imagem na largura da tela. Medida em números: com largura em %, o Android usa o tamanho original do arquivo. */
+export function Wide({ source, ratio, margin = 0, style, ...rest }) {
+  const w = Math.min(useWindowDimensions().width - margin * 2, 480);
+  return <Image source={source} resizeMode="contain" {...rest} style={[style, { width: w, height: w / ratio, alignSelf: 'center' }]} />;
+}
 /** Tela de abertura e de entrada. */
 export function Connecting() {
   const [slow, setSlow] = useState(false);
