@@ -1,9 +1,12 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, Animated, KeyboardAvoidingView, Modal, PanResponder, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Alert, Animated, Image, KeyboardAvoidingView, Modal, PanResponder, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 
-export const C = { bg: '#101010', panel: '#1b1b1b', red: '#e52332', white: '#fff', muted: '#aaa', line: '#333', green: '#25c982' };
+export const C = { bg: '#09090a', panel: '#151517', red: '#ea1b2f', white: '#fff', muted: '#a9a9ae', line: '#3a1d22', green: '#25c982' };
+export const ART = { moto: require('../assets/moto.png'), car: require('../assets/carro.png'), city: require('../assets/cidade.png'), night: require('../assets/noite.png') };
+/** "EVANDERSOM SILVA" vira "Evandersom". */
+export const firstName = (n) => { const w = (n || '').trim().split(/\s+/)[0]; return w && w.charAt(0).toUpperCase() + w.slice(1).toLowerCase(); };
 export const money = (n) => 'R$ ' + Number(n || 0).toFixed(2).replace('.', ',');
 /** Aceita "20", "20,50" e "1.234,50". */
 export const parseMoney = (v) => { const t = String(v).replace(/[^\d,.]/g, ''), n = Number(t.includes(',') ? t.replace(/\./g, '').replace(',', '.') : t); return Number.isFinite(n) && n > 0 ? Math.round(n * 100) / 100 : 0; };
@@ -40,8 +43,12 @@ export function Connecting() {
   const { top, bottom } = useSafeAreaInsets(), [slow, setSlow] = useState(false);
   useEffect(() => { const t = setTimeout(() => setSlow(true), 8000); return () => clearTimeout(t); }, []);
   return (
-    <View style={{ flex: 1, backgroundColor: C.bg, alignItems: 'center', justifyContent: 'space-between', paddingTop: top + 90, paddingBottom: bottom + 70, paddingHorizontal: 24 }}>
-      <Text accessibilityRole="header" adjustsFontSizeToFit numberOfLines={1} style={{ color: C.white, fontSize: 46, fontWeight: '900' }}>FORNOS <Text style={{ color: C.red }}>GO</Text></Text>
+    <View style={{ flex: 1, backgroundColor: C.bg, alignItems: 'center', justifyContent: 'space-between', paddingTop: top + 90, paddingBottom: bottom + 60, paddingHorizontal: 24 }}>
+      <Image source={ART.city} resizeMode="contain" style={{ position: 'absolute', left: 0, right: 0, bottom: bottom + 130, width: '100%', aspectRatio: 1.2 }} />
+      <View style={{ alignItems: 'center' }}>
+        <Text accessibilityRole="header" adjustsFontSizeToFit numberOfLines={1} style={{ color: C.white, fontSize: 48, fontWeight: '900', fontStyle: 'italic', paddingHorizontal: 6 }}>FORNOS <Text style={{ color: C.red }}>GO</Text></Text>
+        <View style={{ width: 120, height: 4, borderRadius: 2, backgroundColor: C.red, marginTop: 10 }} />
+      </View>
       <View style={{ alignItems: 'center', gap: 22 }}>
         <ActivityIndicator color={C.white} size="large" />
         <Text accessibilityLiveRegion="polite" style={{ color: C.white, fontSize: 17, fontWeight: '600', textAlign: 'center' }}>{slow ? 'Ainda conectando. Confira a internet' : 'Conectando ao serviço'}</Text>
@@ -136,12 +143,12 @@ export const s = StyleSheet.create({
   logo: { fontSize: 32, fontWeight: '900', color: C.white, marginBottom: 8 },
   heading: { fontSize: 22, fontWeight: '800', color: C.white, marginTop: 24, marginBottom: 12 },
   muted: { color: C.muted, marginBottom: 10 },
-  input: { backgroundColor: C.panel, borderColor: C.line, borderWidth: 1, borderRadius: 12, padding: 14, color: C.white, marginVertical: 7 },
-  btn: { backgroundColor: C.red, padding: 14, borderRadius: 12, alignItems: 'center', justifyContent: 'center', marginVertical: 6 },
-  secondary: { backgroundColor: '#292929', borderWidth: 1, borderColor: '#444' },
+  input: { backgroundColor: C.panel, borderColor: C.line, borderWidth: 1, borderRadius: 16, padding: 14, color: C.white, marginVertical: 7 },
+  btn: { backgroundColor: C.red, padding: 15, borderRadius: 16, alignItems: 'center', justifyContent: 'center', marginVertical: 6 },
+  secondary: { backgroundColor: '#1d1d20', borderWidth: 1, borderColor: '#3b3b40' },
   btnText: { color: C.white, fontWeight: '800' },
   row: { flexDirection: 'row', gap: 8 },
-  card: { backgroundColor: C.panel, borderColor: C.line, borderWidth: 1, borderRadius: 13, padding: 14, marginVertical: 6 },
+  card: { backgroundColor: C.panel, borderColor: C.line, borderWidth: 1, borderRadius: 18, padding: 14, marginVertical: 6 },
   bold: { color: C.white, fontWeight: '700', marginBottom: 5 },
   price: { fontSize: 24, fontWeight: '900', color: C.white, marginVertical: 12 },
   note: { fontSize: 12, color: C.muted, lineHeight: 18, marginTop: 10 },

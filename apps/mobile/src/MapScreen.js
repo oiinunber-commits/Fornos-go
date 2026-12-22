@@ -5,8 +5,8 @@ import RideMap, { useLastPosition } from './RideMap';
 import { useRoute } from './lib/route';
 import { C, Icon } from './ui';
 
-/** Mapa em tela cheia com um painel embaixo. */
-export default function MapScreen({ map, onCenter, children, toPickup = 'até o passageiro' }) {
+/** Mapa em tela cheia com um painel embaixo. `own`: o conteúdo cuida da própria rolagem (botão fixo embaixo). */
+export default function MapScreen({ map, onCenter, children, own, toPickup = 'até o passageiro' }) {
   const { height } = useWindowDimensions(), { top } = useSafeAreaInsets();
   const [sheet, setSheet] = useState(300), [recenter, setRecenter] = useState(0);
   const home = useLastPosition(map.me || map.driver);
@@ -22,8 +22,8 @@ export default function MapScreen({ map, onCenter, children, toPickup = 'até o 
         <Icon name="crosshairs-gps" size={24} />
       </TouchableOpacity>
       <View onLayout={(e) => setSheet(e.nativeEvent.layout.height)}
-        style={{ backgroundColor: C.bg, borderTopLeftRadius: 26, borderTopRightRadius: 26, maxHeight: height * 0.66, elevation: 12, overflow: 'hidden' }}>
-        <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 16, paddingBottom: 14 }}>{children}</ScrollView>
+        style={{ backgroundColor: C.bg, borderTopLeftRadius: 26, borderTopRightRadius: 26, borderTopWidth: 1, borderColor: C.line, maxHeight: height * 0.7, elevation: 12, overflow: 'hidden' }}>
+        {own ? children : <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 16, paddingBottom: 14 }}>{children}</ScrollView>}
       </View>
     </View>
   );

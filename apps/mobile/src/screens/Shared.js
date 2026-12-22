@@ -1,10 +1,10 @@
 import React, { createContext, useContext, useEffect, useRef, useState } from 'react';
-import { Alert, Linking, Text, TouchableOpacity, View } from 'react-native';
+import { Alert, Image, Linking, Modal, ScrollView, Text, TouchableOpacity, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { rpc, supabase } from '../lib/supabase';
 import { nomeCerto, startOf } from '../lib/pontos';
 import { notify } from '../lib/notify';
-import { Btn, C, Chips, Icon, Input, keep, money, Page, PlaceRow, rideCode, s, Sheet, STATUS, useAction, usePolling, when } from '../ui';
+import { ART, Btn, C, Chips, Icon, Input, keep, money, Page, PlaceRow, rideCode, s, Sheet, STATUS, useAction, usePolling, when } from '../ui';
 
 
 const PROBLEMS = {
@@ -42,7 +42,7 @@ const Act = ({ icon, color = C.muted, label, onPress }) => (
 
 /** Histórico. `favorites`, `onStar` e `onHide` só no modo cliente. */
 export function Activity({ rides, driver, onRepeat, favorites = [], onStar, onHide }) {
-  const { top } = useSafeAreaInsets(), [report, setReport] = useState(null);
+  const { top } = useSafeAreaInsets(), [report, setReport] = useState(null), [only, setOnly] = useState('all');
   const done = (rides || []).filter((r) => r.status === 'completed');
   const hide = (r) => Alert.alert('Excluir do histórico?', 'A corrida some da sua lista neste celular.', [{ text: 'Voltar', style: 'cancel' }, { text: 'Excluir', style: 'destructive', onPress: () => onHide(r) }]);
   return (
@@ -52,14 +52,22 @@ export function Activity({ rides, driver, onRepeat, favorites = [], onStar, onHi
           <Text style={s.muted}>Sua parte nas últimas {done.length} corridas concluídas</Text>
           <Text style={s.price}>{money(done.reduce((a, r) => a + Number(r.driver_net), 0))}</Text>
         </View>}
+        {!!rides?.length && <Chips value={only} onChange={setOnly} options={[['all', 'Todas'], ['completed', 'Concluídas'], ['cancelled', 'Canceladas']]} />}
         {rides && !rides.length && <Text style={s.muted}>Nenhuma corrida ainda.</Text>}
-        {(rides || []).map((r) => {
+        {!!rides?.length && !rides.some((r) => only === 'all' || r.status === only) && <Text style={[s.muted, { marginTop: 12 }]}>Nenhuma corrida aqui.</Text>}
+        {(rides || []).filter((r) => only === 'all' || r.status === only).map((r) => {
           const over = ['completed', 'cancelled'].includes(r.status), star = favorites.some((f) => f.text === r.destination_text);
           return (
             <View style={s.card} key={r.id}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 8 }}>
+                <Image source={ART[r.category === 'car' ? 'car' : 'moto']} resizeMode="contain" style={{ width: 62, height: 38 }} />
+                <View style={{ flex: 1 }}><Text style={{ color: C.white, fontSize: 19, fontWeight: '900' }}>{money(r.final_fare ?? r.estimated_fare)}</Text>
+                  <Text style={{ color: C.muted, fontSize: 12 }}>{when(r.created_at)}</Text></View>
+                <Text style={{ color: r.status === 'completed' ? C.green : r.status === 'cancelled' ? '#ff7480' : '#ffc928', fontWeight: '800' }}>{STATUS[r.status]}</Text>
+              </View>
               <View style={{ flexDirection: 'row', gap: 10 }}><Icon name="circle-outline" color={C.green} size={18} /><Text style={[s.bold, { flex: 1 }]}>{place(r.origin_text, r)}</Text></View>
               <View style={{ flexDirection: 'row', gap: 10 }}><Icon name="flag-checkered" color={C.red} size={18} /><Text style={[s.bold, { flex: 1 }]}>{place(r.destination_text, r)}</Text></View>
-              <Text style={[s.muted, { marginBottom: 0 }]}>{when(r.created_at)} · {STATUS[r.status]} · {money(r.final_fare ?? r.estimated_fare)}{driver && r.driver_net != null ? ` · sua parte ${money(r.driver_net)}` : ''}</Text>
+              {driver && r.driver_net != null && <Text style={[s.muted, { marginBottom: 0 }]}>Sua parte {money(r.driver_net)}</Text>}
               {/* o motorista só vê o código depois: antes ele precisa ouvir do passageiro */}
               {(over || !driver) && <Text style={[s.muted, { marginTop: 4, marginBottom: 4 }]}>{over ? 'Código da corrida' : 'Fale ao motorista o código'} <Text style={{ color: C.white, fontWeight: '900', letterSpacing: 1.5 }}>{rideCode(r.id)}</Text></Text>}
               {onRepeat && over && r.destination_lat != null && <Btn title="Ir de novo" secondary onPress={() => onRepeat({ lat: r.destination_lat, lng: r.destination_lng, text: r.destination_text })} />}
@@ -93,6 +101,9 @@ export function Menu({ profile, onProfile, onSignOut }) {
   });
   return (
     <Page title="Menu" top={top}>
+      <View style={{ alignItems: 'center', marginBottom: 14 }}>
+        <View style={{ width: 92, height: 92, borderRadius: 46, borderWidth: 3, borderColor: C.red, backgroundColor: '#1f0d11', alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: C.white, fontSize: 38, fontWeight: '900' }}>{(profile.full_name || '?').trim().charAt(0).toUpperCase()}</Text></View>
+      </View>
       <View style={s.card}>
         <PlaceRow icon="account" title={profile.full_name || 'Seu nome'} detail={profile.phone || profile.email} onPress={() => setEdit(!edit)} right={<Icon name={edit ? 'close' : 'pencil'} color={C.muted} />} />
         {edit && <>
@@ -101,6 +112,10 @@ export function Menu({ profile, onProfile, onSignOut }) {
           <Btn title={busy ? 'Salvando…' : 'Salvar'} disabled={busy} onPress={save} />
         </>}
       </View>
+      {!!mode && mode.now !== 'driver' && profile.role !== 'driver' && <View style={[s.card, { flexDirection: 'row', alignItems: 'center', borderColor: C.red, backgroundColor: '#1f0d11' }]}>
+        <View style={{ flex: 1 }}><Text style={{ color: C.white, fontSize: 17, fontWeight: '800' }}>Tem moto ou carro?</Text><Text style={{ color: C.muted, marginTop: 2 }}>Rode com o FORNOS GO e receba direto do cliente.</Text></View>
+        <Image source={ART.car} resizeMode="contain" style={{ width: 112, height: 58 }} />
+      </View>}
       <View style={s.card}>
         {!!mode && <PlaceRow icon={mode.now === 'driver' ? 'seat-passenger' : 'steering'} color={C.red} title={mode.now === 'driver' ? 'Mudar para modo cliente' : profile.role === 'driver' ? 'Mudar para modo motorista' : 'Quero trabalhar como motorista'}
           detail={mode.now === 'driver' ? 'Você fica offline e pede corridas' : profile.role === 'driver' ? 'Receber corridas' : 'Envie os documentos do veículo e a CNH'} onPress={() => run(() => mode.change(mode.now === 'driver' ? 'passenger' : 'driver'))} />}
@@ -108,7 +123,6 @@ export function Menu({ profile, onProfile, onSignOut }) {
         <PlaceRow icon="cog" title="Permissões do aplicativo" detail="Localização e notificações" onPress={() => Linking.openSettings()} />
         <PlaceRow icon="logout" color={C.red} title="Sair" onPress={() => run(onSignOut)} />
       </View>
-      <Text style={s.note}>FORNOS GO. Mapa: OpenFreeMap © OpenMapTiles © OpenStreetMap. Lugares: Overture Maps Foundation.</Text>
     </Page>
   );
 }
@@ -136,6 +150,34 @@ export function Rate({ ride, by, onDone }) {
         <Btn title={busy ? 'Enviando…' : 'Enviar avaliação'} disabled={busy} onPress={() => run(async () => { await rpc('rate_ride', { p_ride: ride.id, p_stars: stars, p_tags: tags }); onDone(); })} />
       </>}
     </View>
+  );
+}
+
+/** Fim da corrida: resumo e avaliação. */
+export function Finished({ ride, onClose }) {
+  const { top, bottom } = useSafeAreaInsets(), [rate, setRate] = useState(null);
+  useEffect(() => { rpc('ride_to_rate').then((r) => setRate(r[0]?.id === ride.id ? r[0] : null), () => {}); }, []);
+  const line = (icon, label, value) => (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 9 }}><Icon name={icon} color={C.red} size={24} />
+      <View><Text style={{ color: C.muted, fontSize: 12 }}>{label}</Text><Text style={{ color: C.white, fontSize: 16, fontWeight: '800' }}>{value}</Text></View></View>);
+  return (
+    <Modal visible animationType="fade" onRequestClose={onClose} statusBarTranslucent navigationBarTranslucent>
+      <View style={{ flex: 1, backgroundColor: C.bg }}>
+        <Image source={ART.night} resizeMode="contain" style={{ position: 'absolute', left: 0, right: 0, top: top + 70, width: '100%', aspectRatio: 2.16, opacity: 0.8 }} />
+        <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 20, paddingTop: top + 48, paddingBottom: bottom + 24 }}>
+          <View style={{ alignSelf: 'center', width: 118, height: 118, borderRadius: 59, borderWidth: 6, borderColor: C.red, backgroundColor: '#12080a', alignItems: 'center', justifyContent: 'center' }}><Icon name="check-bold" size={62} /></View>
+          <Text style={{ color: C.white, fontSize: 26, fontWeight: '900', textAlign: 'center', marginTop: 20 }}>Corrida concluída!</Text>
+          <Text style={{ color: C.white, fontSize: 15, textAlign: 'center', marginTop: 4, marginBottom: 16 }}>Obrigado por usar o FORNOS <Text style={{ color: C.red, fontWeight: '800' }}>GO</Text></Text>
+          <View style={s.card}>
+            {line('cash', 'Valor da corrida', money(ride.final_fare ?? ride.estimated_fare))}
+            {line(ride.payment_method === 'pix' ? 'qrcode' : 'wallet', 'Pagamento', ride.payment_method === 'pix' ? 'Pix' : 'Dinheiro')}
+            {ride.distance_km != null && line('map-marker-distance', 'Distância', `${Number(ride.distance_km).toFixed(1).replace('.', ',')} km`)}
+          </View>
+          {!!rate && <Rate by="passenger" ride={rate} onDone={onClose} />}
+          <Btn title="Fechar" secondary onPress={onClose} />
+        </ScrollView>
+      </View>
+    </Modal>
   );
 }
 
