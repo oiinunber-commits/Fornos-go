@@ -61,6 +61,7 @@ function DriverCard({ x, balance, load }) {
       <Text style={s.muted}>{x.vehicle_type === 'moto' ? 'Moto' : 'Carro'} · {x.vehicle_model} · {x.plate}{'\n'}{p.phone || 'sem telefone'} · enviado em {when(x.submitted_at)}{x.rejection_reason ? `\nMotivo: ${x.rejection_reason}` : ''}</Text>
       <View style={s.row}>
         {!!x.document_storage_path && half(<Btn title="Ver CNH" secondary disabled={busy} onPress={() => doc(x.document_storage_path)} />)}
+        {!!x.photo_path && half(<Btn title="Ver foto" secondary disabled={busy} onPress={() => doc(x.photo_path)} />)}
         {!!x.vehicle_document_path && half(<Btn title="Ver CRLV" secondary disabled={busy} onPress={() => doc(x.vehicle_document_path)} />)}
       </View>
       <View style={s.row}>
@@ -118,10 +119,24 @@ function Payout({ p, name, load }) {
   );
 }
 
+function Stats() {
+  const [x, setX] = useState(null);
+  useEffect(() => { rpc('admin_stats').then(setX, () => {}); }, []);
+  if (!x?.asked) return null;
+  return (
+    <View style={s.card}>
+      <Text style={s.bold}>Últimos 30 dias</Text>
+      {[['Pedidos', x.asked], ['Concluídas', `${x.done} (${Math.round((x.done / x.asked) * 100)}%)`], ['Sem motorista', x.no_driver], ['Passageiro cancelou', x.by_passenger], ['Motorista cancelou', x.by_driver],
+        ['Passageiro não apareceu', x.no_show], ['Tempo até aceitarem', x.accept_seconds == null ? '-' : `${x.accept_seconds} s`], ['Pix / dinheiro', `${x.pix} / ${x.cash}`]].map(([l, v]) => <Line key={l} label={l} value={v} />)}
+    </View>
+  );
+}
+
 function Rides({ d, load, top }) {
   const [busy, run] = useAction();
   return (
     <Page title="Corridas" top={top}>
+      <Stats />
       {!d.rides.length && <Text style={s.muted}>Nenhuma corrida ainda.</Text>}
       {d.rides.map((r) => (
         <View style={s.card} key={r.id}>
@@ -134,10 +149,10 @@ function Rides({ d, load, top }) {
   );
 }
 
-const FIELDS = [['moto_base', 'Preço inicial da moto (R$)'], ['per_km', 'Preço por km da moto (R$)'], ['car_base', 'Preço inicial do carro (R$)'], ['car_per_km', 'Preço por km do carro (R$)'], ['commission_percent', 'Sua taxa (%)'],
+const FIELDS = [['moto_base', 'Preço inicial da moto (R$)'], ['per_km', 'Preço por km da moto (R$)'], ['car_base', 'Preço inicial do carro (R$)'], ['car_per_km', 'Preço por km do carro (R$)'], ['surge_percent', 'Acréscimo de chuva ou pico (%)'], ['commission_percent', 'Sua taxa (%)'],
   ['route_factor', 'Ajuste da distância (1,30 = +30%)'], ['max_ride_km', 'Distância máxima da corrida (km)'], ['driver_radius_km', 'Distância para chamar motorista (km)'],
   ['min_topup', 'Recarga mínima (R$)'], ['min_payout', 'Saque mínimo (R$)']];
-const FLAGS = [['cash_requires_credit', 'Exigir crédito do motorista para receber corridas'], ['pix_direct', 'Pix da corrida vai direto para o motorista']];
+const FLAGS = [['surge_on', 'Chuva ou horário de pico: cobrar o acréscimo agora'], ['cash_requires_credit', 'Exigir crédito do motorista para receber corridas'], ['pix_direct', 'Pix da corrida vai direto para o motorista']];
 /** Lugares que faltam na busca. Entram na hora para todo mundo. */
 function Places({ top }) {
   const me = useMyPosition(true), [name, setName] = useState(''), [at, setAt] = useState(null), [list, setList] = useState(null), [open, setOpen] = useState(false), [busy, run] = useAction();
@@ -177,7 +192,7 @@ function Rates({ d, load, top }) {
     const out = {};
     for (const [k, l] of FIELDS) { if (!(k in d.settings)) continue; const v = Number(String(f[k]).replace(',', '.')); if (String(f[k]).trim() === '' || !Number.isFinite(v) || v < 0) throw new Error(`Confira: ${l}`); out[k] = v; }
     if (out.commission_percent > 50) throw new Error('A taxa vai até 50%');
-    for (const [k] of FLAGS) out[k] = f[k];
+    for (const [k] of FLAGS) if (k in d.settings) out[k] = f[k];
     const w = f.support_whatsapp.replace(/\D/g, ''); if (w && ![10, 11].includes(w.length)) throw new Error('WhatsApp com DDD, só números'); out.support_whatsapp = w ? '55' + w : null;
     const { error } = await supabase.from('platform_settings').update(out).eq('id', 1).select().single();
     if (error) throw new Error('Algum valor está fora do permitido'); await load(); Alert.alert('Ajustes salvos', 'Valem para as próximas corridas.');
@@ -187,7 +202,7 @@ function Rates({ d, load, top }) {
       {FIELDS.filter(([k]) => k in d.settings).map(([k, l]) => <View key={k}><Text style={{ color: C.muted, marginTop: 8 }}>{l}</Text><Input keyboardType="decimal-pad" value={f[k]} onChangeText={(v) => setF({ ...f, [k]: v })} /></View>)}
       <Text style={{ color: C.muted, marginTop: 8 }}>WhatsApp do suporte, com DDD (vazio esconde o botão)</Text>
       <Input keyboardType="phone-pad" value={f.support_whatsapp} onChangeText={(v) => setF({ ...f, support_whatsapp: v })} />
-      {FLAGS.map(([k, l]) => <View key={k} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10 }}><Text style={{ color: C.white, flex: 1 }}>{l}</Text>
+      {FLAGS.filter(([k]) => k in d.settings).map(([k, l]) => <View key={k} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10 }}><Text style={{ color: C.white, flex: 1 }}>{l}</Text>
         <Switch value={f[k]} onValueChange={(v) => setF({ ...f, [k]: v })} trackColor={{ true: C.red, false: '#444' }} thumbColor="#fff" /></View>)}
       <Btn title={busy ? 'Salvando…' : 'Salvar ajustes'} disabled={busy} onPress={save} />
     </Page>

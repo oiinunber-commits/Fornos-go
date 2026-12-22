@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Linking, ScrollView, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { searchPlaces } from './lib/places';
+import { landmarks } from './lib/pontos';
 import { supabase } from './lib/supabase';
 import { C, Icon, PlaceRow, s } from './ui';
 
@@ -32,14 +33,15 @@ export default function SearchScreen({ field, near, recents, favorites, onPick, 
         {loading && <ActivityIndicator color={C.white} />}
       </View>
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 30 }}>
+        {field === 'from' && !!onMap && <PlaceRow icon="map-marker-radius" title="Ajustar no mapa" detail="Arraste até o ponto exato onde você está" onPress={onMap} />}
         {list ? <>
           {list.map((p, i) => <PlaceRow key={i} icon="map-marker" title={p.title}
             detail={[p.km != null && `${p.km < 10 ? p.km.toFixed(1).replace('.', ',') : Math.round(p.km)} km`, p.detail].filter(Boolean).join(' · ')}
             onPress={() => onPick({ lat: p.lat, lng: p.lng, text: [p.title, p.detail].filter(Boolean).join(', ').slice(0, 300) })} />)}
           {!list.length && !loading && <Text style={[s.muted, { marginTop: 16 }]}>Não achei "{text.trim()}" na sua cidade. Tente a rua e o número.</Text>}
           {!loading && !!support && <PlaceRow icon="store-plus" title="Não apareceu o lugar?" detail="Avise no WhatsApp e a gente coloca" onPress={() => Linking.openURL(`https://wa.me/${support}?text=${encodeURIComponent(`Falta este lugar no FORNOS GO: ${text.trim()}. Fica na rua: `)}`)} />}
-          {!loading && !!onMap && <PlaceRow icon="map-marker-radius" title="Mostrar no mapa" detail="Se não achar pelo nome nem pela rua" onPress={onMap} />}
-        </> : <>{favorites.map(saved('star'))}{recents.map(saved('history'))}</>}
+          {!loading && field === 'to' && !!onMap && <PlaceRow icon="map-marker-radius" title="Mostrar no mapa" detail="Se não achar pelo nome nem pela rua" onPress={onMap} />}
+        </> : <>{favorites.map(saved('star'))}{recents.map(saved('history'))}{landmarks(near).map((p) => saved(p.icon)(p))}</>}
       </ScrollView>
     </View>
   );

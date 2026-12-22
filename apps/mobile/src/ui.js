@@ -34,11 +34,11 @@ export function Page({ title, children, top }) {
     </ScrollView>
   );
 }
-export function Btn({ title, onPress, secondary, disabled }) {
+export function Btn({ title, onPress, secondary, disabled, big }) {
   return (
     <TouchableOpacity accessibilityRole="button" onPress={onPress} disabled={disabled}
-      style={[s.btn, secondary && s.secondary, disabled && { opacity: 0.5 }]}>
-      <Text style={s.btnText}>{title}</Text>
+      style={[s.btn, big && { padding: 22 }, secondary && s.secondary, disabled && { opacity: 0.5 }]}>
+      <Text style={[s.btnText, { textAlign: 'center' }, big && { fontSize: 20 }]}>{title}</Text>
     </TouchableOpacity>
   );
 }
@@ -52,6 +52,13 @@ export function Choice({ options, value, onChange }) {
     </View>
   );
 }
+/** Opções pequenas que rolam para o lado. */
+export const Chips = ({ options, value, onChange }) => (
+  <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" style={{ marginVertical: 4 }}>
+    {options.map(([v, label]) => <TouchableOpacity key={String(v)} accessibilityRole="button" accessibilityState={{ selected: value === v }} onPress={() => onChange(v)}
+      style={{ backgroundColor: value === v ? C.red : '#292929', borderRadius: 18, paddingVertical: 9, paddingHorizontal: 14, marginRight: 8 }}><Text style={{ color: C.white, fontWeight: '700' }}>{label}</Text></TouchableOpacity>)}
+  </ScrollView>
+);
 /** Impede toque duplo e mostra o erro vindo do servidor. */
 export function useAction() {
   const [busy, setBusy] = useState(false);
@@ -64,6 +71,8 @@ export function useAction() {
   };
   return [busy, run];
 }
+/** Código de embarque: o passageiro vê e fala, o motorista digita. */
+export const rideCode = (id) => String([...String(id)].reduce((n, c) => (n * 31 + c.charCodeAt(0)) % 999983, 7) % 10000).padStart(4, '0');
 /** Guarda o valor antigo quando o novo é igual, para a tela não redesenhar à toa. */
 export const keep = (next) => (prev) => (JSON.stringify(prev) === JSON.stringify(next) ? prev : next);
 /** Atualiza agora e a cada `ms`, sem empilhar chamadas em rede lenta. */

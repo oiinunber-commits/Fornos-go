@@ -1,25 +1,25 @@
 import React, { useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, Linking, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, Image, Linking, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as DocumentPicker from 'expo-document-picker';
 import * as Location from 'expo-location';
-import { rpc, supabase, uploadDocument } from '../lib/supabase';
+import { photoUrl, rpc, supabase, uploadDocument } from '../lib/supabase';
 import MapScreen from '../MapScreen';
 import { useMyPosition } from '../RideMap';
-import { Activity, Menu, Tabs } from './Shared';
+import { Activity, Menu, QuickChat, Rate, Tabs } from './Shared';
 import Wallet from './Wallet';
 import { giveConsent, hasConsent, ignoreRide, silence, startTracking, stopTracking } from '../lib/tracking';
-import { ACTIVE, Btn, C, Choice, Input, keep, money, Page, PlaceRow, s, useAction, usePolling } from '../ui';
+import { ACTIVE, Btn, C, Choice, Input, keep, money, Page, PlaceRow, rideCode, s, useAction, usePolling } from '../ui';
 
 const TABS = [['home', 'steering', 'Início'], ['money', 'wallet', 'Ganhos'], ['rides', 'history', 'Corridas'], ['menu', 'menu', 'Menu']];
 
 export default function Driver({ userId, profile, onProfile, onSignOut }) {
-  const [tab, setTab] = useState('home'), [map, setMap] = useState({}), here = useMyPosition(false), { top } = useSafeAreaInsets();
-  const [state, setState] = useState(null);
+  const [tab, setTab] = useState('home'), [map, setMap] = useState({}), { top } = useSafeAreaInsets();
+  const [state, setState] = useState(null), here = useMyPosition(false, !!state?.rides.some((r) => ACTIVE.includes(r.status)));
   const load = async () => {
     const [d, r] = await Promise.all([
       supabase.from('drivers').select('*').eq('user_id', userId).maybeSingle(),
-      supabase.from('rides').select('*').eq('driver_id', userId).order('created_at', { ascending: false }).limit(20)]);
+      supabase.from('rides').select('*').eq('driver_id', userId).order('created_at', { ascending: false }).limit(60)]);
     if (d.error || r.error) throw d.error || r.error;
     setState(keep({ driver: d.data, rides: r.data }));
   };
@@ -38,13 +38,15 @@ export default function Driver({ userId, profile, onProfile, onSignOut }) {
     home = <Page title="Cadastro de motorista" top={top}><Application userId={userId} reason={driver?.rejection_reason} reload={load} /></Page>;
   else if (!active && !driver.approved) home = (
     <Page title="Cadastro em análise" top={top}>
-      <Text style={s.muted}>Recebemos seus documentos. Você poderá aceitar corridas depois da aprovação. Esta tela muda sozinha quando sair o resultado.</Text>
+      <Btn big title="Ficar online" disabled />
+      <Text style={s.bold}>Cadastro em análise. Entre em contato com o suporte para ativar.</Text>
+      <Text style={s.muted}>Recebemos seus documentos. O botão libera sozinho quando a conta for aprovada. O WhatsApp do suporte está no Menu.</Text>
       <View style={s.card}><PlaceRow icon={driver.vehicle_type === 'moto' ? 'motorbike' : 'car'} title={driver.vehicle_model} detail={driver.plate} /></View>
     </Page>);
   else home = (
     <MapScreen map={{ ...(active ? map : {}), ...(here && { driver: here }), vehicle: driver.vehicle_type }}>
       {warning}
-      {active ? <Trip ride={active} reload={load} setMap={setMap} /> : <Available driver={driver} reload={load} onWallet={() => setTab('money')} />}
+      {active ? <Trip ride={active} reload={load} setMap={setMap} /> : <Available today={state.rides.filter((r) => r.status === 'completed' && new Date(r.completed_at).toDateString() === new Date().toDateString())} lastDone={state.rides.find((r) => r.status === 'completed')?.id} userId={userId} driver={driver} reload={load} onWallet={() => setTab('money')} />}
     </MapScreen>);
   return (
     <View style={{ flex: 1 }}>
@@ -59,7 +61,7 @@ export default function Driver({ userId, profile, onProfile, onSignOut }) {
 }
 
 function Application({ userId, reason, reload }) {
-  const [f, setF] = useState({ type: 'moto', model: '', plate: '', cnh: null, crlv: null });
+  const [f, setF] = useState({ type: 'moto', model: '', color: '', plate: '', cnh: null, crlv: null });
   const [busy, run] = useAction();
   const set = (k) => (v) => setF((x) => ({ ...x, [k]: v }));
   const pick = (k) => run(async () => {
@@ -69,9 +71,12 @@ function Application({ userId, reason, reload }) {
     set(k)(r.assets[0]);
   });
   const submit = () => run(async () => {
+    if (f.model.trim().length < 3) throw new Error('Informe o modelo do veículo');
+    if (f.color.trim().length < 3) throw new Error('Informe a cor do veículo');
+    if (!/^[A-Z]{3}\d[A-Z0-9]\d{2}$/.test(f.plate.toUpperCase().replace(/[^A-Z0-9]/g, ''))) throw new Error('Placa inválida. Exemplo: ABC1D23');
     if (!f.cnh || !f.crlv) throw new Error('Anexe a CNH e o documento do veículo');
     const cnh = await uploadDocument(userId, 'cnh', f.cnh), crlv = await uploadDocument(userId, 'crlv', f.crlv);
-    await rpc('submit_driver_application', { p_vehicle_type: f.type, p_vehicle_model: f.model, p_plate: f.plate,
+    await rpc('submit_driver_application', { p_vehicle_type: f.type, p_vehicle_model: `${f.model.trim()}, ${f.color.trim().toLowerCase()}`, p_plate: f.plate,
       p_license_path: cnh, p_vehicle_document_path: crlv });
     await reload();
   });
@@ -79,7 +84,8 @@ function Application({ userId, reason, reload }) {
     <>
       {!!reason && <Text style={s.bold}>Cadastro reprovado: {reason}. Corrija e envie de novo.</Text>}
       <Choice value={f.type} onChange={set('type')} options={[['moto', 'Moto'], ['car', 'Carro']]} />
-      <Input placeholder="Modelo do veículo" value={f.model} onChangeText={set('model')} />
+      <Input placeholder="Modelo (ex.: Honda CG 160)" value={f.model} onChangeText={set('model')} />
+      <Input placeholder="Cor" value={f.color} onChangeText={set('color')} />
       <Input placeholder="Placa" autoCapitalize="characters" value={f.plate} onChangeText={set('plate')} />
       <Btn title={f.cnh ? 'CNH anexada ✓' : 'Anexar CNH'} secondary onPress={() => pick('cnh')} />
       <Btn title={f.crlv ? 'Documento do veículo anexado ✓' : 'Anexar documento do veículo (CRLV)'} secondary onPress={() => pick('crlv')} />
@@ -88,7 +94,23 @@ function Application({ userId, reason, reload }) {
   );
 }
 
-function Available({ driver, reload, onWallet }) {
+/** Foto que o passageiro vê depois que o motorista aceita. */
+function Photo({ userId, driver, reload }) {
+  const [url, setUrl] = useState(null), [busy, run] = useAction();
+  useEffect(() => { if (driver.photo_path) photoUrl(driver.photo_path).then(setUrl, () => {}); }, [driver.photo_path]);
+  const pick = () => run(async () => {
+    const r = await DocumentPicker.getDocumentAsync({ type: ['image/jpeg', 'image/png'], copyToCacheDirectory: true });
+    if (r.canceled) return;
+    if (r.assets[0].size > 5 * 1024 * 1024) throw new Error('A foto deve ter até 5 MB');
+    await rpc('set_driver_photo', { p_path: await uploadDocument(userId, 'foto', r.assets[0]) }); await reload();
+  });
+  return <PlaceRow icon="camera" color={driver.photo_path ? C.white : '#ffbf73'} title={driver.photo_path ? 'Sua foto' : 'Falta sua foto'} detail={busy ? 'Enviando…' : driver.photo_path ? 'Toque para trocar' : 'O passageiro confere no embarque. Toque para enviar.'} onPress={busy ? undefined : pick}
+    right={url && <Image source={{ uri: url }} style={{ width: 48, height: 48, borderRadius: 24 }} />} />;
+}
+
+function Available({ userId, driver, reload, onWallet, lastDone, today }) {
+  const [toRate, setToRate] = useState(null);
+  useEffect(() => { if (lastDone) rpc('ride_to_rate').then((r) => setToRate(r[0] || null), () => {}); }, [lastDone]);
   const [list, setList] = useState([]), [ignored, setIgnored] = useState([]), [wallet, setWallet] = useState(null), [pix, setPix] = useState(null);
   usePolling(async () => { setWallet((await rpc('my_wallet'))[0]); setPix((await rpc('my_pix'))[0]); }, 20000);
   const low = wallet?.cash_limit != null && Number(wallet.cash_limit) < 20;
@@ -119,14 +141,13 @@ function Available({ driver, reload, onWallet }) {
   return (
     <>
       <Text style={[s.heading, { marginTop: 0, color: driver.is_online ? C.green : C.white }]}>{driver.is_online ? 'Você está online' : 'Você está offline'}</Text>
-      <Text style={s.muted}>{driver.is_online ? 'O celular toca quando aparecer uma corrida perto, mesmo com a tela apagada.' : 'Fique online para receber corridas.'}</Text>
-      {low && <PlaceRow icon="wallet" color="#ffbf73" title={Number(wallet.cash_limit) > 0 ? 'Crédito acabando' : 'Sem crédito'} detail={Number(wallet.cash_limit) > 0 ? `Só cobre corridas de até ${money(wallet.cash_limit)}. Toque para recarregar.` : 'Recarregue para receber corridas. Toque aqui.'} onPress={onWallet} />}
-      {pix?.direct && !pix.pix_key && <PlaceRow icon="cash-fast" color="#ffbf73" title="Falta sua chave Pix" detail="Sem ela você não recebe corridas em Pix. Toque para cadastrar." onPress={onWallet} />}
-      <Btn title={driver.is_online ? 'Ficar offline' : 'Ficar online'} secondary={driver.is_online} disabled={busy} onPress={toggle} />
-      {driver.is_online && <Text style={s.heading}>Solicitações próximas</Text>}
+      <Btn big title={driver.is_online ? 'Ficar offline' : 'Ficar online'} secondary={driver.is_online} disabled={busy} onPress={toggle} />
+      <View style={[s.card, { flexDirection: 'row', justifyContent: 'space-between' }]}><Text style={{ color: C.muted }}>Hoje: {today.length} {today.length === 1 ? 'corrida' : 'corridas'}</Text>
+        <Text style={{ color: C.white, fontWeight: '900' }}>{money(today.reduce((a, r) => a + Number(r.driver_net), 0))}</Text></View>
+      {driver.is_online && <Text style={s.heading}>Corridas perto de você</Text>}
       {driver.is_online && !list.some((r) => !ignored.includes(r.id)) && <Text style={s.muted}>Nenhuma corrida no momento.</Text>}
       {list.filter((r) => !ignored.includes(r.id)).map((r) => (
-        <View style={s.card} key={r.id}>
+        <View style={[s.card, { borderColor: C.red, borderWidth: 2 }]} key={r.id}>
           <Text style={s.bold}>{r.origin_text} → {r.destination_text}</Text>
           <Text style={s.muted}>{money(r.estimated_fare)} · {r.payment_method === 'pix' ? 'Pix' : 'Dinheiro'} · viagem de {r.distance_km} km
             {r.km_to_pickup != null ? ` · a ${r.km_to_pickup} km de você` : ''}</Text>
@@ -134,6 +155,11 @@ function Available({ driver, reload, onWallet }) {
           <Btn title="Ignorar" secondary disabled={busy} onPress={() => { setIgnored((x) => [...x, r.id]); ignoreRide(r.id); }} />
         </View>
       ))}
+      <Text style={s.muted}>{driver.is_online ? 'O celular toca quando aparecer uma corrida perto, mesmo com a tela apagada.' : 'Fique online para receber corridas.'}</Text>
+      {low && <PlaceRow icon="wallet" color="#ffbf73" title={Number(wallet.cash_limit) > 0 ? 'Crédito acabando' : 'Sem crédito'} detail={Number(wallet.cash_limit) > 0 ? `Só cobre corridas de até ${money(wallet.cash_limit)}. Toque para recarregar.` : 'Recarregue para receber corridas. Toque aqui.'} onPress={onWallet} />}
+      {pix?.direct && !pix.pix_key && <PlaceRow icon="cash-fast" color="#ffbf73" title="Falta sua chave Pix" detail="Sem ela você não recebe corridas em Pix. Toque para cadastrar." onPress={onWallet} />}
+      {!!toRate && <Rate by="driver" ride={toRate} onDone={() => setToRate(null)} />}
+      {'photo_path' in driver && <Photo {...{ userId, driver, reload }} />}
     </>
   );
 }
@@ -142,15 +168,22 @@ const STATUS_DRIVER = { accepted: 'Busque o passageiro', arrived: 'Aguardando em
 const NEXT = { accepted: ['arrived', 'Cheguei ao local'], arrived: ['in_progress', 'Iniciar viagem'], in_progress: ['completed', 'Finalizar corrida'] };
 function Trip({ ride, reload, setMap }) {
   const [c, setC] = useState(null), [direct, setDirect] = useState(false);
+  const [code, setCode] = useState('');
   const [busy, run] = useAction();
   usePolling(async () => { setC((await rpc('ride_contact', { p_ride: ride.id }))[0] || null); setDirect(!!(await rpc('my_pix'))[0]?.direct); }, 5000);
   const cash = ride.payment_method === 'cash', byHand = cash || direct;
-  const [to, next] = NEXT[ride.status], label = byHand && ride.status === 'arrived' ? 'Recebi, iniciar viagem' : next;
+  const [to, next] = NEXT[ride.status], label = byHand && ride.status === 'in_progress' ? (cash ? 'Recebi o dinheiro, finalizar' : 'Confirmar recebimento Pix') : next;
   const go = () => run(async () => { await rpc('advance_ride', { p_ride: ride.id, p_to: to }); await reload(); });
-  const advance = () => byHand && ride.status === 'arrived' ? Alert.alert(`Você recebeu ${money(ride.estimated_fare)}?`,
-    cash ? 'Confira o dinheiro antes de começar.' : 'Olhe no app do seu banco se o Pix caiu. Não confie só no comprovante.', [{ text: 'Ainda não' }, { text: 'Recebi', onPress: go }]) : go();
+  const start = () => go();
+  const finish = () => Alert.alert(`Você recebeu ${money(ride.estimated_fare)}?`, cash ? 'Confira o dinheiro antes de encerrar.' : 'Olhe no app do seu banco se o dinheiro caiu. Comprovante pode ser falso, e Pix agendado ainda não é pagamento.', [
+    { text: 'Não recebi', onPress: () => Alert.alert('Não encerre ainda', 'Peça o pagamento ao passageiro. Se ele não pagar, fale com o suporte em Menu e informe a corrida.') }, { text: 'Recebi', onPress: go }]);
+  const advance = () => { // o código garante que é o passageiro certo
+    if (byHand && ride.status === 'in_progress') return finish();
+    if (ride.status !== 'arrived' || code === rideCode(ride.id)) return start();
+    Alert.alert(code ? 'Código errado' : 'Falta o código', 'Peça ao passageiro os 4 números que aparecem no app dele.', [{ text: 'Voltar' }, { text: 'Ele está sem o código', onPress: () => Alert.alert(`É ${c?.name || 'o passageiro'}?`, 'Confirme o nome da pessoa antes de começar.', [{ text: 'Não' }, { text: 'Sim, é a pessoa', onPress: start }]) }]);
+  };
   const goingToPickup = ride.status !== 'in_progress';
-  useEffect(() => { setMap({ pickup: [ride.pickup_lat, ride.pickup_lng], dest: [ride.destination_lat, ride.destination_lng], focus: goingToPickup ? 'a' : 'b' }); }, [ride.id, ride.status]);
+  useEffect(() => { setMap({ pickup: [ride.pickup_lat, ride.pickup_lng], dest: [ride.destination_lat, ride.destination_lng], focus: goingToPickup ? 'a' : 'b' }); }, [ride.id, ride.status, ride.destination_lat, ride.destination_lng]);
   const cancel = () => Alert.alert('Cancelar corrida?', 'O passageiro será avisado e precisará pedir outra.', [
     { text: 'Voltar' },
     { text: 'Cancelar corrida', style: 'destructive', onPress: () => run(async () => {
@@ -160,15 +193,21 @@ function Trip({ ride, reload, setMap }) {
     <>
       <Text style={[s.price, { marginTop: 0 }]}>{STATUS_DRIVER[ride.status]}</Text>
       <Text style={s.bold}>{ride.origin_text} → {ride.destination_text}</Text>
-      <Text style={s.muted}>{money(ride.estimated_fare)} · {cash ? 'Receber em dinheiro' : direct ? ({ accepted: 'Pix na sua chave, quando você chegar', arrived: 'Confira o Pix no app do seu banco', in_progress: 'Pix recebido ✓' })[ride.status] : c?.pix_paid ? 'Pix pago ✓' : ride.status === 'accepted' ? 'Pix na sua chegada' : 'Aguardando o Pix do passageiro'}</Text>
+      <Text style={s.muted}>{money(ride.estimated_fare)} · {cash ? `Receber em dinheiro no destino${ride.change_for ? `, leve troco para ${money(ride.change_for)}` : ''}` : direct ? 'Pix na sua chave, no destino' : c?.pix_paid ? 'Pix pago ✓' : ride.status === 'accepted' ? 'Pix na sua chegada' : 'Aguardando o Pix do passageiro'}</Text>
       {c && <>
         <Text style={s.bold}>{c.name}</Text>
         {!!c.phone && <Btn title="Ligar para o passageiro" secondary onPress={() => Linking.openURL('tel:' + c.phone)} />}
-        <Btn title={goingToPickup ? 'Navegar até o passageiro' : 'Navegar até o destino'} secondary onPress={() => {
-          const [lat, lng] = goingToPickup ? [c.pickup_lat, c.pickup_lng] : [c.destination_lat, c.destination_lng];
-          Linking.openURL(`https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}`); }} />
+        <Text style={[s.muted, { marginTop: 8, marginBottom: 0 }]}>{goingToPickup ? 'Navegar até o passageiro' : 'Navegar até o destino'}</Text>
+        <View style={s.row}>{[['Google Maps', (la, ln) => `https://www.google.com/maps/dir/?api=1&destination=${la},${ln}`], ['Waze', (la, ln) => `https://waze.com/ul?ll=${la},${ln}&navigate=yes`]].map(([t, url]) => (
+          <View key={t} style={{ flex: 1 }}><Btn title={t} secondary onPress={() => Linking.openURL(goingToPickup ? url(ride.pickup_lat, ride.pickup_lng) : url(ride.destination_lat, ride.destination_lng))} /></View>))}</View>
       </>}
-      <Btn title={busy ? 'Aguarde…' : label} disabled={busy} onPress={advance} />
+      {ride.new_dest_fare != null && <View style={[s.card, { borderColor: C.red }]}><Text style={s.bold}>O passageiro quer mudar o destino</Text>
+        <Text style={s.muted}>Para {ride.new_dest_text}. Novo valor: {money(ride.new_dest_fare)}.</Text>
+        <View style={s.row}>{[['Aceitar', true], ['Recusar', false]].map(([t, ok]) => <View key={t} style={{ flex: 1 }}><Btn title={t} secondary={!ok} disabled={busy} onPress={() => run(async () => { await rpc('answer_new_destination', { p_ride: ride.id, p_ok: ok }); await reload(); })} /></View>)}</View></View>}
+      {!!c && <QuickChat ride={ride} options={goingToPickup ? ['Estou chegando', 'Cheguei, estou na frente', 'Qual a cor da camisa?', 'Não estou te achando', 'Estou preso no trânsito'] : []} />}
+      {ride.status === 'arrived' && <Input placeholder="Código do passageiro (4 números)" keyboardType="number-pad" maxLength={4} value={code} onChangeText={setCode} />}
+      <Btn big={byHand && ride.status === 'in_progress'} title={busy ? 'Aguarde…' : label} disabled={busy} onPress={advance} />
+      {ride.status === 'arrived' && !!ride.arrived_at && <Btn title="Passageiro não apareceu" secondary disabled={busy} onPress={() => run(async () => { await rpc('passenger_no_show', { p_ride: ride.id }); await reload(); })} />}
       {goingToPickup && <Btn title="Cancelar corrida" secondary disabled={busy} onPress={cancel} />}
     </>
   );

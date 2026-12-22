@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import * as Location from 'expo-location';
 import { WebView } from 'react-native-webview';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { MAP_CSS, MAP_JS } from './lib/maplibre';
 import { MAP_STYLE } from './lib/mapStyle';
 import { rpc } from './lib/supabase';
@@ -17,7 +18,7 @@ const page = () => `<!doctype html><html><head><meta name="viewport" content="wi
 .pin{width:40px;height:54px}.pin b{position:absolute;left:0;top:0;width:40px;height:40px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);box-shadow:0 2px 8px #000a}
 .pin i{position:absolute;left:12px;top:12px;width:16px;height:16px;border-radius:50%;background:#fff}
 .a b{background:#25c982}.b b{background:#e52332}
-.v svg{display:block}.n{opacity:.95}
+.v svg{display:block}.pulse::before{content:'';position:absolute;left:50%;bottom:0;width:26px;height:26px;margin:0 0 -13px -13px;border-radius:50%;background:#25c98266;animation:p 1.8s ease-out infinite}@keyframes p{from{transform:scale(.6);opacity:1}to{transform:scale(5);opacity:0}}.n{opacity:.95}
 #pick{display:none;position:absolute;left:50%;margin-left:-20px;z-index:5;pointer-events:none}
 .maplibregl-ctrl-attrib{font-size:8px!important;opacity:.55;background:#0008!important;color:#ccc!important}.maplibregl-ctrl-attrib a{color:#ccc!important}.maplibregl-ctrl-attrib-button{filter:invert(1);background-color:transparent!important;transform:scale(.8)}.maplibregl-ctrl-top-left{top:var(--t,30px)!important}</style></head>
 <body><div id="m"></div><div id="pick" class="pin b"><b></b><i></i></div><script>${MAP_JS}</script><script>
@@ -40,11 +41,13 @@ var anim;function drive(p){if(!k.v||!p)return;var a=k.v.getLngLat(),b=new maplib
 function fit(ms){var d=last,pts=[];if(d.picking)return;
  if(d.driver&&d.focus)pts=[d.driver,d.focus==='b'?d.dest:d.pickup];
  else if(d.pickup&&d.dest)pts=[d.pickup,d.dest];else if(d.me||d.pickup||d.driver)pts=[d.me||d.pickup||d.driver];
+ if(d.searching&&d.pickup)pts=[d.pickup].concat((d.nearby||[]).map(function(n){return [n.lat,n.lng]}));
+ if(!pts.length&&d.home)pts=[d.home];
  if(!pts.length)return;var o={duration:ms===undefined?700:ms};
  if(pts.length===1)map.easeTo(Object.assign({center:ll(pts[0]),zoom:d.nearby&&d.nearby.length?15.4:16.3},o));
  else{var b=new maplibregl.LngLatBounds();pts.forEach(function(p){b.extend(ll(p))});
   (d.route||[]).forEach(function(c){b.extend(c)});var H=innerHeight-d.top-d.bottom;
-  map.fitBounds(b,Object.assign({padding:{top:Math.min(d.route?98:58,H*.28),bottom:Math.min(26,H*.1),left:34,right:34},maxZoom:16.5},o))}}
+  map.fitBounds(b,Object.assign({padding:{top:Math.min(d.route?(d.driver?116:98):58,H*.28),bottom:Math.min(26,H*.1),left:34,right:34},maxZoom:16.5},o))}}
 window.show=function(d){if(!map)return;var first=!last.seen,was=last.picking;last=d;d.seen=1;
  document.documentElement.style.setProperty('--t',d.top+'px');
  if(pad.top!==d.top||pad.bottom!==d.bottom){pad={top:d.top,bottom:d.bottom,left:0,right:0};map.setPadding(pad);fitted=''}
@@ -52,10 +55,11 @@ window.show=function(d){if(!map)return;var first=!last.seen,was=last.picking;las
  put('u',d.me,function(){return el('','me')});
  put('a',d.picking?null:d.pickup,function(){return el('<b></b><i></i>','pin a')},'bottom');
  put('b',d.picking?null:d.dest,function(){return el('<b></b><i></i>','pin b')},'bottom');
+ if(k.a)k.a.getElement().classList.toggle('pulse',!!d.searching);
  if(!d.driver)put('v',null);else if(!k.v)put('v',d.driver,function(){return el('<div>'+VEH[d.vehicle==='car'?'car':'moto']+'</div>','v')});else drive(d.driver);
  draw();var ni=JSON.stringify(d.nearby||[]);if(ni!==nearId){nearId=ni;near.forEach(function(x){x.remove()});near=(d.nearby||[]).map(function(n){return new maplibregl.Marker({element:el(VEH[n.category==='car'?'car':'moto'],'n')}).setLngLat([n.lng,n.lat]).addTo(map)})}
  if(d.picking){if(!was&&d.center)map.jumpTo({center:ll(d.center),zoom:16.5});if(!was){sent='';setTimeout(center,300)}fitted='pick';return}
- var id=JSON.stringify([!!d.me,d.pickup,d.dest,!!d.driver,d.focus,!!d.route,Math.round(d.bottom/8),!!(d.nearby&&d.nearby.length)]);
+ var id=JSON.stringify([!!d.me,!!d.home,!!d.searching,d.pickup,d.dest,!!d.driver,d.focus,!!d.route,Math.round(d.bottom/8),!!(d.nearby&&d.nearby.length)]);
  if(id!==fitted){fitted=id;free=false;fit(first?0:700)}
  else if(!free&&d.driver&&d.focus){var s=map.project(ll(d.driver));if(s.x<30||s.x>innerWidth-30||s.y<d.top+20||s.y>innerHeight-d.bottom-20)fit()}};
 function line(){if(!map.getStyle()||!map.getLayer)return;var c=last.picking?[]:last.route||[],id=c.length+'|'+c[0]+'|'+c[c.length-1];if(id===lineId)return;var g={type:'Feature',properties:{},geometry:{type:'LineString',coordinates:c.length>1?c:[]}};
@@ -78,8 +82,18 @@ if(map){map.on('load',draw);map.on('moveend',function(){center();view()});map.on
 map.on('error',function(){});setTimeout(function(){var a=document.querySelector('.maplibregl-ctrl-attrib');if(a){a.classList.remove('maplibregl-compact-show');a.removeAttribute('open')}},5000);send({t:'ready'})}
 </script></body></html>`;
 
-/** Posição da própria pessoa, só com o app aberto. */
-export function useMyPosition(ask) {
+const LAST = 'ultima-posicao';
+/** Onde a pessoa estava da última vez: só serve para o mapa já abrir na cidade certa. */
+export function useLastPosition(me) {
+  const [home, setHome] = useState(null);
+  useEffect(() => { AsyncStorage.getItem(LAST).then((v) => v && setHome(JSON.parse(v))).catch(() => {}); }, []);
+  const spot = me && me.map((n) => n.toFixed(3)).join();
+  useEffect(() => { if (me) AsyncStorage.setItem(LAST, JSON.stringify(me)).catch(() => {}); }, [spot]);
+  return home;
+}
+
+/** Posição da própria pessoa, só com o app aberto. GPS forte no começo e quando `precise`; fora disso, economiza bateria. */
+export function useMyPosition(ask, precise) {
   const [me, setMe] = useState(null);
   useEffect(() => {
     let sub, alive = true;
@@ -88,12 +102,13 @@ export function useMyPosition(ask) {
       if (p.status !== 'granted' || !alive) return;
       const quick = await Location.getLastKnownPositionAsync().catch(() => null);
       if (quick && alive) setMe((m) => m || [quick.coords.latitude, quick.coords.longitude]);
-      const w = await Location.watchPositionAsync({ accuracy: Location.Accuracy.High, timeInterval: 4000, distanceInterval: 8 },
+      Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.High }).then((l) => alive && setMe([l.coords.latitude, l.coords.longitude]), () => {});
+      const w = await Location.watchPositionAsync(precise ? { accuracy: Location.Accuracy.High, timeInterval: 4000, distanceInterval: 8 } : { accuracy: Location.Accuracy.Balanced, timeInterval: 15000, distanceInterval: 30 },
         (l) => alive && setMe([l.coords.latitude, l.coords.longitude]));
       alive ? (sub = w) : w.remove();
     })().catch(() => {});
     return () => { alive = false; sub?.remove(); };
-  }, []);
+  }, [precise]);
   return me;
 }
 

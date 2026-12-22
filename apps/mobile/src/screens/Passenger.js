@@ -1,7 +1,10 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, BackHandler, Linking, Modal, ScrollView, Text, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Alert, BackHandler, Image, Linking, Modal, ScrollView, Share, Text, TouchableOpacity, View } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { createPix, rpc, supabase } from '../lib/supabase';
+import { createPix, photoUrl, rpc, rpcPlus, supabase } from '../lib/supabase';
+import { landmarks } from '../lib/pontos';
+import { calcularRota } from '../lib/route';
 import { describe, kmBetween, minutesFor } from '../lib/places';
 import { notify, setupNotifications } from '../lib/notify';
 import PixBox from '../PixBox';
@@ -9,16 +12,18 @@ import DirectPix from '../DirectPix';
 import MapScreen from '../MapScreen';
 import SearchScreen, { short } from '../SearchScreen';
 import { useMyPosition } from '../RideMap';
-import { ACTIVE, Btn, C, Choice, Icon, keep, money, Page, PlaceRow, s, STATUS, useAction, usePolling, when } from '../ui';
-import { Activity, Menu, Tabs } from './Shared';
+import { ACTIVE, Btn, C, Chips, Choice, Icon, Input, keep, money, Page, PlaceRow, rideCode, s, STATUS, useAction, usePolling } from '../ui';
+import { Activity, Menu, QuickChat, Rate, Tabs } from './Shared';
 
 const TABS = [['home', 'home-variant', 'Início'], ['rides', 'history', 'Atividade'], ['fav', 'star', 'Favoritos'], ['menu', 'menu', 'Menu']];
+const DRAFT = 'pedido-em-aberto';
 const pair = (p) => p && [p.lat, p.lng];
 
 export default function Passenger({ userId, profile, onProfile, onSignOut }) {
   const [tab, setTab] = useState('home'), [rides, setRides] = useState(null), [favorites, setFavorites] = useState([]);
   const [target, setTarget] = useState(null), [map, setMap] = useState({}), [center, setCenter] = useState(null);
-  const me = useMyPosition(true), seen = useRef(null);
+  const riding = !!rides?.some((r) => ['accepted', 'arrived', 'in_progress'].includes(r.status));
+  const me = useMyPosition(true, riding), seen = useRef(null);
   const load = async () => {
     const { data, error } = await supabase.from('rides').select('*').eq('passenger_id', userId).order('created_at', { ascending: false }).limit(30);
     if (error) throw error;
@@ -26,13 +31,16 @@ export default function Passenger({ userId, profile, onProfile, onSignOut }) {
     const last = data[0], before = seen.current;
     if (last && before?.id === last.id && before.status !== last.status) {
       if (last.status === 'accepted') notify('Motorista a caminho!', 'Acompanhe no mapa.');
-      if (last.status === 'arrived') notify('Seu motorista chegou', last.payment_method === 'pix' ? 'Abra o app para ver o Pix e pagar.' : 'Ele está no local de embarque.');
+      if (last.status === 'arrived') notify('Seu motorista chegou', 'Confira a placa e fale o código do app para ele.');
       if (last.status === 'completed') Alert.alert('Corrida concluída', `Valor: ${money(last.final_fare)}. Obrigado por usar o FORNOS GO!`);
       if (last.status === 'cancelled' && last.cancelled_by !== userId) { notify('Corrida cancelada', last.cancel_reason || ''); Alert.alert('Corrida cancelada', last.cancel_reason || 'Peça outra quando quiser.'); }
     }
     seen.current = last && { id: last.id, status: last.status };
     setRides(keep(data));
   };
+  // sem internet ao abrir: mostra a última situação conhecida
+  useEffect(() => { AsyncStorage.getItem('corridas-' + userId).then((v) => v && setRides((r) => r || JSON.parse(v))).catch(() => {}); }, []);
+  useEffect(() => { if (rides) AsyncStorage.setItem('corridas-' + userId, JSON.stringify(rides.slice(0, 8))).catch(() => {}); }, [rides]);
   usePolling(load, 4000);
   const loadFav = async () => { const { data } = await supabase.from('saved_places').select('*').order('created_at'); if (data) setFavorites(data.map((f) => ({ ...f, text: f.place }))); };
   useEffect(() => { loadFav(); setupNotifications().catch(() => {}); }, []);
@@ -68,13 +76,20 @@ function NewRide({ me, recents, favorites, target, center, setMap, reload, lastD
   const [from, setFrom] = useState(null), [to, setTo] = useState(null);
   const [search, setSearch] = useState(null), [picking, setPicking] = useState(null), [pinText, setPinText] = useState('');
   const [category, setCategory] = useState('moto'), [payment, setPayment] = useState('pix');
-  const [prices, setPrices] = useState(null), [quote, setQuote] = useState(null), [error, setError] = useState(''), [retry, setRetry] = useState(0);
+  const [prices, setPrices] = useState(null), [change, setChange] = useState(0), [other, setOther] = useState(null), [quote, setQuote] = useState(null), [error, setError] = useState(''), [retry, setRetry] = useState(0);
   const [nearby, setNearby] = useState([]), [busy, run] = useAction();
   const [toRate, setToRate] = useState(null);
   useEffect(() => { if (lastDone) rpc('ride_to_rate').then((r) => setToRate(r[0] || null), () => {}); }, [lastDone]);
   const here = me && { lat: me[0], lng: me[1] };
 
-  useEffect(() => { supabase.from('platform_settings').select('moto_base,car_base,pix_direct').single().then(({ data }) => setPrices(data)); }, []);
+  useEffect(() => { supabase.from('platform_settings').select('*').single().then(({ data }) => setPrices(data)); }, []);
+  // guarda a escolha: se o app fechar ou a internet cair, volta como estava (por 30 minutos)
+  const [restored, setRestored] = useState(false), [failed, setFailed] = useState(false);
+  useEffect(() => { AsyncStorage.getItem(DRAFT).then((v) => {
+    const d = v && JSON.parse(v); if (!d || Date.now() - d.at > 1800000) return;
+    setTo((t) => t || d.to); setFailed(!!d.failed); if (d.from) setFrom(d.from); setCategory(d.category); setPayment(d.payment);
+  }).catch(() => {}).finally(() => setRestored(true)); }, []);
+  useEffect(() => { if (restored) (to ? AsyncStorage.setItem(DRAFT, JSON.stringify({ to, from: from?.chosen ? from : null, category, payment, at: Date.now() })) : AsyncStorage.removeItem(DRAFT)).catch(() => {}); }, [restored, to, from, category, payment]);
   useEffect(() => { if (target) setTo(target); }, [target]);
   // partida automática: onde a pessoa está
   useEffect(() => {
@@ -93,7 +108,7 @@ function NewRide({ me, recents, favorites, target, center, setMap, reload, lastD
     if (!picking || !center) return;
     setPinText('Procurando endereço…');
     let alive = true;
-    const t = setTimeout(() => describe(center).then((x) => alive && setPinText(x)), 350);
+    const t = setTimeout(() => describe(center).then((x) => alive && setPinText(x)), 400);
     return () => { alive = false; clearTimeout(t); };
   }, [center, picking]);
   useEffect(() => { // botão voltar do Android
@@ -109,18 +124,22 @@ function NewRide({ me, recents, favorites, target, center, setMap, reload, lastD
     setQuote(null); setError('');
     if (!from || !to) return;
     let alive = true;
-    const ask = (c) => rpc('quote_ride', { p_category: c, p_pickup_lat: from.lat, p_pickup_lng: from.lng, p_dest_lat: to.lat, p_dest_lng: to.lng }).then((r) => r[0]);
-    Promise.all([ask('moto'), ask('car')]).then(([moto, car]) => alive && setQuote({ moto, car }), (e) => alive && setError(e.message));
+    const extra = {}; // preço pela rota real das ruas
+    const ask = (c) => rpcPlus('quote_ride', { p_category: c, p_pickup_lat: from.lat, p_pickup_lng: from.lng, p_dest_lat: to.lat, p_dest_lng: to.lng }, extra).then((r) => r[0]);
+    calcularRota(from, to).then((r) => { extra.p_route_km = r.estimada ? null : r.distanciaKm; return Promise.all([ask('moto'), ask('car')]); }).then(([moto, car]) => alive && setQuote({ moto, car, km: extra.p_route_km }), (e) => alive && setError(e.message));
     return () => { alive = false; };
   }, [from?.lat, from?.lng, to?.lat, to?.lng, retry]);
 
-  const choose = (field, p) => { (field === 'from' ? setFrom : setTo)(p); setSearch(null); setPicking(null); };
+  const choose = (field, p) => { field === 'from' ? setFrom({ ...p, chosen: true }) : setTo(p); setSearch(null); setPicking(null); };
   const request = () => run(async () => {
     const q = quote[category];
+    if (other && (other.name.trim().length < 2 || other.phone.replace(/\D/g, '').length < 10)) throw new Error('Informe o nome e o telefone com DDD de quem vai');
     try {
-      await rpc('request_ride', { p_origin_text: from.text, p_destination_text: to.text, p_category: category, p_payment_method: payment,
-        p_pickup_lat: from.lat, p_pickup_lng: from.lng, p_dest_lat: to.lat, p_dest_lng: to.lng, p_expected_fare: q.fare });
+      await rpcPlus('request_ride', { p_origin_text: from.text, p_destination_text: to.text, p_category: category, p_payment_method: payment,
+        p_pickup_lat: from.lat, p_pickup_lng: from.lng, p_dest_lat: to.lat, p_dest_lng: to.lng, p_expected_fare: q.fare },
+        { p_route_km: quote.km, p_change_for: payment === 'cash' && change ? change : null, p_rider_name: other?.name || null, p_rider_phone: other?.phone || null });
     } catch (e) { setRetry((n) => n + 1); throw e; }
+    await AsyncStorage.removeItem(DRAFT).catch(() => {});
     await reload();
   });
 
@@ -144,7 +163,7 @@ function NewRide({ me, recents, favorites, target, center, setMap, reload, lastD
         {!!search && <SearchScreen field={search} near={from || here} {...{ recents, favorites }} onPick={(p) => choose(search, p)}
           onMap={() => { setPicking(search); setSearch(null); }} onClose={() => setSearch(null)} />}
       </Modal>
-      {!!toRate && !to && <Rate ride={toRate} onDone={() => setToRate(null)} />}
+      {!!toRate && !to && <Rate by="passenger" ride={toRate} onDone={() => setToRate(null)} />}
       <TouchableOpacity accessibilityRole="button" style={box} onPress={() => setSearch('from')}>
         <Icon name="circle-slice-8" color={C.green} />
         <View style={{ flex: 1 }}><Text style={{ color: C.muted, fontSize: 12 }}>Partida</Text>
@@ -154,12 +173,15 @@ function NewRide({ me, recents, favorites, target, center, setMap, reload, lastD
       </TouchableOpacity>
       <TouchableOpacity accessibilityRole="button" style={[box, !to && { borderWidth: 1.5, borderColor: C.red }]} onPress={() => setSearch('to')}>
         <Icon name="flag-checkered" color={C.red} />
-        <View style={{ flex: 1 }}><Text numberOfLines={1} style={{ color: C.white, fontWeight: '800', fontSize: to ? 15 : 19 }}>{to ? short(to)[0] : 'Para onde?'}</Text>
+        <View style={{ flex: 1 }}><Text numberOfLines={2} style={{ color: C.white, fontWeight: '800', fontSize: to ? 15 : 19 }}>{to ? short(to)[0] : 'Para onde?'}</Text>
           {!!to && !!short(to)[1] && <Text numberOfLines={1} style={{ color: C.muted, fontSize: 12 }}>{short(to)[1]}</Text>}</View>
         {to ? <TouchableOpacity accessibilityLabel="Limpar destino" onPress={() => setTo(null)}><Icon name="close" color={C.muted} /></TouchableOpacity> : <Icon name="magnify" color={C.muted} />}
       </TouchableOpacity>
-      {!to && (favorites.length + recents.length > 0) && <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" style={{ marginBottom: 8 }}>
-        {[...favorites.map((p) => [p, 'star']), ...recents.filter((r) => !favorites.some((f) => f.text === r.text)).map((p) => [p, 'history'])].slice(0, 8).map(([p, icon]) => (
+      {failed && !!to && <View style={[s.card, { marginTop: 0, borderColor: C.red }]}><Text style={[s.price, { fontSize: 19, marginVertical: 0 }]}>Nenhum motorista disponível</Text>
+        <Text style={[s.muted, { marginBottom: 0 }]}>Ninguém aceitou em 1 minuto. Você não pagou nada. Tente novamente ou troque moto por carro.</Text>
+        <Btn title="Tentar novamente" disabled={busy || !quote} onPress={request} /></View>}
+      {!to && (favorites.length + recents.length + landmarks(from || here).length > 0) && <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" style={{ marginBottom: 8 }}>
+        {[...favorites.map((p) => [p, 'star']), ...recents.filter((r) => !favorites.some((f) => f.text === r.text)).map((p) => [p, 'history']).slice(0, 5), ...landmarks(from || here).slice(0, 7).map((p) => [p, p.icon])].map(([p, icon]) => (
           <TouchableOpacity key={icon + p.text} accessibilityRole="button" onPress={() => setTo(p)} style={{ flexDirection: 'row', gap: 8, alignItems: 'center', backgroundColor: C.panel, borderRadius: 14, paddingVertical: 12, paddingHorizontal: 14, marginRight: 8 }}>
             <Icon name={icon} size={18} color={C.muted} /><Text numberOfLines={1} style={{ color: C.white, maxWidth: 170 }}>{short(p)[0]}</Text>
           </TouchableOpacity>))}
@@ -172,31 +194,25 @@ function NewRide({ me, recents, favorites, target, center, setMap, reload, lastD
               <Text style={{ color: C.white, fontWeight: '800', fontSize: 16 }}>{label}</Text></View>
             <Text style={{ color: quote ? C.white : C.muted, fontWeight: quote ? '800' : '400', fontSize: quote ? 18 : 13 }}>
               {quote ? money(quote[v].fare) : prices ? `a partir de ${money(prices[v + '_base'])}` : ' '}</Text>
-            <Text style={{ color: C.muted, fontSize: 12 }}>{v === 'moto' ? '1 pessoa, mochila' : 'até 4 pessoas, malas'}</Text>
-            <Text style={{ color: C.muted, fontSize: 12 }}>{wait(v)}</Text>
+            <Text style={{ color: C.muted, fontSize: 12, textAlign: 'center' }}>{v === 'moto' ? '1 pessoa, mochila pequena' : 'até 4 pessoas, malas'}</Text>
+            <Text style={{ color: C.muted, fontSize: 12, textAlign: 'center' }}>{wait(v)}</Text>
           </TouchableOpacity>))}
       </View>
       {!!to && <>
-        {quote && <Text style={[s.muted, { textAlign: 'center', marginTop: 6, marginBottom: 0 }]}>{Number(quote[category].distance_km).toFixed(1).replace('.', ',')} km</Text>}
+        {quote && <Text style={[s.muted, { textAlign: 'center', marginTop: 6, marginBottom: 0 }]}>{Number(quote[category].distance_km).toFixed(1).replace('.', ',')} km pelas ruas · preço fechado{prices?.surge_on ? ` · +${Number(prices.surge_percent)}% (chuva ou horário de pico)` : ''}</Text>}
         <Choice value={payment} onChange={setPayment} options={[['pix', 'Pix'], ['cash', 'Dinheiro']]} />
-        <Text style={{ color: C.muted, fontSize: 12, textAlign: 'center', marginBottom: 2 }}>{payment === 'cash' ? 'Pague ao motorista quando ele chegar.' : prices?.pix_direct === false ? 'O código Pix aparece aqui quando ele chegar.' : 'Pix direto para o motorista: a chave aparece aqui quando ele chegar.'} Cancelar antes é grátis.</Text>
+        <Text style={{ color: C.muted, fontSize: 12, textAlign: 'center', marginBottom: 2 }}>{payment === 'cash' ? 'Pague diretamente ao motorista no destino.' : prices?.pix_direct === false ? 'O código Pix aparece aqui quando ele chegar.' : 'Pague diretamente ao motorista no destino. A chave Pix aparece aqui durante a viagem.'}</Text>
+        {payment === 'cash' && !!quote && <Chips value={change} onChange={setChange} options={[[0, 'Sem troco'], ...[20, 50, 100].filter((n) => n > quote[category].fare).map((n) => [n, `Troco p/ ${n}`])]} />}
+        {other ? <View style={s.card}>
+          <View style={{ flexDirection: 'row', alignItems: 'center' }}><Text style={[s.bold, { flex: 1, marginBottom: 0 }]}>Quem vai na corrida?</Text><TouchableOpacity accessibilityLabel="A corrida é para mim" onPress={() => setOther(null)} style={{ padding: 4 }}><Icon name="close" color={C.muted} /></TouchableOpacity></View>
+          <Input placeholder="Nome" maxLength={60} value={other.name} onChangeText={(name) => setOther({ ...other, name })} />
+          <Input placeholder="Telefone com DDD" keyboardType="phone-pad" value={other.phone} onChangeText={(phone) => setOther({ ...other, phone })} />
+          <Text style={[s.muted, { marginBottom: 0 }]}>Passe para essa pessoa a placa e o código que vão aparecer aqui.</Text>
+        </View> : <Text accessibilityRole="button" onPress={() => setOther({ name: '', phone: '' })} style={{ color: C.white, textAlign: 'center', textDecorationLine: 'underline', paddingVertical: 6 }}>Pedir para outra pessoa</Text>}
         {error ? <><Text style={s.bold}>{error}</Text><Btn title="Calcular de novo" secondary onPress={() => setRetry((n) => n + 1)} /></>
           : <Btn title={busy ? 'Pedindo…' : quote ? `Pedir ${category === 'moto' ? 'moto' : 'carro'} · ${money(quote[category].fare)}` : from ? 'Calculando…' : 'Escolha a partida'} disabled={busy || !quote} onPress={request} />}
       </>}
     </>
-  );
-}
-
-function Rate({ ride, onDone }) {
-  const [busy, run] = useAction();
-  return (
-    <View style={[s.card, { marginTop: 0, marginBottom: 10 }]}>
-      <View style={{ flexDirection: 'row', alignItems: 'center' }}><Text style={[s.bold, { flex: 1 }]}>Como foi a corrida com {(ride.name || 'o motorista').split(' ')[0]}?</Text>
-        <TouchableOpacity accessibilityLabel="Não avaliar agora" onPress={onDone} style={{ padding: 4 }}><Icon name="close" color={C.muted} /></TouchableOpacity></View>
-      <View style={{ flexDirection: 'row', justifyContent: 'space-around' }}>{[1, 2, 3, 4, 5].map((n) => (
-        <TouchableOpacity key={n} accessibilityRole="button" accessibilityLabel={`${n} estrelas`} disabled={busy} style={{ padding: 6 }}
-          onPress={() => run(async () => { await rpc('rate_ride', { p_ride: ride.id, p_stars: n }); onDone(); })}><Icon name="star-outline" size={34} color="#ffc928" /></TouchableOpacity>))}</View>
-    </View>
   );
 }
 
@@ -219,6 +235,10 @@ function Favorites({ favorites, recents, reload, onGo }) {
 
 function ActiveRide({ ride, reload, setMap }) {
   const [contact, setContact] = useState(null), [pix, setPix] = useState(null), [payment, setPayment] = useState(null), [direct, setDirect] = useState(null);
+  const [photo, setPhoto] = useState(null), [moving, setMoving] = useState(false);
+  useEffect(() => { if (contact?.photo_path) photoUrl(contact.photo_path).then(setPhoto, () => {}); }, [contact?.photo_path]);
+  const [, tick] = useState(0); useEffect(() => { const t = setInterval(() => tick((n) => n + 1), 1000); return () => clearInterval(t); }, []);
+  const opened = useRef(Date.now()), waited = Math.floor((Date.now() - opened.current) / 1000), closing = useRef(false);
   const [live, setLive] = useState(null), [nearby, setNearby] = useState(null);
   const [busy, run] = useAction();
   usePolling(async () => {
@@ -233,23 +253,47 @@ function ActiveRide({ ride, reload, setMap }) {
     }
     const { data: position } = await supabase.from('ride_live_location').select('*').eq('ride_id', ride.id).maybeSingle();
     setLive(keep(position));
-  }, 5000);
+  }, 4000);
+  const ring = waited < 15 ? 1.5 : waited < 35 ? 3 : 5; // o mesmo raio que o servidor usa
+  const near = nearby?.filter((n) => n.category === ride.category && kmBetween({ lat: ride.pickup_lat, lng: ride.pickup_lng }, n) <= ring);
   const target = ride.status === 'in_progress' ? [ride.destination_lat, ride.destination_lng] : [ride.pickup_lat, ride.pickup_lng];
   const away = live ? kmBetween(live, { lat: target[0], lng: target[1] }) : null;
   const age = live ? Math.round((Date.now() - new Date(live.recorded_at)) / 60000) : 0;
-  const cancel = () => Alert.alert('Cancelar corrida?', 'Se você já pagou, peça a devolução ao motorista antes de cancelar.', [
+  const giveUp = async () => { // 60 segundos sem ninguém: volta para o pedido já preenchido
+    const { data: now } = await supabase.from('rides').select('status').eq('id', ride.id).single();
+    if (now?.status !== 'requested') return reload();
+    await AsyncStorage.setItem(DRAFT, JSON.stringify({ to: { lat: ride.destination_lat, lng: ride.destination_lng, text: ride.destination_text }, from: { lat: ride.pickup_lat, lng: ride.pickup_lng, text: ride.origin_text, chosen: true }, category: ride.category, payment: ride.payment_method, failed: true, at: Date.now() })).catch(() => {});
+    await rpc('cancel_ride', { p_ride: ride.id, p_reason: 'Nenhum motorista disponível' }); await reload(); };
+  useEffect(() => {
+    if (ride.status !== 'requested' || waited < 60 || closing.current) return;
+    closing.current = true; giveUp().catch(() => { setTimeout(() => { closing.current = false; }, 5000); });
+  }, [ride.status, waited]);
+  const cancel = () => Alert.alert('Cancelar corrida?', ride.status === 'requested' ? 'Você não paga nada.' : ride.status === 'accepted' ? 'O motorista já está vindo. Cancelar é grátis, mas ele perde a viagem.' : 'O motorista já chegou. Cancelar é grátis, mas ele perde a viagem.', [
     { text: 'Voltar' },
     { text: 'Cancelar corrida', style: 'destructive', onPress: () => run(async () => {
       await rpc('cancel_ride', { p_ride: ride.id, p_reason: 'Cancelada pelo passageiro' }); await reload(); }) },
   ]);
   useEffect(() => {
+    if (ride.status === 'requested') return setMap({ searching: true, pickup: [ride.pickup_lat, ride.pickup_lng], nearby: near });
     setMap({ pickup: [ride.pickup_lat, ride.pickup_lng], dest: [ride.destination_lat, ride.destination_lng],
       driver: live && [live.lat, live.lng], vehicle: ride.category, focus: ride.status === 'in_progress' ? 'b' : 'a' });
-  }, [live?.lat, live?.lng, ride.status]);
+  }, [live?.lat, live?.lng, ride.status, ride.destination_lat, ride.destination_lng, JSON.stringify(near)]);
   const dist = away == null ? '' : away < 1 ? `${Math.max(10, Math.round(away * 100) * 10)} m` : `${away.toFixed(1).replace('.', ',')} km`;
-  const veh = ride.category === 'moto' ? ['moto', 'motos', 'nenhuma moto'] : ['carro', 'carros', 'nenhum carro'], near = nearby?.filter((n) => n.category === ride.category);
-  const limit = when(new Date(new Date(ride.created_at).getTime() + 20 * 60000)).slice(-5);
+  const veh = ride.category === 'moto' ? ['moto', 'motos', 'nenhuma moto'] : ['carro', 'carros', 'nenhum carro'];
   const score = contact && (contact.rating ? `★ ${Number(contact.rating).toFixed(1).replace('.', ',')}` : 'novo') + (contact.trips ? ` · ${contact.trips} ${contact.trips === 1 ? 'corrida' : 'corridas'}` : '');
+  const move = async (p) => {
+    const from = { lat: ride.pickup_lat, lng: ride.pickup_lng }, r = await calcularRota(from, p), km = r.estimada ? null : r.distanciaKm;
+    const [q] = await rpcPlus('quote_ride', { p_category: ride.category, p_pickup_lat: from.lat, p_pickup_lng: from.lng, p_dest_lat: p.lat, p_dest_lng: p.lng }, { p_route_km: km });
+    const fare = Math.max(Number(q.fare), Number(ride.estimated_fare));
+    Alert.alert(`Novo valor: ${money(fare)}`, `Mudar o destino para ${p.text.split(',')[0]}? O valor nunca fica menor que o combinado. Só vale se o motorista aceitar.`, [{ text: 'Voltar' },
+      { text: 'Pedir mudança', onPress: () => run(async () => { await rpc('ask_new_destination', { p_ride: ride.id, p_text: p.text, p_lat: p.lat, p_lng: p.lng, p_route_km: km }); await reload(); }) }]);
+  };
+  const help = async () => {
+    const { data } = await supabase.from('platform_settings').select('support_whatsapp').single();
+    if (!data?.support_whatsapp) return Alert.alert('Ajuda', 'O suporte não está disponível agora. Em perigo, ligue 190.');
+    Linking.openURL(`https://wa.me/${data.support_whatsapp}?text=${encodeURIComponent(`Preciso de ajuda na corrida ${rideCode(ride.id)} do FORNOS GO, de ${ride.origin_text.split(',')[0]} para ${ride.destination_text.split(',')[0]}, ${money(ride.estimated_fare)}. `)}`);
+  };
+  const share = () => Share.share({ message: `Estou em uma corrida do FORNOS GO.\nMotorista: ${contact.name}\nVeículo: ${contact.vehicle_model}, placa ${contact.plate}\nDe ${ride.origin_text}\nPara ${ride.destination_text}${live ? `\nPosição agora: https://www.google.com/maps?q=${live.lat},${live.lng}` : ''}` }).catch(() => {});
   const paid = payment?.status === 'approved';
   // o QR só vale enquanto for o da cobrança aberta
   const showPix = pix && !paid && (!payment || payment.id === pix.id) && new Date(pix.expires_at) > new Date();
@@ -265,23 +309,34 @@ function ActiveRide({ ride, reload, setMap }) {
         {ride.status === 'requested' ? <ActivityIndicator size="large" color={C.red} /> : <Icon name={ride.category === 'moto' ? 'motorbike' : 'car'} size={40} color={C.red} />}
       </View>
       {ride.status === 'requested' && !!near && <Text style={s.muted}>{near.length ? `Chamando ${near.length} ${near.length === 1 ? veh[0] : veh[1]} perto de você. Chega em ~${minutesFor(kmBetween({ lat: ride.pickup_lat, lng: ride.pickup_lng }, near[0]))} min.`
-        : `No momento, ${veh[2]} por perto. O pedido continua aberto e avisa quem ficar online.`} Se ninguém aceitar até {limit}, ele é cancelado sozinho e você não paga nada.</Text>}
+        : `No momento, ${veh[2]} por perto. Avisamos quem ficar online.`} Procurando até {String(ring).replace('.', ',')} km · faltam {Math.max(0, 60 - waited)} s</Text>}
       {ride.status !== 'requested' && !live && <Text style={s.muted}>Aguardando a localização do motorista…</Text>}
       {age >= 2 && <Text style={s.muted}>Última posição do motorista há {age} min.</Text>}
       <View style={[s.card, { marginTop: 10 }]}>
         <Text style={s.bold}>{ride.origin_text.split(',')[0]} → {ride.destination_text.split(',')[0]}</Text>
-        <Text style={[s.muted, { marginBottom: 0 }]}>{money(ride.estimated_fare)} · {ride.payment_method === 'pix' ? 'Pix' : 'Dinheiro'}</Text>
+        <Text style={[s.muted, { marginBottom: 0 }]}>{money(ride.estimated_fare)} · {ride.payment_method === 'pix' ? 'Pix' : ride.change_for ? `Dinheiro, troco para ${money(ride.change_for)}` : 'Dinheiro'}{ride.rider_name ? ` · para ${ride.rider_name}` : ''}</Text>
       </View>
       {contact && <>
-        <PlaceRow icon="account" title={contact.name || 'Motorista'} detail={score} />
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 8 }}>
+          {photo ? <Image source={{ uri: photo }} accessibilityLabel="Foto do motorista" style={{ width: 64, height: 64, borderRadius: 32, backgroundColor: C.panel }} /> : <View style={{ width: 64, height: 64, borderRadius: 32, backgroundColor: '#262626', alignItems: 'center', justifyContent: 'center' }}><Icon name="account" size={34} /></View>}
+          <View style={{ flex: 1 }}><Text style={{ color: C.white, fontWeight: '800', fontSize: 17 }}>{contact.name || 'Motorista'}</Text><Text style={{ color: C.muted }}>{score}</Text>{!!contact.praise?.length && <Text style={{ color: '#ffc928', marginTop: 2 }}>{contact.praise.join(' · ')}</Text>}</View></View>
         <View style={[s.card, { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }]}><Text style={{ color: C.white, flex: 1 }}>{contact.vehicle_model}</Text>
           <Text style={{ color: '#111', backgroundColor: C.white, borderRadius: 6, paddingHorizontal: 10, paddingVertical: 4, fontWeight: '900', fontSize: 18, letterSpacing: 1.5 }}>{contact.plate}</Text></View>
+        {ride.status !== 'in_progress' && <Text style={s.muted}>Confira a placa e fale este código ao motorista para começar: <Text style={{ color: C.white, fontWeight: '900', fontSize: 18 }}>{rideCode(ride.id)}</Text></Text>}
+        <View style={s.row}><View style={{ flex: 1 }}><Btn title="Compartilhar corrida" secondary onPress={share} /></View><View style={{ flex: 1 }}><Btn title="Ajuda" secondary onPress={() => run(help)} /></View></View>
         {!!contact.phone && <Btn title="Ligar para o motorista" secondary onPress={() => Linking.openURL('tel:' + contact.phone)} />}
       </>}
-      {['requested', 'accepted'].includes(ride.status) && <Text style={s.muted}>Você só paga quando o motorista chegar. Cancelar antes é grátis.</Text>}
-      {ride.payment_method === 'cash' && ride.status === 'arrived' && <Text style={s.bold}>Pague {money(ride.estimated_fare)} em dinheiro ao motorista.</Text>}
-      {direct && ride.status === 'arrived' && !!direct.pix_key && <DirectPix pix={direct} amount={ride.estimated_fare} />}
-      {direct && ride.status === 'in_progress' && <Text style={s.bold}>Pagamento confirmado pelo motorista ✓</Text>}
+      {!!contact && <QuickChat ride={ride} options={ride.status === 'in_progress' ? [] : ['Estou descendo', 'Estou na frente', 'Estou de camisa clara', 'Estou de camisa escura', 'Me espera 2 minutos', 'Não estou te achando']} />}
+      {!!contact && 'new_dest_fare' in ride && (ride.new_dest_fare != null
+        ? <View style={s.card}><Text style={s.bold}>Novo destino: {ride.new_dest_text.split(',')[0]}, {money(ride.new_dest_fare)}</Text><Text style={s.muted}>Esperando o motorista aceitar. Até lá, vale o destino antigo.</Text>
+          <Btn title="Desistir da mudança" secondary disabled={busy} onPress={() => run(async () => { await rpc('answer_new_destination', { p_ride: ride.id, p_ok: false }); await reload(); })} /></View>
+        : <Btn title="Mudar o destino" secondary disabled={busy} onPress={() => setMoving(true)} />)}
+      <Modal visible={moving} animationType="slide" onRequestClose={() => setMoving(false)} statusBarTranslucent>
+        {moving && <SearchScreen field="to" near={{ lat: ride.pickup_lat, lng: ride.pickup_lng }} recents={[]} favorites={[]} onClose={() => setMoving(false)} onPick={(p) => { setMoving(false); run(() => move(p)); }} />}
+      </Modal>
+      {['requested', 'accepted'].includes(ride.status) && <Text style={s.muted}>Você paga no destino. Cancelar antes de embarcar é grátis.</Text>}
+      {ride.payment_method === 'cash' && ride.status === 'in_progress' && <Text style={s.bold}>No destino, pague {money(ride.estimated_fare)} em dinheiro ao motorista.</Text>}
+      {direct && ride.status === 'in_progress' && !!direct.pix_key && <DirectPix pix={direct} amount={ride.estimated_fare} />}
       {ride.payment_method === 'pix' && !direct && ['arrived', 'in_progress'].includes(ride.status) && (paid
         ? <Text style={s.bold}>Pix confirmado ✓</Text>
         : showPix ? <>

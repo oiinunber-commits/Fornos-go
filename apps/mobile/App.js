@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { ActivityIndicator, Linking, Text, View } from 'react-native';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
@@ -9,10 +10,11 @@ import Auth, { Complete } from './src/screens/Auth';
 import Passenger from './src/screens/Passenger';
 import Driver from './src/screens/Driver';
 import Admin from './src/screens/Admin';
+import { Mode } from './src/screens/Shared';
 
 function Root() {
   const { top } = useSafeAreaInsets();
-  const [session, setSession] = useState(undefined), [profile, setProfile] = useState(null), [failed, setFailed] = useState(false);
+  const [session, setSession] = useState(undefined), [profile, setProfile] = useState(null), [failed, setFailed] = useState(false), [mode, setMode] = useState(null);
   const userId = session?.user.id;
   useEffect(() => {
     if (!supabase) return setSession(null);
@@ -23,9 +25,21 @@ function Root() {
   const load = async () => {
     setFailed(false);
     const { data } = await supabase.from('profiles').select('*').eq('id', userId).single();
-    data ? setProfile(data) : setFailed(true);
+    if (data) { setProfile(data); AsyncStorage.setItem('perfil-' + userId, JSON.stringify(data)).catch(() => {}); return; }
+    // sem internet: abre com o último cadastro conhecido, sem deslogar
+    const old = await AsyncStorage.getItem('perfil-' + userId).catch(() => null);
+    old ? setProfile((p) => p || JSON.parse(old)) : setFailed(true);
   };
-  useEffect(() => { setProfile(null); if (userId) load(); }, [userId]);
+  useEffect(() => { setProfile(null); setMode(null); if (userId) { load(); AsyncStorage.getItem('modo-' + userId).then((m) => setMode((x) => x || m)).catch(() => {}); } }, [userId]);
+  const changeMode = async (to) => {
+    const side = to === 'driver' ? 'passenger_id' : 'driver_id';
+    const { data, error } = await supabase.from('rides').select('id').eq(side, userId).in('status', ['requested', 'accepted', 'arrived', 'in_progress']).limit(1);
+    if (error) throw new Error('Sem conexão. Tente de novo');
+    if (data.length) throw new Error('Termine a corrida atual antes de trocar de modo');
+    // cliente não fica rastreado nem recebe toque de corrida
+    if (to === 'passenger') { if (profile.role === 'driver') await rpc('set_driver_online', { p_online: false }).catch(() => {}); await stopTracking().catch(() => {}); }
+    await AsyncStorage.setItem('modo-' + userId, to); setMode(to);
+  };
   const signOut = async () => {
     // para o GPS antes de sair: depois do logout não há mais quem mande parar
     if (profile?.role === 'driver') { await rpc('set_driver_online', { p_online: false }).catch(() => {}); await stopTracking().catch(() => {}); }
@@ -42,8 +56,9 @@ function Root() {
   if (profile.is_blocked) return <Page title={logo} top={top}>
     <Text style={s.heading}>Conta bloqueada. Fale com o suporte.</Text><Btn title="Falar no WhatsApp" onPress={support} /><Btn title="Sair" secondary onPress={signOut} /></Page>;
   if (!profile.phone && profile.role !== 'admin') return <Page title={logo} top={top}><Complete profile={profile} onDone={load} onSignOut={signOut} /></Page>;
-  const Screen = { driver: Driver, admin: Admin }[profile.role] || Passenger;
-  return <Screen key={userId} userId={userId} profile={profile} onProfile={load} onSignOut={signOut} />;
+  const now = profile.role === 'admin' ? 'admin' : mode || profile.role;
+  const Screen = { driver: Driver, admin: Admin }[now] || Passenger;
+  return <Mode.Provider value={now === 'admin' ? null : { now, change: changeMode }}><Screen key={userId + now} userId={userId} profile={profile} onProfile={load} onSignOut={signOut} /></Mode.Provider>;
 }
 
 export default function App() {

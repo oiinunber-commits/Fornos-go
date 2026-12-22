@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Alert, Text } from 'react-native';
 import { googleEnabled, rpc, signInWithGoogle, supabase } from '../lib/supabase';
-import { Btn, Choice, Input, s, useAction } from '../ui';
+import { Btn, Input, s, useAction } from '../ui';
 
 const PT = {
   user_already_exists: 'Este e-mail já tem conta. Toque em "Já tenho conta" para entrar.',
@@ -18,7 +18,7 @@ const translate = (e) => new Error(PT[e.code] || 'Não foi possível entrar. Con
 
 export default function Auth() {
   const [signup, setSignup] = useState(false);
-  const [f, setF] = useState({ name: '', phone: '', email: '', password: '', role: 'passenger' });
+  const [f, setF] = useState({ name: '', phone: '', email: '', password: '' });
   const [busy, run] = useAction(), [google, setGoogle] = useState(false);
   useEffect(() => { googleEnabled().then(setGoogle).catch(() => {}); }, []);
   const set = (k) => (v) => setF((x) => ({ ...x, [k]: v }));
@@ -35,7 +35,7 @@ export default function Auth() {
     if (f.phone.replace(/\D/g, '').length < 10) throw new Error('Informe o telefone com DDD');
     const { data, error } = await supabase.auth.signUp({
       email, password: f.password,
-      options: { data: { full_name: f.name.trim(), phone: f.phone, requested_role: f.role } },
+      options: { data: { full_name: f.name.trim(), phone: f.phone } },
     });
     if (error) throw translate(error);
     if (!data.session) { setSignup(false); Alert.alert('Confirme seu e-mail', 'Abra o link que enviamos e depois entre no app.'); }
@@ -50,7 +50,7 @@ export default function Auth() {
         <Text style={[s.muted, { textAlign: 'center', marginVertical: 8 }]}>ou com e-mail</Text>
       </>}
       {signup && <>
-        <Choice value={f.role} onChange={set('role')} options={[['passenger', 'Passageiro'], ['driver', 'Motorista']]} />
+        <Text style={s.muted}>Uma conta só, para pedir corridas e também para dirigir.</Text>
         <Input placeholder="Nome completo" value={f.name} onChangeText={set('name')} />
         <Input placeholder="Telefone com DDD" keyboardType="phone-pad" value={f.phone} onChangeText={set('phone')} />
       </>}
@@ -62,7 +62,7 @@ export default function Auth() {
   );
 }
 
-/** Quem entrou pelo Google ainda precisa dizer o telefone e se é passageiro ou motorista. */
+/** Quem entrou pelo Google ainda precisa dizer o telefone. */
 export function Complete({ profile, onDone, onSignOut }) {
   const [f, setF] = useState({ name: profile.full_name || '', phone: '', role: profile.role }), [busy, run] = useAction();
   const set = (k) => (v) => setF((x) => ({ ...x, [k]: v }));
@@ -70,8 +70,7 @@ export function Complete({ profile, onDone, onSignOut }) {
   return (
     <>
       <Text style={s.heading}>Falta pouco</Text>
-      <Text style={s.muted}>Você vai usar o app como:</Text>
-      <Choice value={f.role} onChange={set('role')} options={[['passenger', 'Passageiro'], ['driver', 'Motorista']]} />
+      <Text style={s.muted}>Confirme seu nome e telefone. Para trabalhar como motorista, depois é só abrir o Menu.</Text>
       <Input placeholder="Nome completo" value={f.name} onChangeText={set('name')} />
       <Input placeholder="Telefone com DDD" keyboardType="phone-pad" value={f.phone} onChangeText={set('phone')} />
       <Btn title={busy ? 'Salvando…' : 'Continuar'} disabled={busy} onPress={save} />

@@ -100,19 +100,20 @@ test('Lugares: acha comércio, rua e número; tolera erro; respeita a cidade; ba
 test('tela completa: km do carro, avaliação, endereço do ponto, mapa e lugares do administrador', async () => {
   const p = await h.user(), q = await h.user(), d = await h.driver(adm);
   const fare = async (c) => Number((await as(p, `select fare from quote_ride($1,-2.99,-47.35,-3.0,-47.36)`, [c]))[0].fare);
+  const km = async (n) => Number((await as(p, `select distance_km k from quote_ride('moto',-2.99,-47.35,-3.0,-47.36,$1)`, [n]))[0].k);
+  assert.equal(await km(2.75), 2.75); assert.equal(await km(0.1), await km(null)); assert.equal(await km(999), await km(null));
   const [moto, car] = [await fare('moto'), await fare('car')];
   await as(adm, `update platform_settings set car_per_km=car_per_km+1 where id=1 returning 1`);
   assert.equal(await fare('moto'), moto); assert.ok(await fare('car') > car + 1);
-  await sql(`update platform_settings set car_per_km=per_km`);
   const r = await h.ride(p); await assert.rejects(as(p, `select rate_ride($1,5)`, [r.id]), /não terminou/);
   await h.accept(d, r.id); const c = (await as(p, `select * from ride_contact($1)`, [r.id]))[0]; assert.equal(c.trips, 0); assert.equal(c.rating, null);
   for (const s of ['arrived', 'in_progress', 'completed']) await h.go(d, r.id, s);
   assert.equal((await as(p, `select * from ride_to_rate()`))[0].id, r.id); assert.equal((await as(q, `select * from ride_to_rate()`)).length, 0);
   await assert.rejects(as(q, `select rate_ride($1,1)`, [r.id]), /não encontrada/); await assert.rejects(as(p, `select rate_ride($1,6)`, [r.id]), /1 a 5/);
-  await as(p, `select rate_ride($1,4)`, [r.id]); await as(p, `select rate_ride($1,1)`, [r.id]);
+  await assert.rejects(as(p, `select rate_ride($1,4,'{xingamento}')`, [r.id]), /inválida/); await as(p, `select rate_ride($1,4,'{Bom condutor,Educado}')`, [r.id]); await as(p, `select rate_ride($1,1)`, [r.id]);
   assert.equal((await as(p, `select * from ride_to_rate()`)).length, 0);
   const r2 = await h.ride(p); await h.accept(d, r2.id);
-  const c2 = (await as(p, `select * from ride_contact($1)`, [r2.id]))[0]; assert.equal(Number(c2.rating), 4); assert.equal(c2.trips, 1);
+  const c2 = (await as(p, `select * from ride_contact($1)`, [r2.id]))[0]; assert.equal(Number(c2.rating), 4); assert.deepEqual(c2.praise, ['Bom condutor', 'Educado']); assert.equal(c2.trips, 1);
   await h.cancel(p, r2.id); await assert.rejects(as(p, `select * from ride_ratings`), /permission denied/);
   await sql(`insert into city_streets(source_id,name,district,city,lat,lng,houses) values('t1','Rua Natan Pereira','Centro','Paragominas',-3.2,-47.5,'[[20,-3.2,-47.5]]')`);
   const at = async (la, lo) => (await as(p, `select address_at($1,$2) a`, [la, lo]))[0].a;
@@ -125,4 +126,66 @@ test('tela completa: km do carro, avaliação, endereço do ponto, mapa e lugare
   await as(adm, `select admin_add_place('Sushi & Cia','Rua Jacarandá',-2.997,-47.346,'Paragominas')`);
   assert.equal((await as(p, `select * from search_city('sushi e cia',-3.0,-47.35,'Paragominas')`))[0].name, 'Sushi & Cia');
   await as(adm, `select admin_remove_place($1)`, [id]); assert.deepEqual(await on(), []);
+});
+
+test('despacho: chama primeiro quem está perto e abre o raio com o tempo', async () => {
+  const p = await h.user(), d = await h.driver(adm); const r = await h.ride(p);
+  const [x] = await sql(`select pickup_lat la, pickup_lng lo from rides where id=$1`, [r.id]);
+  const sees = async (km, age) => { await sql(`update rides set created_at=now()-make_interval(secs=>$2) where id=$1`, [r.id, age]);
+    return (await as(d, `select id from available_rides($1,$2)`, [x.la + km / 111, x.lo])).some((y) => y.id === r.id); };
+  assert.equal(await sees(1, 1), true); assert.equal(await sees(2.5, 1), false); assert.equal(await sees(2.5, 20), true);
+  assert.equal(await sees(4.5, 20), false); assert.equal(await sees(4.5, 40), true); assert.equal(await sees(8, 80), false); assert.equal(await sees(1, 100), false);
+  await h.cancel(p, r.id);
+});
+
+test('pagar no destino e foto do motorista', async () => {
+  const p = await h.user(), q = await h.user(), d = await h.driver(adm); const r = await h.ride(p);
+  await sql(`update drivers set pix_key='+5591900000000', pix_key_type='phone' where user_id=$1`, [d]);
+  await sql(`update rides set payment_method='pix' where id=$1`, [r.id]);
+  const foto = `${d}/foto-1.jpg`; await as(d, `insert into storage.objects(bucket_id,name) values('driver-documents',$1)`, [foto]);
+  await assert.rejects(as(d, `select set_driver_photo('x/foto-1.jpg')`), /JPG/); await as(d, `select set_driver_photo($1)`, [foto]);
+  const seen = async (u) => (await as(u, `select name from storage.objects where name=$1`, [foto])).length;
+  assert.equal(await seen(p), 0); await h.accept(d, r.id); assert.equal(await seen(p), 1); assert.equal(await seen(q), 0);
+  assert.equal((await as(p, `select * from ride_contact($1)`, [r.id]))[0].photo_path, foto);
+  await h.go(d, r.id, 'arrived'); await h.go(d, r.id, 'in_progress');
+  assert.equal((await sql(`select paid_direct_at from rides where id=$1`, [r.id]))[0].paid_direct_at, null);
+  assert.equal((await as(p, `select * from ride_pix_key($1)`, [r.id]))[0].pix_key, '+5591900000000');
+  await h.go(d, r.id, 'completed'); assert.ok((await sql(`select paid_direct_at from rides where id=$1`, [r.id]))[0].paid_direct_at);
+  assert.equal((await sql(`select kind from wallet_entries where ride_id=$1`, [r.id]))[0].kind, 'ride_fee'); assert.equal(await seen(p), 0);
+});
+
+test('troco, outra pessoa, novo destino, mensagens, não apareceu, 1 estrela, pico e painel', async () => {
+  const p = await h.user(), d = await h.driver(adm);
+  const ask = async (o = {}) => { const [q] = await as(p, `select fare from quote_ride('moto',-2.99,-47.35,-3.0,-47.36)`); const v = { fare: q.fare, pay: 'cash', troco: null, nome: null, fone: null, ...o };
+    return (await as(p, `select * from request_ride('Rua A','Rua B','moto',$1,-2.99,-47.35,-3.0,-47.36,$2,null,$3,$4,$5)`, [v.pay, v.fare, v.troco, v.nome, v.fone]))[0]; };
+  await assert.rejects(ask({ troco: 1 }), /troco/); await assert.rejects(ask({ nome: 'Maria', fone: '12' }), /DDD/);
+  const r = await ask({ troco: 50, nome: 'Dona Maria', fone: '(91) 98888-7777' }); assert.equal(Number(r.change_for), 50); await h.accept(d, r.id);
+  const c = (await as(d, `select * from ride_contact($1)`, [r.id]))[0]; assert.equal(c.name, 'Dona Maria'); assert.equal(c.phone, '91988887777');
+  await as(p, `select send_quick_message($1,'Estou descendo')`, [r.id]); await assert.rejects(as(p, `select send_quick_message($1,'xingamento')`, [r.id]), /inválida/);
+  const x = await h.user(); await assert.rejects(as(x, `select send_quick_message($1,'Estou descendo')`, [r.id]), /não encontrada/);
+  assert.equal((await as(d, `select body from ride_messages where ride_id=$1`, [r.id])).length, 1); assert.equal((await as(x, `select body from ride_messages`)).length, 0);
+  const v = Number((await as(p, `select ask_new_destination($1,'Rua C',-3.02,-47.38) v`, [r.id]))[0].v); assert.ok(v > Number(r.estimated_fare));
+  await assert.rejects(as(p, `select answer_new_destination($1,true)`, [r.id]), /não encontrada/); await as(d, `select answer_new_destination($1,true)`, [r.id]);
+  const now = (await sql(`select * from rides where id=$1`, [r.id]))[0]; assert.equal(Number(now.estimated_fare), v); assert.equal(now.destination_text, 'Rua C'); assert.equal(now.new_dest_fare, null);
+  await h.go(d, r.id, 'arrived'); await assert.rejects(as(d, `select passenger_no_show($1)`, [r.id]), /5 minutos/);
+  await h.go(d, r.id, 'in_progress'); await h.go(d, r.id, 'completed'); assert.equal((await sql(`select rider_phone from rides where id=$1`, [r.id]))[0].rider_phone, null);
+  assert.equal((await as(d, `select * from ride_to_rate()`)).length, 1); await as(d, `select rate_ride($1,1)`, [r.id]);
+  const sees = async (u, id) => (await as(u, `select id from available_rides(-2.99,-47.35)`)).some((y) => y.id === id);
+  const d2 = await h.driver(adm), r2 = await ask(); assert.equal(await sees(d, r2.id), false); assert.equal(await sees(d2, r2.id), true);
+  await h.accept(d2, r2.id); await h.go(d2, r2.id, 'arrived'); await sql(`alter table rides disable trigger ride_stamps`); await sql(`update rides set arrived_at=now()-interval '6 minutes' where id=$1`, [r2.id]); await sql(`alter table rides enable trigger ride_stamps`);
+  await as(d2, `select passenger_no_show($1)`, [r2.id]);
+  await sql(`insert into rides(passenger_id,origin_text,destination_text,category,payment_method,pickup_lat,pickup_lng,destination_lat,destination_lng,distance_km,estimated_fare,status,accepted_at,cancelled_by,cancel_reason) select passenger_id,origin_text,destination_text,category,payment_method,pickup_lat,pickup_lng,destination_lat,destination_lng,distance_km,estimated_fare,'cancelled',now(),passenger_id,'x' from rides, generate_series(1,2) where id=$1`, [r2.id]);
+  await assert.rejects(ask(), /cancelou várias/);
+  const f0 = Number((await as(x, `select fare from quote_ride('car',-2.99,-47.35,-3.0,-47.36)`))[0].fare); await as(adm, `update platform_settings set surge_on=true, surge_percent=50 where id=1 returning 1`);
+  assert.ok(Math.abs(Number((await as(x, `select fare from quote_ride('car',-2.99,-47.35,-3.0,-47.36)`))[0].fare) - f0 * 1.5) < 0.011); await sql(`update platform_settings set surge_on=false`);
+  assert.equal((await as(p, `select admin_stats() s`))[0].s, null); assert.ok((await as(adm, `select admin_stats() s`))[0].s.no_show >= 1);
+});
+
+test('conta única: cliente vira motorista pendente, só fica online aprovado e não aceita a própria corrida', async () => {
+  const u = await h.user(); await h.apply(u);
+  const [p] = await sql(`select p.role, d.application_status s from profiles p join drivers d on d.user_id=p.id where p.id=$1`, [u]); assert.deepEqual([p.role, p.s], ['driver', 'pending']);
+  await assert.rejects(as(u, `select set_driver_online(true)`), /aprovado/);
+  const r = await h.ride(u); assert.equal(r.status, 'requested'); await h.review(adm, u); await as(u, `select set_driver_online(true)`); await sql(`insert into wallet_entries(driver_id,kind,amount) values($1,'adjust',100)`, [u]);
+  assert.equal((await as(u, `select id from available_rides(-2.9957,-47.3527)`)).some((x) => x.id === r.id), false); await assert.rejects(h.accept(u, r.id), /própria corrida/); await h.cancel(u, r.id);
+  const q = await h.user(), r2 = await h.ride(q); await h.accept(u, r2.id); await assert.rejects(h.ride(u), /dirigindo/); await h.cancel(q, r2.id);
 });

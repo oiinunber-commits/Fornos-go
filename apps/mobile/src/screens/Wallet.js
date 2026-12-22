@@ -65,7 +65,7 @@ export default function Wallet() {
       </View>
       {pixKey?.direct && <View style={s.card}>
         <Text style={s.bold}>Sua chave Pix</Text>
-        <Text style={s.muted}>{pixKey.pix_key ? `${pixKey.pix_key}. O passageiro paga direto nela quando você chega.` : 'Cadastre a chave do seu banco. O passageiro paga direto para você quando você chega.'}</Text>
+        <Text style={s.muted}>{pixKey.pix_key ? `${pixKey.pix_key}. O passageiro paga direto nela no destino.` : 'Cadastre a chave do seu banco. O passageiro paga direto para você no destino.'}</Text>
         {editKey ? <>
           <Choice value={keyType} onChange={setKeyType} options={[['cpf', 'CPF'], ['phone', 'Celular']]} />
           <Choice value={keyType} onChange={setKeyType} options={[['email', 'E-mail'], ['random', 'Aleatória']]} />

@@ -1,4 +1,5 @@
 import * as Location from 'expo-location';
+import { acharPonto, nomeCerto } from './pontos';
 import { rpc } from './supabase';
 
 // Busca de lugares do OpenStreetMap. O servidor público serve para testes e pouco uso;
@@ -42,7 +43,7 @@ const named = new Map();
 export async function describe(p) {
   const id = `${p.lat.toFixed(4)},${p.lng.toFixed(4)}`;
   if (named.has(id)) return named.get(id);
-  const text = await lookUp(p);
+  const text = nomeCerto(await lookUp(p));
   if (text !== 'Ponto no mapa') named.set(id, text);
   return text;
 }
@@ -76,7 +77,7 @@ async function cityAt({ lat, lng }) {
 
 /** Procura só na cidade da pessoa: base de lugares, mapa público e serviço do aparelho. */
 export async function searchPlaces(text, near, signal) {
-  const q = text.trim(), city = near && await cityAt(near);
+  const q = nomeCerto(text.trim()), city = near && await cityAt(near);
   if (signal?.aborted) return [];
   const box = near ? `&lat=${near.lat.toFixed(3)}&lon=${near.lng.toFixed(3)}&zoom=12&location_bias_scale=0.1&bbox=${[near.lng - 0.36, near.lat - 0.36, near.lng + 0.36, near.lat + 0.36].map((n) => n.toFixed(3)).join(',')}` : '';
   const [ours, map, device] = await Promise.all([
@@ -98,7 +99,7 @@ export async function searchPlaces(text, near, signal) {
   }
   const dist = (p) => ({ ...p, km: near ? kmBetween(near, p) : null });
   const rest = found.map(dist).filter((p) => p.km == null || p.km <= RADIUS).sort((a, b) => (a.km ?? 0) - (b.km ?? 0));
-  const list = [];
+  const list = acharPonto(q, near).map((p) => dist({ ...p, title: p.name }));
   for (const p of [...ours.map((x) => dist({ ...x, title: x.name, detail: join(x.detail, x.city) })), ...rest]) {
     // o mesmo lugar costuma vir das duas fontes
     if (!list.some((x) => plain(x.title) === plain(p.title) && kmBetween(x, p) < 0.3)) list.push(p);

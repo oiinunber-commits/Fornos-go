@@ -45,6 +45,11 @@ export async function rpc(name, args) {
   return data;
 }
 
+/** Igual ao rpc, mas ainda funciona se o banco não tiver os campos novos. */
+export async function rpcPlus(name, args, extra) {
+  try { return await rpc(name, { ...args, ...extra }); } catch (e) { if (!/could not find the function/i.test(e.message)) throw e; return rpc(name, args); }
+}
+
 /** { ride_id } paga uma corrida; { topup } recarrega a carteira do motorista. */
 export const createPix = (body) => callFunction('pix-create', body);
 
@@ -53,6 +58,13 @@ async function callFunction(name, body) {
   if (!error) return data;
   const answer = await error.context?.json?.().catch(() => null);
   throw new Error(answer?.error || 'Sem conexão. Tente de novo');
+}
+
+/** Link temporário da foto do motorista: ela não fica pública. */
+export async function photoUrl(path) {
+  const { data, error } = await supabase.storage.from('driver-documents').createSignedUrl(path, 3600);
+  if (error) throw error;
+  return data.signedUrl;
 }
 
 export async function uploadDocument(userId, kind, file) {
