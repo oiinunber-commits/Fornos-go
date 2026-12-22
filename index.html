@@ -1,12 +1,76 @@
 <!doctype html>
-<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>FORNOS GO: corridas de moto e carro</title><meta name="description" content="Aplicativo de corridas de moto e carro em Paragominas, Pará."><link rel="icon" href="icone.png"><link rel="manifest" href="app.webmanifest"><meta name="theme-color" content="#101010"><link rel="stylesheet" href="estilo.css?v=3"><script src="empe.js?v=2"></script></head>
-<body><header><a href="./">FORNOS <b class="g">GO</b></a></header><main>
-<h1>Corrida de moto ou carro em Paragominas</h1>
-<p>O FORNOS GO é um aplicativo que liga passageiros a motoristas parceiros. Você diz para onde vai, vê o preço antes de pedir e acompanha o motorista no mapa.</p>
-<a class="bt" href="https://github.com/oiinunber-commits/Fornos-go/releases/download/app/fornos-go.apk">Baixar para Android</a>
-<a class="bt" href="app/">Abrir no iPhone</a>
-<p>No iPhone, abra pelo Safari, toque em Compartilhar e em Adicionar à Tela de Início. Para dirigir, use um Android.</p>
-<ul class="tres"><li><strong>Peça</strong>Escolha o destino e veja o preço.</li><li><strong>Acompanhe</strong>Veja o motorista chegando no mapa.</li><li><strong>Pague</strong>Direto ao motorista, no destino, no Pix ou em dinheiro.</li></ul>
-<h2>Entrar com o Google</h2><p>Você pode criar a conta com o Google. Usamos só o seu nome, o seu e-mail e a sua foto de perfil para identificar a conta. O aplicativo não lê seus e-mails, contatos ou arquivos.</p>
-<h2>Quer dirigir?</h2><p>Crie sua conta no aplicativo Android, abra o Menu, toque em Quero trabalhar como motorista e envie a CNH e o documento do veículo. O cadastro passa por aprovação.</p></main>
-<footer><a href="privacidade.html">Política de Privacidade</a><a href="termos.html">Termos de Uso</a><a href="https://wa.me/5591920008379">Suporte no WhatsApp</a></footer></body></html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FORNOS GO: corridas de moto e carro em Paragominas</title>
+<meta name="description" content="Aplicativo de corridas de moto e carro em Paragominas, Pará. Veja o preço antes de pedir e pague no destino.">
+<meta property="og:title" content="FORNOS GO"><meta property="og:description" content="Sua corrida de moto ou carro em Paragominas. Baixe o aplicativo."><meta property="og:image" content="https://oiinunber-commits.github.io/Fornos-go/icone.png">
+<link rel="icon" href="icone.png"><link rel="manifest" href="app.webmanifest"><meta name="theme-color" content="#181d21">
+<link rel="preload" href="img/archivo-latin-wdth-italic.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="inicio.css?v=2"><script src="empe.js?v=2"></script></head>
+<body>
+<header class="topo"><a href="./"><img src="img/logo.webp" width="710" height="155" alt="FORNOS GO"></a><a class="zap" href="https://wa.me/5591920008379">WhatsApp</a></header>
+
+<main>
+<section class="abre">
+  <div class="fala">
+    <h1>Peça moto ou carro em Paragominas</h1>
+    <p>Você vê o preço antes de pedir, acompanha o motorista no mapa e paga só no destino.</p>
+    <div class="baixar">
+      <a class="bt" data-android href="https://github.com/oiinunber-commits/Fornos-go/releases/download/app/fornos-go.apk">Baixar para Android</a>
+      <a class="bt vazado" data-iphone href="app/">Usar no iPhone</a>
+    </div>
+    <p class="mini">Grátis. O arquivo do Android tem 45 MB.</p>
+  </div>
+  <div class="prova">
+    <div class="fone"><img id="tela" src="img/dark-red.webp" width="600" height="1298" alt="Tela inicial do aplicativo, com o mapa, o campo Para onde e os preços de moto e carro"></div>
+    <fieldset class="cores"><legend>Escolha a cor do seu aplicativo</legend>
+      <div class="bolas">
+        <button type="button" data-cor="red" data-hex="#d6172a" aria-pressed="true">Vermelho</button>
+        <button type="button" data-cor="blue" data-hex="#1f6feb" aria-pressed="false">Azul</button>
+        <button type="button" data-cor="green" data-hex="#12833f" aria-pressed="false">Verde</button>
+        <button type="button" data-cor="orange" data-hex="#c84a08" aria-pressed="false">Laranja</button>
+        <button type="button" data-cor="purple" data-hex="#7c3aed" aria-pressed="false">Roxo</button>
+        <button type="button" data-cor="pink" data-hex="#d01f78" aria-pressed="false">Rosa</button>
+      </div>
+      <div class="modo"><button type="button" data-modo="dark" aria-pressed="true">Escuro</button><button type="button" data-modo="light" aria-pressed="false">Claro</button></div>
+    </fieldset>
+  </div>
+</section>
+
+<section class="mapa">
+  <h2>Como é uma corrida</h2>
+  <ol class="rota">
+    <li><h3>Diga para onde vai</h3><p>Escreva a rua ou o nome do lugar. O preço da moto e do carro aparece na hora.</p><img src="img/passo-preco.webp" width="760" height="378" loading="lazy" alt="Exemplo: moto por R$ 6,24 e carro por R$ 12,40, em 3,2 km"></li>
+    <li><h3>Confira quem vem buscar você</h3><p>Nome, avaliação, veículo e placa. O motorista aparece no mapa até chegar.</p><img src="img/passo-motorista.webp" width="760" height="300" loading="lazy" alt="Exemplo: João, 4,8 estrelas, Honda CG vermelha, placa ABC1D23"></li>
+    <li><h3>Fale o código e embarque</h3><p>São quatro números que só você tem. Assim você entra no veículo certo.</p><img src="img/passo-codigo.webp" width="760" height="190" loading="lazy" alt="Exemplo de código de embarque: 0310"></li>
+    <li><h3>Pague quando chegar</h3><p>Direto ao motorista, no Pix ou em dinheiro. Depois, dê a sua nota.</p></li>
+  </ol>
+</section>
+
+<section class="seguro">
+  <h2>Você não vai sozinho</h2>
+  <dl>
+    <div><dt>Família acompanhando</dt><dd>Mande o link da viagem, e eles veem o caminho ao vivo.</dd></div>
+    <div><dt>190 com um toque</dt><dd>O botão de emergência fica na tela durante a corrida.</dd></div>
+    <div><dt>Contato de emergência</dt><dd>Cadastre alguém de confiança e ligue direto pelo botão Ajuda.</dd></div>
+    <div><dt>Motorista aprovado</dt><dd>Todo motorista envia a CNH, o documento do veículo e a foto antes de rodar.</dd></div>
+  </dl>
+</section>
+
+<section class="dirigir">
+  <img src="img/carro.webp" width="480" height="274" loading="lazy" alt="">
+  <div><h2>Tem moto ou carro? Rode com a gente</h2>
+  <p>O cliente paga direto para você, no Pix ou em dinheiro. Baixe no Android, abra o Menu e toque em Quero trabalhar como motorista. O cadastro passa por aprovação.</p>
+  <a class="bt" href="https://github.com/oiinunber-commits/Fornos-go/releases/download/app/fornos-go.apk">Baixar para dirigir</a></div>
+</section>
+
+<section class="instala">
+  <h2>Como instalar</h2>
+  <details open><summary>No Android</summary><ol><li>Toque em Baixar para Android e espere terminar.</li><li>Abra o arquivo baixado e permita instalar por esta fonte.</li><li>Se o Play Protect avisar, toque em Mais detalhes e em Instalar assim mesmo. O aviso aparece porque o aplicativo ainda não está na Play Store.</li></ol><p>Já tem o aplicativo? Instale por cima. A sua conta continua.</p></details>
+  <details><summary>No iPhone</summary><ol><li>Abra esta página no Safari e toque em Usar no iPhone.</li><li>Toque em Compartilhar e depois em Adicionar à Tela de Início.</li></ol><p>No iPhone dá para pedir corridas. Para dirigir, use um Android.</p></details>
+  <details><summary>Entrar com o Google</summary><p>Você pode criar a conta com o Google. Usamos só o seu nome, o seu e-mail e a sua foto de perfil para identificar a conta. O aplicativo não lê seus e-mails, contatos ou arquivos.</p></details>
+</section>
+</main>
+
+<footer><p>Dúvidas? Fale no WhatsApp <a href="https://wa.me/5591920008379"><span style="white-space:nowrap">(91) 92000-8379</span></a></p><p><a href="privacidade.html">Política de Privacidade</a> <a href="termos.html">Termos de Uso</a></p></footer>
+<script src="inicio.js?v=1"></script>
+</body></html>
