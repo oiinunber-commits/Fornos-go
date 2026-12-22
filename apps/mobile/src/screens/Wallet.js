@@ -44,7 +44,7 @@ export default function Wallet() {
     <Page title="Ganhos" top={top}>
       <View style={s.card}>
         <Text style={s.muted}>{pixKey?.direct ? 'Seu crédito' : 'Seu saldo'}</Text>
-        <Text style={[s.price, { fontSize: 36, marginVertical: 0, color: bal < 0 ? C.red : C.white }]}>{money(bal)}</Text>
+        <Text style={[s.price, { fontSize: 36, marginVertical: 0, color: bal < 0 ? C.danger : C.white }]}>{money(bal)}</Text>
         {w.cash_limit != null && <Text style={[s.muted, { marginTop: 8 }]}>{Number(w.cash_limit) > 0
           ? `Seu crédito cobre corridas de até ${money(w.cash_limit)}.` : 'Recarregue para receber corridas.'}</Text>}
         <View style={s.row}>
@@ -79,7 +79,7 @@ export default function Wallet() {
       <Text style={s.heading}>Extrato</Text>
       {!entries.length && <Text style={s.muted}>Nada por aqui ainda.</Text>}
       {entries.map((e) => (
-        <View key={e.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 11, borderBottomWidth: 1, borderColor: '#222' }}>
+        <View key={e.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 11, borderBottomWidth: 1, borderColor: C.edge }}>
           <Icon name={e.amount > 0 ? 'arrow-down-circle-outline' : 'arrow-up-circle-outline'} color={e.amount > 0 ? C.green : C.muted} />
           <View style={{ flex: 1 }}><Text style={{ color: C.white }}>{KIND[e.kind]}</Text><Text style={{ color: C.muted, fontSize: 12 }}>{when(e.created_at)}{e.note ? ` · ${e.note}` : ''}</Text></View>
           <Text style={{ color: e.amount > 0 ? C.green : C.white, fontWeight: '800' }}>{e.amount > 0 ? '+' : '−'} {money(Math.abs(e.amount))}</Text>

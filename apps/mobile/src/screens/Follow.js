@@ -20,9 +20,9 @@ export default function Follow({ token }) {
         <Text style={[s.price, { marginVertical: 2 }]}>{SAY[r.status]}</Text>
         {!!r.destination && <Text style={s.muted}>Destino: {r.destination}</Text>}
         {!over && <Text style={{ color: live && age < 2 ? C.green : C.muted, fontWeight: '700', marginBottom: 6 }}>{live ? (age < 2 ? 'Posição ao vivo' : `Última posição há ${age} min`) : 'Aguardando a posição do motorista…'}</Text>}
-        <View style={[s.card, { flexDirection: 'row', alignItems: 'center', gap: 12 }]}><Icon name={r.category === 'moto' ? 'motorbike' : 'car'} size={30} color={C.red} />
+        <View style={[s.card, { flexDirection: 'row', alignItems: 'center', gap: 12 }]}><Icon name={r.category === 'moto' ? 'motorbike' : 'car'} size={30} color={C.ink} />
           <View style={{ flex: 1 }}><Text style={{ color: C.white, fontWeight: '800', fontSize: 16 }}>{r.driver}</Text><Text style={{ color: C.muted }}>{r.vehicle}</Text></View>
-          <Text style={{ color: '#111', backgroundColor: C.white, borderRadius: 6, paddingHorizontal: 10, paddingVertical: 4, fontWeight: '900', fontSize: 18, letterSpacing: 1.5 }}>{r.plate}</Text></View>
+          <Text style={{ color: '#111', backgroundColor: '#fff', borderWidth: 1, borderColor: '#8a8a8a', borderRadius: 6, paddingHorizontal: 10, paddingVertical: 4, fontWeight: '900', fontSize: 18, letterSpacing: 1.5 }}>{r.plate}</Text></View>
         {!over && <Btn title="Emergência: ligar 190" secondary onPress={() => Linking.openURL('tel:190')} />}
       </>}
     </MapScreen>

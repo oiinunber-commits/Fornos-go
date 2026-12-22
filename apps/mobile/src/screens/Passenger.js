@@ -14,6 +14,7 @@ import MapScreen from '../MapScreen';
 import SearchScreen, { short } from '../SearchScreen';
 import { useMyPosition } from '../RideMap';
 import { ACTIVE, ART, Btn, C, Chips, Choice, firstName, Icon, Input, keep, money, Page, PlaceRow, rideCode, s, Sheet, STATUS, useAction, usePolling } from '../ui';
+import { prefs } from '../theme';
 import { Activity, Finished, Menu, QuickChat, Rate, Tabs } from './Shared';
 
 const TABS = [['home', 'home-variant', 'Início'], ['rides', 'history', 'Atividade'], ['fav', 'star', 'Favoritos'], ['menu', 'menu', 'Menu']];
@@ -25,7 +26,9 @@ export default function Passenger({ userId, profile, onProfile, onSignOut }) {
   const [tab, setTab] = useState('home'), [rides, setRides] = useState(null), [favorites, setFavorites] = useState([]);
   const [target, setTarget] = useState(null), [map, setMap] = useState({}), [center, setCenter] = useState(null);
   const riding = !!rides?.some((r) => ['accepted', 'arrived', 'in_progress'].includes(r.status));
-  const me = useMyPosition(true, riding), seen = useRef(null), [done, setDone] = useState(null);
+  const gps = useMyPosition(true, riding), seen = useRef(null), [done, setDone] = useState(null);
+  // cidade escolhida nas Configurações: vale quando o GPS está desligado ou a pessoa está em outra cidade
+  const city = prefs.city && !(gps && kmBetween({ lat: gps[0], lng: gps[1] }, prefs.city) <= 40) ? prefs.city : null, me = city ? null : gps;
   const load = async () => {
     const { data, error } = await supabase.from('rides').select('*').eq('passenger_id', userId).order('created_at', { ascending: false }).limit(30);
     if (error) throw error;
@@ -69,14 +72,14 @@ export default function Passenger({ userId, profile, onProfile, onSignOut }) {
   return (
     <View style={{ flex: 1 }}>
       <View style={{ flex: 1 }}>
-        <MapScreen own={!!rides && !active} toPickup="até você" map={{ ...map, me }} onCenter={setCenter}>
+        <MapScreen own={!!rides && !active} toPickup="até você" map={{ ...map, me: active ? gps : me, city: active ? null : city }} onCenter={setCenter}>
           {!rides ? <ActivityIndicator color={C.white} style={{ margin: 30 }} />
             : active ? <ActiveRide key={active.id} ride={active} reload={load} setMap={setMap} />
-            : <NewRide {...{ me, recents, favorites, target, center, setMap }} name={firstName(profile.full_name)} lastDone={done ? null : rides.find((r) => r.status === 'completed')?.id} reload={load} />}
+            : <NewRide key={prefs.city?.name || 'gps'} {...{ me, city, recents, favorites, target, center, setMap }} name={firstName(profile.full_name)} lastDone={done ? null : rides.find((r) => r.status === 'completed')?.id} reload={load} />}
         </MapScreen>
         {tab !== 'home' && <View style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }}>
           {tab === 'rides' && <Activity rides={shown} favorites={favorites} onRepeat={goTo} onStar={(p) => runStar(() => star(p))} onHide={(r) => forget({ ...gone, rides: [...gone.rides, r.id].slice(-200) })} />}
-          {tab === 'fav' && <Favorites {...{ favorites, recents, me }} onStar={star} onGo={goTo} onForget={(p) => forget({ ...gone, places: { ...gone.places, [p.text]: new Date().toISOString() } })} />}
+          {tab === 'fav' && <Favorites {...{ favorites, recents, me: me || pair(city) }} onStar={star} onGo={goTo} onForget={(p) => forget({ ...gone, places: { ...gone.places, [p.text]: new Date().toISOString() } })} />}
           {tab === 'menu' && <Menu {...{ profile, onProfile, onSignOut }} />}
         </View>}
       </View>
@@ -86,7 +89,7 @@ export default function Passenger({ userId, profile, onProfile, onSignOut }) {
   );
 }
 
-function NewRide({ name, me, recents, favorites, target, center, setMap, reload, lastDone }) {
+function NewRide({ name, me, city, recents, favorites, target, center, setMap, reload, lastDone }) {
   const [from, setFrom] = useState(null), [to, setTo] = useState(null);
   const [search, setSearch] = useState(null), [picking, setPicking] = useState(null), [pinText, setPinText] = useState('');
   const [category, setCategory] = useState('moto'), [payment, setPayment] = useState('pix');
@@ -98,7 +101,7 @@ function NewRide({ name, me, recents, favorites, target, center, setMap, reload,
 
   useEffect(() => { supabase.from('platform_settings').select('*').single().then(({ data }) => data && setPrices((p) => ({ ...data, ...p?.here, here: p?.here }))); }, []);
   // o preço inicial é o da cidade onde a corrida começa
-  const spot = from || here;
+  const spot = from || here || city;
   useEffect(() => { if (spot) rpc('price_at', { p_lat: spot.lat, p_lng: spot.lng }).then((r) => { const c = Array.isArray(r) ? r[0] : r; if (c?.moto_base != null) { const now = { moto_base: c.moto_base, car_base: c.car_base }; setPrices((p) => ({ ...p, ...now, here: now })); } }, () => {}); }, [spot?.lat?.toFixed(2), spot?.lng?.toFixed(2)]);
   // guarda a escolha: se o app fechar ou a internet cair, volta como estava (por 30 minutos)
   const [restored, setRestored] = useState(false), [failed, setFailed] = useState(false);
@@ -115,10 +118,10 @@ function NewRide({ name, me, recents, favorites, target, center, setMap, reload,
     describe(here).then((text) => alive && setFrom((f) => f || { ...here, text }));
     return () => { alive = false; };
   }, [!!here, !!from]);
-  usePolling(async () => { const p = from || here; if (p) setNearby(keep(await rpc('nearby_drivers', { p_lat: p.lat, p_lng: p.lng }))); }, 10000);
+  usePolling(async () => { const p = from || here || city; if (p) setNearby(keep(await rpc('nearby_drivers', { p_lat: p.lat, p_lng: p.lng }))); }, 10000);
 
   useEffect(() => {
-    setMap(picking ? { picking: true, center: pair(picking === 'from' ? from || here : to || from || here) }
+    setMap(picking ? { picking: true, center: pair(picking === 'from' ? from || here || city : to || from || here || city) }
       : { pickup: pair(from), dest: pair(to), nearby: to ? [] : nearby });
   }, [picking, from, to, nearby]);
   useEffect(() => {
@@ -172,7 +175,7 @@ function NewRide({ name, me, recents, favorites, target, center, setMap, reload,
 
   const box = { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: C.panel, borderWidth: 1, borderColor: C.line, borderRadius: 18, paddingHorizontal: 14, paddingVertical: to ? 8 : 13, marginBottom: 8 };
   const wait = (c) => { // o servidor manda o mais perto primeiro
-    const n = nearby.find((x) => x.category === c), p = from || here;
+    const n = nearby.find((x) => x.category === c), p = from || here || city;
     return n && p ? minutesFor(kmBetween(p, n)) : null; };
   const eta = { moto: wait('moto'), car: wait('car') };
   const fast = eta.moto && eta.car && eta.moto !== eta.car ? (eta.moto < eta.car ? 'moto' : 'car') : null;
@@ -181,7 +184,7 @@ function NewRide({ name, me, recents, favorites, target, center, setMap, reload,
   return (
     <>
       <Modal visible={!!search} animationType="slide" onRequestClose={() => setSearch(null)} statusBarTranslucent>
-        {!!search && <SearchScreen field={search} near={from || here} {...{ recents, favorites }} onPick={(p) => choose(search, p)}
+        {!!search && <SearchScreen field={search} near={from || here || city} {...{ recents, favorites }} onPick={(p) => choose(search, p)}
           onMap={() => { setPicking(search); setSearch(null); }} onClose={() => setSearch(null)} />}
       </Modal>
       <ScrollView style={{ flexGrow: 0, flexShrink: 1 }} keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 16, paddingBottom: to ? 6 : 14 }}>
@@ -196,17 +199,17 @@ function NewRide({ name, me, recents, favorites, target, center, setMap, reload,
           {!to && !!from && !!short(from)[1] && <Text numberOfLines={1} style={{ color: C.muted, fontSize: 12 }}>{short(from)[1]}</Text>}</View>
         <Icon name="pencil" size={18} color={C.muted} />
       </TouchableOpacity>
-      <TouchableOpacity accessibilityRole="button" style={[box, !to && { borderWidth: 1.5, borderColor: C.red }]} onPress={() => setSearch('to')}>
-        <Icon name="flag-checkered" color={C.red} />
+      <TouchableOpacity accessibilityRole="button" style={[box, !to && { borderWidth: 1.5, borderColor: C.ink }]} onPress={() => setSearch('to')}>
+        <Icon name="flag-checkered" color={C.danger} />
         <View style={{ flex: 1 }}><Text numberOfLines={2} style={{ color: C.white, fontWeight: '800', fontSize: to ? 15 : 19 }}>{to ? short(to)[0] : 'Para onde?'}</Text>
           {!!to && !!short(to)[1] && <Text numberOfLines={1} style={{ color: C.muted, fontSize: 12 }}>{short(to)[1]}</Text>}</View>
         {to ? <TouchableOpacity accessibilityLabel="Limpar destino" onPress={() => setTo(null)}><Icon name="close" color={C.muted} /></TouchableOpacity> : <Icon name="magnify" color={C.muted} />}
       </TouchableOpacity>
-      {failed && !!to && <View style={[s.card, { marginTop: 0, borderColor: C.red }]}><Text style={[s.price, { fontSize: 19, marginVertical: 0 }]}>Nenhum motorista disponível</Text>
+      {failed && !!to && <View style={[s.card, { marginTop: 0, borderColor: C.danger }]}><Text style={[s.price, { fontSize: 19, marginVertical: 0 }]}>Nenhum motorista disponível</Text>
         <Text style={[s.muted, { marginBottom: 0 }]}>Ninguém aceitou em 1 minuto. Você não pagou nada. Tente novamente ou troque moto por carro.</Text>
         <Btn title="Tentar novamente" disabled={busy || !quote} onPress={request} /></View>}
-      {!to && (favorites.length + recents.length + landmarks(from || here).length > 0) && <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" style={{ marginBottom: 8 }}>
-        {[...favorites.map((p) => [p, 'star']), ...recents.filter((r) => !favorites.some((f) => f.text === r.text)).map((p) => [p, 'history']).slice(0, 5), ...landmarks(from || here).slice(0, 7).map((p) => [p, p.icon])].map(([p, icon]) => (
+      {!to && (favorites.length + recents.length + landmarks(from || here || city).length > 0) && <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" style={{ marginBottom: 8 }}>
+        {[...favorites.map((p) => [p, 'star']), ...recents.filter((r) => !favorites.some((f) => f.text === r.text)).map((p) => [p, 'history']).slice(0, 5), ...landmarks(from || here || city).slice(0, 7).map((p) => [p, p.icon])].map(([p, icon]) => (
           <TouchableOpacity key={icon + p.text} accessibilityRole="button" onPress={() => setTo(p)} style={{ flexDirection: 'row', gap: 8, alignItems: 'center', backgroundColor: C.panel, borderRadius: 14, paddingVertical: 12, paddingHorizontal: 14, marginRight: 8 }}>
             <Icon name={icon} size={18} color={C.muted} /><Text numberOfLines={1} style={{ color: C.white, maxWidth: 170 }}>{short(p)[0]}</Text>
           </TouchableOpacity>))}
@@ -214,12 +217,12 @@ function NewRide({ name, me, recents, favorites, target, center, setMap, reload,
       <View style={{ flexDirection: to ? 'column' : 'row', gap: to ? 8 : 10 }}>
         {[['moto', 'Moto', '1 pessoa'], ['car', 'Carro', 'até 4 pessoas']].map(([v, label, seats]) => { const on = category === v; return (
           <TouchableOpacity key={v} accessibilityRole="button" accessibilityState={{ selected: on }} onPress={() => setCategory(v)}
-            style={[{ backgroundColor: on ? '#1f0d11' : C.panel, borderRadius: 18, borderWidth: 2, borderColor: on ? C.red : '#232326' }, to ? { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8, paddingHorizontal: 12 } : { flex: 1, alignItems: 'center', padding: 10 }]}>
+            style={[{ backgroundColor: on ? C.tint : C.panel, borderRadius: 18, borderWidth: 2, borderColor: on ? C.ink : C.edge }, to ? { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8, paddingHorizontal: 12 } : { flex: 1, alignItems: 'center', padding: 10 }]}>
             <Image source={ART[v]} resizeMode="contain" style={to ? { width: 96, height: 55 } : { width: 124, height: 71 }} />
             {to ? <>
               <View style={{ flex: 1 }}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}><Text style={{ color: C.white, fontWeight: '800', fontSize: 16 }}>{label}</Text>
-                  {fast === v && <Text style={{ color: C.white, backgroundColor: C.red, borderRadius: 7, paddingHorizontal: 7, paddingVertical: 2, fontSize: 11, fontWeight: '800', overflow: 'hidden' }}>Mais rápido</Text>}</View>
+                  {fast === v && <Text style={{ color: C.on, backgroundColor: C.red, borderRadius: 7, paddingHorizontal: 7, paddingVertical: 2, fontSize: 11, fontWeight: '800', overflow: 'hidden' }}>Mais rápido</Text>}</View>
                 <Text style={{ color: C.muted, fontSize: 12, marginTop: 2 }}>{seats}</Text>
                 <Text style={{ color: C.muted, fontSize: 12 }}>{eta[v] ? `${eta[v]} min · ${clock(eta[v])}` : near(v)}</Text>
               </View>
@@ -234,7 +237,7 @@ function NewRide({ name, me, recents, favorites, target, center, setMap, reload,
       </View>
       {!!to && <>
         {quote && <Text style={[s.muted, { textAlign: 'center', marginTop: 6, marginBottom: 0 }]}>{Number(quote[category].distance_km).toFixed(1).replace('.', ',')} km pelas ruas · preço fechado{prices?.surge_on ? ` · +${Number(prices.surge_percent)}% (chuva ou horário de pico)` : ''}</Text>}
-        {Number(quote?.[category].debt) > 0 && <Text style={{ color: '#ffbf73', fontSize: 13, textAlign: 'center', marginTop: 4 }}>Inclui {money(quote[category].debt)} de taxa de cancelamento da corrida anterior. Ela vai para o motorista que foi buscar você.</Text>}
+        {Number(quote?.[category].debt) > 0 && <Text style={{ color: C.amber, fontSize: 13, textAlign: 'center', marginTop: 4 }}>Inclui {money(quote[category].debt)} de taxa de cancelamento da corrida anterior. Ela vai para o motorista que foi buscar você.</Text>}
         <Choice value={payment} onChange={setPayment} options={[['pix', 'Pix'], ['cash', 'Dinheiro']]} />
         <Text style={{ color: C.muted, fontSize: 12, textAlign: 'center', marginBottom: 2 }}>{payment === 'cash' ? 'Pague diretamente ao motorista no destino.' : prices?.pix_direct === false ? 'O código Pix aparece aqui quando ele chegar.' : 'Pague diretamente ao motorista no destino. A chave Pix aparece aqui durante a viagem.'}</Text>
         {payment === 'cash' && !!quote && <Chips value={change} onChange={setChange} options={[[0, 'Sem troco'], ...[20, 50, 100].filter((n) => n > quote[category].fare).map((n) => [n, `Troco p/ ${n}`])]} />}
@@ -246,7 +249,7 @@ function NewRide({ name, me, recents, favorites, target, center, setMap, reload,
         </View> : <Text accessibilityRole="button" onPress={() => setOther({ name: '', phone: '' })} style={{ color: C.white, textAlign: 'center', textDecorationLine: 'underline', paddingVertical: 6 }}>Pedir para outra pessoa</Text>}
       </>}
       </ScrollView>
-      {!!to && <View style={{ paddingHorizontal: 16, paddingTop: 4, paddingBottom: 8, borderTopWidth: 1, borderColor: '#1d1d20' }}>
+      {!!to && <View style={{ paddingHorizontal: 16, paddingTop: 4, paddingBottom: 8, borderTopWidth: 1, borderColor: C.edge }}>
         {error ? <><Text style={s.bold}>{error}</Text><Btn title="Calcular de novo" secondary onPress={() => setRetry((n) => n + 1)} /></>
           : <Btn title={busy ? 'Pedindo…' : quote ? `Pedir ${category === 'moto' ? 'moto' : 'carro'} · ${money(quote[category].fare)}` : from ? 'Calculando…' : 'Escolha a partida'} disabled={busy || !quote} onPress={request} />}
       </View>}
@@ -263,7 +266,7 @@ function Favorites({ favorites, recents, me, onStar, onGo, onForget }) {
     <Page title="Favoritos" top={top}>
       {!favorites.length && <Text style={s.muted}>Toque no + para guardar um lugar aonde você vai sempre.</Text>}
       <Btn title="Adicionar favorito" secondary onPress={() => setAdding(true)} />
-      {favorites.map((p) => <PlaceRow key={p.id} icon="star" color={C.red} title={short(p)[0]} detail={short(p)[1]} onPress={() => onGo(p)} right={act('trash-can-outline', 'Remover', () => toggle(p))} />)}
+      {favorites.map((p) => <PlaceRow key={p.id} icon="star" color={C.ink} title={short(p)[0]} detail={short(p)[1]} onPress={() => onGo(p)} right={act('trash-can-outline', 'Remover', () => toggle(p))} />)}
       {!!others.length && <Text style={s.heading}>Lugares recentes</Text>}
       {others.map((p) => <PlaceRow key={p.text} icon="history" title={short(p)[0]} detail={short(p)[1]} onPress={() => onGo(p)} right={<View style={{ flexDirection: 'row' }}>{act('plus-circle-outline', 'Salvar', () => toggle(p))}{act('trash-can-outline', 'Excluir', () => onForget(p))}</View>} />)}
       {!favorites.length && !others.length && <Text style={s.muted}>Seus lugares aparecem aqui depois da primeira corrida.</Text>}
@@ -354,7 +357,7 @@ function ActiveRide({ ride, reload, setMap }) {
           {ride.status === 'accepted' && !!dist && <Text style={{ color: C.green, fontWeight: '800', fontSize: 16 }}>Chega em cerca de {minutesFor(away)} min · a {dist}</Text>}
           {ride.status === 'in_progress' && !!dist && <Text style={{ color: C.green, fontWeight: '800', fontSize: 16 }}>Faltam cerca de {minutesFor(away)} min · {dist}</Text>}
         </View>
-        {ride.status === 'requested' ? <ActivityIndicator size="large" color={C.red} /> : <Icon name={ride.category === 'moto' ? 'motorbike' : 'car'} size={40} color={C.red} />}
+        {ride.status === 'requested' ? <ActivityIndicator size="large" color={C.ink} /> : <Icon name={ride.category === 'moto' ? 'motorbike' : 'car'} size={40} color={C.ink} />}
       </View>
       {ride.status === 'requested' && !!near && <Text style={s.muted}>{near.length ? `Chamando ${near.length} ${near.length === 1 ? veh[0] : veh[1]} perto de você. Chega em ~${minutesFor(kmBetween({ lat: ride.pickup_lat, lng: ride.pickup_lng }, near[0]))} min.`
         : `No momento, ${veh[2]} por perto. Avisamos quem ficar online.`} Procurando até {String(ring).replace('.', ',')} km · faltam {Math.max(0, 60 - waited)} s</Text>}
@@ -366,14 +369,14 @@ function ActiveRide({ ride, reload, setMap }) {
       </View>
       {contact && <>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 8 }}>
-          {photo ? <Image source={{ uri: photo }} accessibilityLabel="Foto do motorista" style={{ width: 64, height: 64, borderRadius: 32, backgroundColor: C.panel }} /> : <View style={{ width: 64, height: 64, borderRadius: 32, backgroundColor: '#262626', alignItems: 'center', justifyContent: 'center' }}><Icon name="account" size={34} /></View>}
-          <View style={{ flex: 1 }}><Text style={{ color: C.white, fontWeight: '800', fontSize: 17 }}>{contact.name || 'Motorista'}</Text><Text style={{ color: C.muted }}>{score}</Text>{!!contact.praise?.length && <Text style={{ color: '#ffc928', marginTop: 2 }}>{contact.praise.join(' · ')}</Text>}</View></View>
+          {photo ? <Image source={{ uri: photo }} accessibilityLabel="Foto do motorista" style={{ width: 64, height: 64, borderRadius: 32, backgroundColor: C.panel }} /> : <View style={{ width: 64, height: 64, borderRadius: 32, backgroundColor: C.circle, alignItems: 'center', justifyContent: 'center' }}><Icon name="account" size={34} /></View>}
+          <View style={{ flex: 1 }}><Text style={{ color: C.white, fontWeight: '800', fontSize: 17 }}>{contact.name || 'Motorista'}</Text><Text style={{ color: C.muted }}>{score}</Text>{!!contact.praise?.length && <Text style={{ color: C.gold, marginTop: 2 }}>{contact.praise.join(' · ')}</Text>}</View></View>
         <View style={[s.card, { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }]}><Text style={{ color: C.white, flex: 1 }}>{contact.vehicle_model}</Text>
-          <Text style={{ color: '#111', backgroundColor: C.white, borderRadius: 6, paddingHorizontal: 10, paddingVertical: 4, fontWeight: '900', fontSize: 18, letterSpacing: 1.5 }}>{contact.plate}</Text></View>
+          <Text style={{ color: '#111', backgroundColor: '#fff', borderWidth: 1, borderColor: '#8a8a8a', borderRadius: 6, paddingHorizontal: 10, paddingVertical: 4, fontWeight: '900', fontSize: 18, letterSpacing: 1.5 }}>{contact.plate}</Text></View>
         {ride.status !== 'in_progress' && <View style={[s.card, { flexDirection: 'row', alignItems: 'center', gap: 12, borderColor: C.green }]}><Text style={{ color: C.white, flex: 1 }}>Confira a placa e fale este código ao motorista para começar:</Text>
           <Text style={{ color: C.green, fontWeight: '900', fontSize: 30, letterSpacing: 3 }}>{rideCode(ride.id)}</Text></View>}
         <View style={s.row}><View style={{ flex: 1 }}><Btn title="Compartilhar corrida" secondary onPress={() => run(share)} /></View><View style={{ flex: 1 }}><Btn title="Ajuda" secondary onPress={() => run(help)} /></View></View>
-        <TouchableOpacity accessibilityRole="button" onPress={() => Linking.openURL('tel:190')} style={{ flexDirection: 'row', gap: 10, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: C.red, borderRadius: 16, paddingVertical: 11, marginVertical: 6 }}><Icon name="phone-alert" color={C.red} /><Text style={{ color: C.white, fontWeight: '800' }}>Emergência: ligar 190</Text></TouchableOpacity>
+        <TouchableOpacity accessibilityRole="button" onPress={() => Linking.openURL('tel:190')} style={{ flexDirection: 'row', gap: 10, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: C.danger, borderRadius: 16, paddingVertical: 11, marginVertical: 6 }}><Icon name="phone-alert" color={C.danger} /><Text style={{ color: C.white, fontWeight: '800' }}>Emergência: ligar 190</Text></TouchableOpacity>
         {!!contact.phone && <Btn title="Ligar para o motorista" secondary onPress={() => Linking.openURL('tel:' + contact.phone)} />}
       </>}
       {!!contact && <QuickChat ride={ride} options={ride.status === 'in_progress' ? [] : ['Estou descendo', 'Estou na frente', 'Estou de camisa clara', 'Estou de camisa escura', 'Me espera 2 minutos', 'Não estou te achando']} />}
@@ -396,7 +399,7 @@ function ActiveRide({ ride, reload, setMap }) {
       {ride.status !== 'in_progress' && <Btn title="Cancelar corrida" secondary disabled={busy} onPress={cancel} />}
       {leaving && <Sheet title="Por que vai cancelar?" onClose={() => setLeaving(false)}>
         <Text style={s.muted}>{ride.status === 'arrived' ? 'O motorista já chegou e gastou combustível para vir.' : 'O motorista já está vindo e gasta combustível.'} {charged ? `Cancelar agora custa ${money(fee)}, cobrados na sua próxima corrida. O valor vai para ele. Se o motorista pediu para cancelar ou o veículo é outro, é grátis.` : 'Cancelar agora é grátis.'} Quem cancela 3 vezes assim em 2 horas fica um tempo sem poder pedir.</Text>
-        {['O motorista está demorando', 'O motorista pediu para cancelar', 'Coloquei o endereço errado', 'O veículo ou a placa é outro', 'Desisti da corrida'].map((t) => <PlaceRow key={t} icon="close-circle-outline" color={C.red} title={t} onPress={busy ? undefined : () => drop('Passageiro: ' + t)} />)}
+        {['O motorista está demorando', 'O motorista pediu para cancelar', 'Coloquei o endereço errado', 'O veículo ou a placa é outro', 'Desisti da corrida'].map((t) => <PlaceRow key={t} icon="close-circle-outline" color={C.danger} title={t} onPress={busy ? undefined : () => drop('Passageiro: ' + t)} />)}
         <Btn title="Continuar com a corrida" onPress={() => setLeaving(false)} />
       </Sheet>}
     </>

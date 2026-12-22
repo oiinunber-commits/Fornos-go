@@ -46,7 +46,7 @@ function Drivers({ d, load, top }) {
 }
 function DriverCard({ x, balance, load }) {
   const [busy, run] = useAction(), [ask, setAsk] = useState(null), [text, setText] = useState('');
-  const p = x.profile || {}, state = { pending: ['Aguardando análise', '#ffbf73'], approved: ['Aprovado', C.green], rejected: ['Reprovado', C.red] }[x.application_status];
+  const p = x.profile || {}, state = { pending: ['Aguardando análise', C.amber], approved: ['Aprovado', C.green], rejected: ['Reprovado', C.danger] }[x.application_status];
   // link temporário: os documentos continuam privados
   const doc = (path) => run(async () => { const { data, error } = await supabase.storage.from('driver-documents').createSignedUrl(path, 120); if (error) throw new Error('Não foi possível abrir'); await Linking.openURL(data.signedUrl); });
   const call = (fn, args) => run(async () => { await rpc(fn, args); setAsk(null); setText(''); await load(); });
@@ -60,7 +60,7 @@ function DriverCard({ x, balance, load }) {
   const half = (el) => <View style={{ flex: 1 }}>{el}</View>;
   return (
     <View style={s.card}>
-      <Text style={{ color: p.is_blocked ? C.red : state[1], fontWeight: '700' }}>{p.is_blocked ? 'Bloqueado' : state[0]}{x.is_online ? ' · online agora' : ''}</Text>
+      <Text style={{ color: p.is_blocked ? C.danger : state[1], fontWeight: '700' }}>{p.is_blocked ? 'Bloqueado' : state[0]}{x.is_online ? ' · online agora' : ''}</Text>
       <Text style={[s.bold, { fontSize: 18, marginTop: 4 }]}>{p.full_name || p.email}</Text>
       <Text style={s.muted}>{x.vehicle_type === 'moto' ? 'Moto' : 'Carro'} · {x.vehicle_model} · {x.plate}{'\n'}{p.phone || 'sem telefone'} · enviado em {when(x.submitted_at)}{x.rejection_reason ? `\nMotivo: ${x.rejection_reason}` : ''}</Text>
       <View style={s.row}>
@@ -68,12 +68,12 @@ function DriverCard({ x, balance, load }) {
         {!!x.photo_path && half(<Btn title="Ver foto" secondary disabled={busy} onPress={() => doc(x.photo_path)} />)}
         {!!x.vehicle_document_path && half(<Btn title="Ver CRLV" secondary disabled={busy} onPress={() => doc(x.vehicle_document_path)} />)}
       </View>
-      {x.record_path ? <Btn title="Ver antecedentes" secondary disabled={busy} onPress={() => doc(x.record_path)} /> : 'record_path' in x && !x.approved && <Text style={{ color: '#ffbf73', marginVertical: 6 }}>Falta a certidão de antecedentes criminais.</Text>}
+      {x.record_path ? <Btn title="Ver antecedentes" secondary disabled={busy} onPress={() => doc(x.record_path)} /> : 'record_path' in x && !x.approved && <Text style={{ color: C.amber, marginVertical: 6 }}>Falta a certidão de antecedentes criminais.</Text>}
       <View style={s.row}>
         {!x.approved && half(<Btn title="Aprovar" disabled={busy} onPress={() => confirm('Aprovar motorista?', `${p.full_name} poderá receber corridas.`, () => call('admin_review_driver', { p_driver: x.user_id, p_approve: true, p_submitted_at: x.submitted_at }))} />)}
         {x.application_status !== 'rejected' && half(<Btn title="Reprovar" secondary disabled={busy} onPress={() => setAsk(ask === 'reject' ? null : 'reject')} />)}
       </View>
-      {x.approved && <Line label="Saldo na carteira" value={money(balance)} color={balance < 0 ? C.red : C.white} />}
+      {x.approved && <Line label="Saldo na carteira" value={money(balance)} color={balance < 0 ? C.danger : C.white} />}
       <View style={s.row}>
         {half(<Btn title={p.is_blocked ? 'Desbloquear' : 'Bloquear'} secondary onPress={() => setAsk(ask === 'block' ? null : 'block')} />)}
         {half(<Btn title={busy ? 'Aguarde…' : 'Excluir'} secondary disabled={busy} onPress={erase} />)}
@@ -96,7 +96,7 @@ function Money({ d, load, top }) {
         <Text style={[s.price, { fontSize: 36, marginVertical: 0, color: C.green }]}>{money(f.fees_month)}</Text>
         <Line label="Corridas concluídas no mês" value={String(f.rides_month)} />
         <Line label="Sua taxa desde o início" value={money(f.fees_total)} />
-        <Line label="Saldo dos motoristas (não é seu)" value={money(f.owed_to_drivers)} color="#ffbf73" />
+        <Line label="Saldo dos motoristas (não é seu)" value={money(f.owed_to_drivers)} color={C.amber} />
         <Line label="Saques aguardando" value={money(f.pending_payouts)} />
       </View>
       <Text style={s.note}>O passageiro paga direto ao motorista. No seu Mercado Pago caem só as recargas, e a sua taxa sai desse crédito a cada corrida. As tarifas do Mercado Pago não estão descontadas aqui.</Text>
@@ -104,7 +104,7 @@ function Money({ d, load, top }) {
       {!open.length && <Text style={s.muted}>Nenhum saque aguardando.</Text>}
       {open.map((p) => <Payout key={p.id} p={p} name={name(p.driver_id)} load={load} />)}
       {!!owed.length && <Text style={s.heading}>Saldo por motorista</Text>}
-      {owed.map(([n, b], i) => <Line key={i} label={n} value={money(b)} color={b < 0 ? C.red : C.white} />)}
+      {owed.map(([n, b], i) => <Line key={i} label={n} value={money(b)} color={b < 0 ? C.danger : C.white} />)}
       {d.payouts.length > open.length && <Text style={s.heading}>Saques resolvidos</Text>}
       {d.payouts.filter((p) => p.status !== 'requested').map((p) => <Line key={p.id} label={`${name(p.driver_id)} · ${when(p.resolved_at)} · ${p.status === 'paid' ? 'pago' : 'devolvido'}`} value={money(p.amount)} />)}
     </Page>
@@ -249,7 +249,7 @@ function Rates({ d, load, top }) {
       <Text style={{ color: C.muted, marginTop: 8 }}>WhatsApp do suporte, com DDD (vazio esconde o botão)</Text>
       <Input keyboardType="phone-pad" value={f.support_whatsapp} onChangeText={(v) => setF({ ...f, support_whatsapp: v })} />
       {FLAGS.filter(([k]) => k in d.settings).map(([k, l]) => <View key={k} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10 }}><Text style={{ color: C.white, flex: 1 }}>{l}</Text>
-        <Switch value={f[k]} onValueChange={(v) => setF({ ...f, [k]: v })} trackColor={{ true: C.red, false: '#444' }} thumbColor="#fff" /></View>)}
+        <Switch value={f[k]} onValueChange={(v) => setF({ ...f, [k]: v })} trackColor={{ true: C.red, false: C.off }} thumbColor="#fff" /></View>)}
       <Btn title={busy ? 'Salvando…' : 'Salvar ajustes'} disabled={busy} onPress={save} />
       <Cities base={d.settings} />
     </Page>

@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
+import { HOME_CITY } from './theme';
 import * as Location from 'expo-location';
 import { WebView } from './MapView';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -59,7 +60,7 @@ window.show=function(d){if(!map)return;var first=!last.seen,was=last.picking;las
  if(!d.driver)put('v',null);else if(!k.v)put('v',d.driver,function(){return el('<div>'+VEH[d.vehicle==='car'?'car':'moto']+'</div>','v')});else drive(d.driver);
  draw();var ni=JSON.stringify(d.nearby||[]);if(ni!==nearId){nearId=ni;near.forEach(function(x){x.remove()});near=(d.nearby||[]).map(function(n){return new maplibregl.Marker({element:el(VEH[n.category==='car'?'car':'moto'],'n')}).setLngLat([n.lng,n.lat]).addTo(map)})}
  if(d.picking){if(!was&&d.center)map.jumpTo({center:ll(d.center),zoom:16.5});if(!was){sent='';setTimeout(center,300)}fitted='pick';return}
- var id=JSON.stringify([!!d.me,!!d.home,!!d.searching,d.pickup,d.dest,!!d.driver,d.focus,!!d.route,Math.round(d.bottom/8),!!(d.nearby&&d.nearby.length)]);
+ var id=JSON.stringify([!!d.me,d.home&&d.home.join(),!!d.searching,d.pickup,d.dest,!!d.driver,d.focus,!!d.route,Math.round(d.bottom/8),!!(d.nearby&&d.nearby.length)]);
  if(id!==fitted){fitted=id;free=false;fit(first?0:700)}
  else if(!free&&d.driver&&d.focus){var s=map.project(ll(d.driver));if(s.x<30||s.x>innerWidth-30||s.y<d.top+20||s.y>innerHeight-d.bottom-20)fit()}};
 function line(){if(!map.getStyle()||!map.getLayer)return;var c=last.picking?[]:last.route||[],id=c.length+'|'+c[0]+'|'+c[c.length-1];if(id===lineId)return;var g={type:'Feature',properties:{},geometry:{type:'LineString',coordinates:c.length>1?c:[]}};
@@ -87,7 +88,7 @@ const LAST = 'ultima-posicao';
 /** Onde a pessoa estava da última vez: só serve para o mapa já abrir na cidade certa. */
 export function useLastPosition(me) {
   const [home, setHome] = useState(null);
-  useEffect(() => { AsyncStorage.getItem(LAST).then((v) => v && setHome(JSON.parse(v))).catch(() => {}); }, []);
+  useEffect(() => { AsyncStorage.getItem(LAST).then((v) => setHome(v ? JSON.parse(v) : [HOME_CITY.lat, HOME_CITY.lng])).catch(() => {}); }, []);
   const spot = me && me.map((n) => n.toFixed(3)).join();
   useEffect(() => { if (me) AsyncStorage.setItem(LAST, JSON.stringify(me)).catch(() => {}); }, [spot]);
   return home;

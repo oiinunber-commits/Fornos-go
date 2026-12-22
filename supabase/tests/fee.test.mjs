@@ -65,6 +65,7 @@ test('preço por cidade: vale onde começa; fora dela, o geral; só administrado
   await assert.rejects(add(adm, 'ulianópolis ', -3.75, -47.49), /duplicate/);
   const [u] = await as(p, `select * from quote_ride('moto',-3.75,-47.49,-3.77,-47.49)`); assert.equal(u.fare, +(10 + 2 * u.distance_km).toFixed(2));
   assert.equal((await as(p, `select * from price_at(-3.75,-47.49)`))[0].city, 'Ulianópolis'); assert.equal((await as(p, `select * from price_at(-2.99,-47.35)`))[0].city, null);
+  assert.deepEqual(Object.keys((await as(p, `select * from service_cities()`)).find((c) => c.name === 'Ulianópolis')), ['name', 'lat', 'lng']);
   assert.equal((await as(p, `select * from city_prices`)).length, 0); assert.equal((await as(p, `select * from price_at(null,null)`))[0].moto_base, (await sql(`select moto_base m from platform_settings`))[0].m);
 });
 test('sem foto não fica online; ficar offline continua livre', async () => {

@@ -7,6 +7,7 @@ import { rpc, savedSession, supabase } from './src/lib/supabase';
 import { stopFollowing } from './src/lib/acompanha';
 import { useOnline } from './src/lib/net';
 import { stopTracking } from './src/lib/tracking';
+import { loadPrefs, onPrefs } from './src/theme';
 import { ART, Btn, C, Connecting, Page, s, Wide } from './src/ui';
 import Auth, { Complete } from './src/screens/Auth';
 import Passenger from './src/screens/Passenger';
@@ -74,13 +75,16 @@ function Offline() {
   const { top } = useSafeAreaInsets();
   if (useOnline()) return null;
   return <View accessibilityLiveRegion="polite" pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, paddingTop: top + 5, paddingBottom: 7, backgroundColor: '#b3580a', alignItems: 'center', elevation: 30, zIndex: 30 }}>
-    <Text style={{ color: C.white, fontWeight: '800' }}>Sem internet, tentando reconectar…</Text></View>;
+    <Text style={{ color: '#fff', fontWeight: '800' }}>Sem internet, tentando reconectar…</Text></View>;
 }
 
 // link de acompanhar: .../app/#acompanhar=codigo
 const following = Platform.OS === 'web' && (window.location.hash.match(/acompanhar=([0-9a-f]{64})/) || [])[1];
 
 export default function App() {
+  // trocar o tema redesenha tudo, sem fechar a tela em que a pessoa está
+  const [, redraw] = useState(0);
+  useEffect(() => { const off = onPrefs(() => redraw((n) => n + 1)); loadPrefs(); return off; }, []);
   return (
     <SafeAreaProvider>
       <View style={{ flex: 1, backgroundColor: C.bg }}><StatusBar style="light" />{following ? <Follow token={following} /> : <Root />}<Offline /></View>

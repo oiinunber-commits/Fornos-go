@@ -4,7 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { searchPlaces } from './lib/places';
 import { landmarks, nomeCerto } from './lib/pontos';
 import { supabase } from './lib/supabase';
-import { C, Icon, PlaceRow, s } from './ui';
+import { Bar, C, Icon, PlaceRow, s } from './ui';
 
 export const short = (p) => { const [a, ...b] = nomeCerto(p?.text, p).split(', '); return [a, b.join(', ')]; };
 
@@ -26,9 +26,10 @@ export default function SearchScreen({ field, near, recents, favorites, onPick, 
   const saved = (icon) => (p) => <PlaceRow key={icon + p.text} icon={icon} title={short(p)[0]} detail={short(p)[1]} onPress={() => onPick(p)} />;
   return (
     <View style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: C.bg, paddingTop: top }}>
+      <Bar />
       <View style={{ flexDirection: 'row', alignItems: 'center', padding: 12, gap: 10 }}>
         <TouchableOpacity accessibilityLabel="Voltar" onPress={onClose} style={{ padding: 6 }}><Icon name="arrow-left" size={26} /></TouchableOpacity>
-        <TextInput autoFocus style={[s.input, { flex: 1, marginVertical: 0, borderColor: field === 'from' ? C.green : C.red }]} placeholderTextColor="#888"
+        <TextInput autoFocus style={[s.input, { flex: 1, marginVertical: 0, borderColor: field === 'from' ? C.green : C.red }]} placeholderTextColor={C.hint}
           placeholder={{ from: 'Onde buscar você?', fav: 'Qual lugar quer guardar?', city: 'Qual cidade?' }[field] || 'Para onde vamos?'} value={text} onChangeText={setText} />
         {loading && <ActivityIndicator color={C.white} />}
       </View>

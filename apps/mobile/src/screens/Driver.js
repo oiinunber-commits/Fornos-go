@@ -118,7 +118,7 @@ function usePhoto(userId, reload) {
 function Photo({ driver, busy, pick }) {
   const [url, setUrl] = useState(null);
   useEffect(() => { if (driver.photo_path) photoUrl(driver.photo_path).then(setUrl, () => {}); }, [driver.photo_path]);
-  return <PlaceRow icon="camera" color={driver.photo_path ? C.white : '#ffbf73'} title={driver.photo_path ? 'Sua foto' : 'Falta sua foto'} detail={busy ? 'Enviando…' : driver.photo_path ? 'Toque para trocar' : 'O passageiro confere no embarque. Toque para enviar.'} onPress={busy ? undefined : pick}
+  return <PlaceRow icon="camera" color={driver.photo_path ? C.white : C.amber} title={driver.photo_path ? 'Sua foto' : 'Falta sua foto'} detail={busy ? 'Enviando…' : driver.photo_path ? 'Toque para trocar' : 'O passageiro confere no embarque. Toque para enviar.'} onPress={busy ? undefined : pick}
     right={url && <Image source={{ uri: url }} style={{ width: 48, height: 48, borderRadius: 24 }} />} />;
 }
 
@@ -172,8 +172,8 @@ function Available({ userId, driver, reload, onWallet, lastDone, today }) {
         </View>
       ))}
       <Text style={s.muted}>{driver.is_online ? 'O celular toca quando aparecer uma corrida perto, mesmo com a tela apagada.' : 'Fique online para receber corridas.'}</Text>
-      {low && <PlaceRow icon="wallet" color="#ffbf73" title={Number(wallet.cash_limit) > 0 ? 'Crédito acabando' : 'Sem crédito'} detail={Number(wallet.cash_limit) > 0 ? `Só cobre corridas de até ${money(wallet.cash_limit)}. Toque para recarregar.` : 'Recarregue para receber corridas. Toque aqui.'} onPress={onWallet} />}
-      {pix?.direct && !pix.pix_key && <PlaceRow icon="cash-fast" color="#ffbf73" title="Falta sua chave Pix" detail="Sem ela você não recebe corridas em Pix. Toque para cadastrar." onPress={onWallet} />}
+      {low && <PlaceRow icon="wallet" color={C.amber} title={Number(wallet.cash_limit) > 0 ? 'Crédito acabando' : 'Sem crédito'} detail={Number(wallet.cash_limit) > 0 ? `Só cobre corridas de até ${money(wallet.cash_limit)}. Toque para recarregar.` : 'Recarregue para receber corridas. Toque aqui.'} onPress={onWallet} />}
+      {pix?.direct && !pix.pix_key && <PlaceRow icon="cash-fast" color={C.amber} title="Falta sua chave Pix" detail="Sem ela você não recebe corridas em Pix. Toque para cadastrar." onPress={onWallet} />}
       {!!toRate && <Rate by="driver" ride={toRate} onDone={() => setToRate(null)} />}
       {'photo_path' in driver && <Photo driver={driver} busy={sending} pick={pickPhoto} />}
     </>
@@ -210,7 +210,7 @@ function Trip({ ride, name, reload, setMap }) {
       <Text style={[s.price, { marginTop: 0 }]}>{STATUS_DRIVER[ride.status]}</Text>
       <Text style={s.bold}>{nomeCerto(ride.origin_text, startOf(ride))} → {nomeCerto(ride.destination_text, startOf(ride))}</Text>
       <Text style={s.muted}>{money(ride.estimated_fare)} · {cash ? `Receber em dinheiro no destino${ride.change_for ? `, leve troco para ${money(ride.change_for)}` : ''}` : direct ? 'Pix na sua chave, no destino' : c?.pix_paid ? 'Pix pago ✓' : ride.status === 'accepted' ? 'Pix na sua chegada' : 'Aguardando o Pix do passageiro'}</Text>
-      {Number(ride.debt_fee) > 0 && <Text style={{ color: '#ffbf73', marginBottom: 8 }}>O valor inclui {money(ride.debt_fee)} de uma taxa de cancelamento antiga. Você recebe do passageiro, e esses {money(ride.debt_fee)} saem do seu crédito para o outro motorista.</Text>}
+      {Number(ride.debt_fee) > 0 && <Text style={{ color: C.amber, marginBottom: 8 }}>O valor inclui {money(ride.debt_fee)} de uma taxa de cancelamento antiga. Você recebe do passageiro, e esses {money(ride.debt_fee)} saem do seu crédito para o outro motorista.</Text>}
       {c && <>
         <Text style={s.bold}>{c.name}</Text>
         {!!c.phone && <Btn title="Ligar para o passageiro" secondary onPress={() => Linking.openURL('tel:' + c.phone)} />}

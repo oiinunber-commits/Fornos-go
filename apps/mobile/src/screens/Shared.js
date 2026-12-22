@@ -4,7 +4,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { deleteAccount, rpc, supabase } from '../lib/supabase';
 import { nomeCerto, startOf } from '../lib/pontos';
 import { notify } from '../lib/notify';
-import { ART, Btn, C, Chips, Icon, Input, keep, money, Page, PlaceRow, rideCode, s, Sheet, STATUS, useAction, usePolling, when, Wide } from '../ui';
+import Settings from './Settings';
+import { ART, Bar, Btn, C, Chips, Icon, Input, keep, money, Page, PlaceRow, rideCode, s, Sheet, STATUS, useAction, usePolling, when, Wide } from '../ui';
 
 
 const PROBLEMS = {
@@ -26,7 +27,7 @@ function Report({ ride, by, onClose }) {
       <Text style={s.muted}>{place(ride.destination_text, ride)} · {when(ride.created_at)} · código {rideCode(ride.id)}</Text>
       {PROBLEMS[by].map((t) => (
         <TouchableOpacity key={t} accessibilityRole="radio" accessibilityState={{ checked: what === t }} onPress={() => setWhat(t)} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12 }}>
-          <Icon name={what === t ? 'radiobox-marked' : 'radiobox-blank'} color={what === t ? C.red : C.muted} /><Text style={{ color: C.white, fontSize: 16, flex: 1 }}>{t}</Text>
+          <Icon name={what === t ? 'radiobox-marked' : 'radiobox-blank'} color={what === t ? C.ink : C.muted} /><Text style={{ color: C.white, fontSize: 16, flex: 1 }}>{t}</Text>
         </TouchableOpacity>))}
       <Input placeholder="Conte o que aconteceu (opcional)" multiline maxLength={500} value={more} onChangeText={setMore} />
       <Btn title={busy ? 'Abrindo…' : 'Enviar pelo WhatsApp'} disabled={busy || (!what && !more.trim())} onPress={send} />
@@ -63,16 +64,16 @@ export function Activity({ rides, driver, onRepeat, favorites = [], onStar, onHi
                 <Image source={ART[r.category === 'car' ? 'car' : 'moto']} resizeMode="contain" style={{ width: 62, height: 38 }} />
                 <View style={{ flex: 1 }}><Text style={{ color: C.white, fontSize: 19, fontWeight: '900' }}>{money(r.final_fare ?? r.estimated_fare)}</Text>
                   <Text style={{ color: C.muted, fontSize: 12 }}>{when(r.created_at)}</Text></View>
-                <Text style={{ color: r.status === 'completed' ? C.green : r.status === 'cancelled' ? '#ff7480' : '#ffc928', fontWeight: '800' }}>{STATUS[r.status]}</Text>
+                <Text style={{ color: r.status === 'completed' ? C.green : r.status === 'cancelled' ? C.pale : C.gold, fontWeight: '800' }}>{STATUS[r.status]}</Text>
               </View>
               <View style={{ flexDirection: 'row', gap: 10 }}><Icon name="circle-outline" color={C.green} size={18} /><Text style={[s.bold, { flex: 1 }]}>{place(r.origin_text, r)}</Text></View>
-              <View style={{ flexDirection: 'row', gap: 10 }}><Icon name="flag-checkered" color={C.red} size={18} /><Text style={[s.bold, { flex: 1 }]}>{place(r.destination_text, r)}</Text></View>
+              <View style={{ flexDirection: 'row', gap: 10 }}><Icon name="flag-checkered" color={C.danger} size={18} /><Text style={[s.bold, { flex: 1 }]}>{place(r.destination_text, r)}</Text></View>
               {driver && r.driver_net != null && <Text style={[s.muted, { marginBottom: 0 }]}>Sua parte {money(r.driver_net)}</Text>}
               {/* o motorista só vê o código depois: antes ele precisa ouvir do passageiro */}
               {(over || !driver) && <Text style={[s.muted, { marginTop: 4, marginBottom: 4 }]}>{over ? 'Código da corrida' : 'Fale ao motorista o código'} <Text style={{ color: C.white, fontWeight: '900', letterSpacing: 1.5 }}>{rideCode(r.id)}</Text></Text>}
               {onRepeat && over && r.destination_lat != null && <Btn title="Ir de novo" secondary onPress={() => onRepeat({ lat: r.destination_lat, lng: r.destination_lng, text: r.destination_text })} />}
               {over && <View style={{ flexDirection: 'row' }}>
-                {!!onStar && r.destination_lat != null && <Act icon={star ? 'star' : 'star-outline'} color={star ? '#ffc928' : C.muted} label={star ? 'Favorito' : 'Favoritar'} onPress={() => onStar({ lat: r.destination_lat, lng: r.destination_lng, text: r.destination_text })} />}
+                {!!onStar && r.destination_lat != null && <Act icon={star ? 'star' : 'star-outline'} color={star ? C.gold : C.muted} label={star ? 'Favorito' : 'Favoritar'} onPress={() => onStar({ lat: r.destination_lat, lng: r.destination_lng, text: r.destination_text })} />}
                 {!!onHide && <Act icon="trash-can-outline" label="Excluir" onPress={() => hide(r)} />}
                 <Act icon="alert-circle-outline" label="Reportar problema" onPress={() => setReport(r)} />
               </View>}
@@ -91,7 +92,7 @@ export function Menu({ profile, onProfile, onSignOut }) {
   const { top } = useSafeAreaInsets();
   const mode = useContext(Mode);
   const [edit, setEdit] = useState(false), [f, setF] = useState({ full_name: profile.full_name, phone: profile.phone || '' });
-  const [support, setSupport] = useState(null), [busy, run] = useAction();
+  const [support, setSupport] = useState(null), [busy, run] = useAction(), [settings, setSettings] = useState(false);
   useEffect(() => { supabase.from('platform_settings').select('support_whatsapp').single().then(({ data }) => setSupport(data?.support_whatsapp)); }, []);
   const erase = () => Alert.alert('Excluir sua conta?', 'Apagamos seu nome, telefone, e-mail, favoritos, mensagens e documentos. As corridas feitas ficam guardadas sem o seu nome. Não dá para desfazer.', [{ text: 'Voltar', style: 'cancel' },
     { text: 'Continuar', style: 'destructive', onPress: () => Alert.alert('Tem certeza?', 'A conta será excluída agora.', [{ text: 'Voltar', style: 'cancel' }, { text: 'Excluir minha conta', style: 'destructive', onPress: () => run(deleteAccount) }]) }]);
@@ -104,7 +105,7 @@ export function Menu({ profile, onProfile, onSignOut }) {
   return (
     <Page title="Menu" top={top}>
       <View style={{ alignItems: 'center', marginBottom: 14 }}>
-        <View style={{ width: 92, height: 92, borderRadius: 46, borderWidth: 3, borderColor: C.red, backgroundColor: '#1f0d11', alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: C.white, fontSize: 38, fontWeight: '900' }}>{(profile.full_name || '?').trim().charAt(0).toUpperCase()}</Text></View>
+        <View style={{ width: 92, height: 92, borderRadius: 46, borderWidth: 3, borderColor: C.ink, backgroundColor: C.tint, alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: C.white, fontSize: 38, fontWeight: '900' }}>{(profile.full_name || '?').trim().charAt(0).toUpperCase()}</Text></View>
       </View>
       <View style={s.card}>
         <PlaceRow icon="account" title={profile.full_name || 'Seu nome'} detail={profile.phone || profile.email} onPress={() => setEdit(!edit)} right={<Icon name={edit ? 'close' : 'pencil'} color={C.muted} />} />
@@ -114,18 +115,20 @@ export function Menu({ profile, onProfile, onSignOut }) {
           <Btn title={busy ? 'Salvando…' : 'Salvar'} disabled={busy} onPress={save} />
         </>}
       </View>
-      {!!mode && mode.now !== 'driver' && profile.role !== 'driver' && <View style={[s.card, { flexDirection: 'row', alignItems: 'center', borderColor: C.red, backgroundColor: '#1f0d11' }]}>
+      {!!mode && mode.now !== 'driver' && profile.role !== 'driver' && <View style={[s.card, { flexDirection: 'row', alignItems: 'center', borderColor: C.ink, backgroundColor: C.tint }]}>
         <View style={{ flex: 1 }}><Text style={{ color: C.white, fontSize: 17, fontWeight: '800' }}>Tem moto ou carro?</Text><Text style={{ color: C.muted, marginTop: 2 }}>Rode com o FORNOS GO e receba direto do cliente.</Text></View>
         <Image source={ART.car} resizeMode="contain" style={{ width: 112, height: 58 }} />
       </View>}
       <View style={s.card}>
-        {!!mode && <PlaceRow icon={mode.now === 'driver' ? 'seat-passenger' : 'steering'} color={C.red} title={mode.now === 'driver' ? 'Mudar para modo cliente' : profile.role === 'driver' ? 'Mudar para modo motorista' : 'Quero trabalhar como motorista'}
+        {!!mode && <PlaceRow icon={mode.now === 'driver' ? 'seat-passenger' : 'steering'} color={C.ink} title={mode.now === 'driver' ? 'Mudar para modo cliente' : profile.role === 'driver' ? 'Mudar para modo motorista' : 'Quero trabalhar como motorista'}
           detail={mode.now === 'driver' ? 'Você fica offline e pede corridas' : profile.role === 'driver' ? 'Receber corridas' : 'Envie os documentos do veículo e a CNH'} onPress={() => run(() => mode.change(mode.now === 'driver' ? 'passenger' : 'driver'))} />}
         {!!support && <PlaceRow icon="whatsapp" color={C.green} title="Suporte" detail="Falar no WhatsApp" onPress={() => Linking.openURL('https://wa.me/' + support)} />}
+        <PlaceRow icon="palette" title="Configurações" detail={mode?.now === 'passenger' ? 'Cidade, tema e cor do aplicativo' : 'Tema e cor do aplicativo'} onPress={() => setSettings(true)} />
         <PlaceRow icon="cog" title="Permissões do aplicativo" detail="Localização e notificações" onPress={() => Linking.openSettings()} />
-        <PlaceRow icon="logout" color={C.red} title="Sair" onPress={() => run(onSignOut)} />
+        <PlaceRow icon="logout" color={C.danger} title="Sair" onPress={() => run(onSignOut)} />
       </View>
       {profile.role !== 'admin' && <Text accessibilityRole="button" onPress={erase} style={{ color: C.muted, textDecorationLine: 'underline', textAlign: 'center', paddingVertical: 14 }}>{busy ? 'Aguarde…' : 'Excluir minha conta'}</Text>}
+      {settings && <Settings city={mode?.now === 'passenger'} onClose={() => setSettings(false)} />}
     </Page>
   );
 }
@@ -144,11 +147,11 @@ export function Rate({ ride, by, onDone }) {
       <View style={{ flexDirection: 'row', alignItems: 'center' }}><Text style={[s.bold, { flex: 1 }]}>{stars ? `Corrida ${WORDS[stars].toLowerCase()}` : `Como foi a corrida com ${(ride.name || (by === 'driver' ? 'o passageiro' : 'o motorista')).split(' ')[0]}?`}</Text>
         <TouchableOpacity accessibilityLabel="Não avaliar agora" onPress={onDone} style={{ padding: 4 }}><Icon name="close" color={C.muted} /></TouchableOpacity></View>
       <View style={{ flexDirection: 'row', justifyContent: 'space-around' }}>{[1, 2, 3, 4, 5].map((n) => (
-        <TouchableOpacity key={n} accessibilityRole="button" accessibilityLabel={`${n} estrelas`} disabled={busy} style={{ padding: 6 }} onPress={() => pick(n)}><Icon name={n <= stars ? 'star' : 'star-outline'} size={34} color="#ffc928" /></TouchableOpacity>))}</View>
+        <TouchableOpacity key={n} accessibilityRole="button" accessibilityLabel={`${n} estrelas`} disabled={busy} style={{ padding: 6 }} onPress={() => pick(n)}><Icon name={n <= stars ? 'star' : 'star-outline'} size={34} color={C.gold} /></TouchableOpacity>))}</View>
       {!!stars && <>
         <Text style={[s.muted, { marginTop: 6 }]}>{stars > 3 ? 'O que foi bom?' : 'O que deu errado?'}</Text>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{PRAISE[by][stars > 3 ? 0 : 1].map((t) => { const on = tags.includes(t); return (
-          <TouchableOpacity key={t} accessibilityRole="button" accessibilityState={{ selected: on }} onPress={() => setTags(on ? tags.filter((x) => x !== t) : [...tags, t])} style={{ backgroundColor: on ? C.red : '#292929', borderRadius: 18, paddingVertical: 9, paddingHorizontal: 14 }}><Text style={{ color: C.white, fontWeight: '700' }}>{t}</Text></TouchableOpacity>); })}</View>
+          <TouchableOpacity key={t} accessibilityRole="button" accessibilityState={{ selected: on }} onPress={() => setTags(on ? tags.filter((x) => x !== t) : [...tags, t])} style={{ backgroundColor: on ? C.red : C.chip, borderRadius: 18, paddingVertical: 9, paddingHorizontal: 14 }}><Text style={{ color: on ? C.on : C.white, fontWeight: '700' }}>{t}</Text></TouchableOpacity>); })}</View>
         {stars === 1 && <Text style={[s.muted, { marginTop: 8, marginBottom: 0 }]}>Com 1 estrela, vocês dois não se encontram mais no app.</Text>}
         <Btn title={busy ? 'Enviando…' : 'Enviar avaliação'} disabled={busy} onPress={() => run(async () => { await rpc('rate_ride', { p_ride: ride.id, p_stars: stars, p_tags: tags }); onDone(); })} />
       </>}
@@ -161,16 +164,17 @@ export function Finished({ ride, onClose }) {
   const { top, bottom } = useSafeAreaInsets(), [rate, setRate] = useState(null);
   useEffect(() => { rpc('ride_to_rate').then((r) => setRate(r[0]?.id === ride.id ? r[0] : null), () => {}); }, []);
   const line = (icon, label, value) => (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 9 }}><Icon name={icon} color={C.red} size={24} />
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 9 }}><Icon name={icon} color={C.ink} size={24} />
       <View><Text style={{ color: C.muted, fontSize: 12 }}>{label}</Text><Text style={{ color: C.white, fontSize: 16, fontWeight: '800' }}>{value}</Text></View></View>);
   return (
     <Modal visible animationType="fade" onRequestClose={onClose} statusBarTranslucent navigationBarTranslucent>
       <View style={{ flex: 1, backgroundColor: C.bg }}>
-        <Wide source={ART.night} ratio={2.16} style={{ position: 'absolute', top: top + 70, opacity: 0.8 }} />
+        <Bar />
+        {!C.light && <Wide source={ART.night} ratio={2.16} style={{ position: 'absolute', top: top + 70, opacity: 0.8 }} />}
         <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 20, paddingTop: top + 48, paddingBottom: bottom + 24 }}>
-          <View style={{ alignSelf: 'center', width: 118, height: 118, borderRadius: 59, borderWidth: 6, borderColor: C.red, backgroundColor: '#12080a', alignItems: 'center', justifyContent: 'center' }}><Icon name="check-bold" size={62} /></View>
+          <View style={{ alignSelf: 'center', width: 118, height: 118, borderRadius: 59, borderWidth: 6, borderColor: C.ink, backgroundColor: C.tint, alignItems: 'center', justifyContent: 'center' }}><Icon name="check-bold" size={62} /></View>
           <Text style={{ color: C.white, fontSize: 26, fontWeight: '900', textAlign: 'center', marginTop: 20 }}>Corrida concluída!</Text>
-          <Text style={{ color: C.white, fontSize: 15, textAlign: 'center', marginTop: 4, marginBottom: 16 }}>Obrigado por usar o FORNOS <Text style={{ color: C.red, fontWeight: '800' }}>GO</Text></Text>
+          <Text style={{ color: C.white, fontSize: 15, textAlign: 'center', marginTop: 4, marginBottom: 16 }}>Obrigado por usar o FORNOS <Text style={{ color: C.danger, fontWeight: '800' }}>GO</Text></Text>
           <View style={s.card}>
             {line('cash', 'Valor da corrida', money(ride.final_fare ?? ride.estimated_fare))}
             {line(ride.payment_method === 'pix' ? 'qrcode' : 'wallet', 'Pagamento', ride.payment_method === 'pix' ? 'Pix' : 'Dinheiro')}
@@ -198,7 +202,7 @@ export function QuickChat({ ride, options }) {
   if (!options.length && !list.length) return null;
   return (
     <View style={{ marginVertical: 6 }}>
-      {[...list].reverse().map((m) => <Text key={m.id} style={{ color: C.white, backgroundColor: m.sender_id === me ? '#3a1a1e' : '#262626', alignSelf: m.sender_id === me ? 'flex-end' : 'flex-start', borderRadius: 12, paddingVertical: 7, paddingHorizontal: 12, marginBottom: 5, overflow: 'hidden' }}>{m.body}</Text>)}
+      {[...list].reverse().map((m) => <Text key={m.id} style={{ color: C.white, backgroundColor: m.sender_id === me ? C.mine : C.circle, alignSelf: m.sender_id === me ? 'flex-end' : 'flex-start', borderRadius: 12, paddingVertical: 7, paddingHorizontal: 12, marginBottom: 5, overflow: 'hidden' }}>{m.body}</Text>)}
       {!!options.length && <Chips value={null} onChange={(body) => !busy && run(async () => { await rpc('send_quick_message', { p_ride: ride.id, p_body: body }); await load(); })} options={options.map((t) => [t, t])} />}
     </View>
   );
@@ -209,8 +213,8 @@ export function Tabs({ items, tab, onTab }) {
   return (
     <View style={{ flexDirection: 'row', backgroundColor: C.panel, paddingBottom: bottom, borderTopWidth: 1, borderColor: C.line }}>
       {items.map(([id, icon, label]) => (
-        <Text key={id} accessibilityRole="tab" onPress={() => onTab(id)} style={{ flex: 1, textAlign: 'center', paddingVertical: 9, color: tab === id ? C.white : '#8a8a8a', fontSize: 12, fontWeight: tab === id ? '700' : '400' }}>
-          <Icon name={icon} size={25} color={tab === id ? C.red : '#8a8a8a'} />{'\n'}{label}
+        <Text key={id} accessibilityRole="tab" onPress={() => onTab(id)} style={{ flex: 1, textAlign: 'center', paddingVertical: 9, color: tab === id ? C.white : C.idle, fontSize: 12, fontWeight: tab === id ? '700' : '400' }}>
+          <Icon name={icon} size={25} color={tab === id ? C.ink : C.idle} />{'\n'}{label}
         </Text>
       ))}
     </View>

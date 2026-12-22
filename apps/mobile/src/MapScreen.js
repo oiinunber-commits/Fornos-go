@@ -9,7 +9,7 @@ import { C, Icon } from './ui';
 export default function MapScreen({ map, onCenter, children, own, toPickup = 'até o passageiro' }) {
   const { height } = useWindowDimensions(), { top } = useSafeAreaInsets();
   const [sheet, setSheet] = useState(300), [recenter, setRecenter] = useState(0);
-  const home = useLastPosition(map.me || map.driver);
+  const last = useLastPosition(map.me || map.driver), home = map.city ? [map.city.lat, map.city.lng] : last;
   // arrastando o mapa: o painel desce e o mapa fica inteiro; soltou, ele volta
   const [held, setHeld] = useState(false), slide = useRef(new Animated.Value(0)).current;
   useEffect(() => { const t = setTimeout(() => Animated.timing(slide, { toValue: held ? 1 : 0, duration: held ? 180 : 240, useNativeDriver: true }).start(), held ? 0 : 200); return () => clearTimeout(t); }, [held]);

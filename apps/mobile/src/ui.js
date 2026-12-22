@@ -2,9 +2,12 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Alert, Animated, Easing, Image, KeyboardAvoidingView, Modal, PanResponder, Platform, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
+import { StatusBar } from 'expo-status-bar';
+import { C, s } from './theme';
 
-export const C = { bg: '#09090a', panel: '#151517', red: '#ea1b2f', white: '#fff', muted: '#a9a9ae', line: '#3a1d22', green: '#25c982' };
-export const ART = { moto: require('../assets/moto.png'), car: require('../assets/carro.png'), opening: require('../assets/abertura.jpg'), logo: require('../assets/logo.png'), night: require('../assets/noite.png') };
+export { C, s };
+const LOGOS = [require('../assets/logo.png'), require('../assets/logo-claro.png')];
+export const ART = { moto: require('../assets/moto.png'), car: require('../assets/carro.png'), opening: require('../assets/abertura.jpg'), get logo() { return C.light ? LOGOS[1] : LOGOS[0]; }, night: require('../assets/noite.png') };
 /** "EVANDERSOM SILVA" vira "Evandersom". */
 export const firstName = (n) => { const w = (n || '').trim().split(/\s+/)[0]; return w && w.charAt(0).toUpperCase() + w.slice(1).toLowerCase(); };
 export const money = (n) => 'R$ ' + Number(n || 0).toFixed(2).replace('.', ',');
@@ -22,7 +25,7 @@ export const Icon = ({ name, size = 22, color = C.white }) => <MaterialCommunity
 export function PlaceRow({ icon, title, detail, onPress, right, color = C.white }) {
   return (
     <TouchableOpacity accessibilityRole="button" onPress={onPress} disabled={!onPress} style={{ flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 12 }}>
-      <View style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: '#262626', alignItems: 'center', justifyContent: 'center' }}><Icon name={icon} color={color} /></View>
+      <View style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: C.circle, alignItems: 'center', justifyContent: 'center' }}><Icon name={icon} color={color} /></View>
       <View style={{ flex: 1 }}>
         <Text numberOfLines={2} style={{ color: C.white, fontWeight: '700', fontSize: 16 }}>{title}</Text>
         {!!detail && <Text numberOfLines={2} style={{ color: C.muted, marginTop: 2 }}>{detail}</Text>}
@@ -31,9 +34,12 @@ export function PlaceRow({ icon, title, detail, onPress, right, color = C.white 
     </TouchableOpacity>
   );
 }
+/** Hora e bateria do celular: escuras no tema claro. Em cima do mapa ficam brancas. */
+export const Bar = () => <StatusBar style={C.light ? 'dark' : 'light'} />;
 export function Page({ title, children, top }) {
   return (
     <ScrollView style={{ flex: 1, backgroundColor: C.bg }} contentContainerStyle={{ padding: 18, paddingTop: top + 14, paddingBottom: 30 }} keyboardShouldPersistTaps="handled">
+      <Bar />
       {typeof title === 'string' ? <Text style={[s.heading, { marginTop: 0, fontSize: 26 }]}>{title}</Text> : title}{children}
     </ScrollView>
   );
@@ -54,7 +60,7 @@ export function Connecting() {
       <Image source={ART.opening} accessibilityLabel="FORNOS GO" resizeMode="cover" fadeDuration={0} style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%' }} />
       <View style={{ position: 'absolute', left: 0, right: 0, top: height * 0.805, alignItems: 'center', gap: 8, paddingHorizontal: 20 }}>
         <Animated.View style={{ width: 46, height: 46, borderRadius: 23, borderWidth: 4, borderColor: '#2b2b2e', borderTopColor: '#ff0f1f', borderRightColor: '#ff0f1f', transform: [{ rotate: turn.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '360deg'] }) }] }} />
-        <Text accessibilityLiveRegion="polite" style={{ color: C.white, fontSize: 18, fontWeight: '600', marginTop: 4 }}>{slow ? 'Ainda conectando…' : 'Carregando…'}</Text>
+        <Text accessibilityLiveRegion="polite" style={{ color: '#fff', fontSize: 18, fontWeight: '600', marginTop: 4 }}>{slow ? 'Ainda conectando…' : 'Carregando…'}</Text>
         <Text style={{ color: '#9a9a9f', fontSize: 13, textAlign: 'center' }}>{slow ? 'Confira a sua internet' : 'Preparando sua melhor experiência'}</Text>
       </View>
     </View>
@@ -77,7 +83,7 @@ export function Sheet({ title, onClose, children }) {
         <TouchableOpacity accessibilityLabel="Fechar" activeOpacity={1} onPress={down} style={StyleSheet.absoluteFill} />
         <Animated.View style={{ transform: [{ translateY: y }], maxHeight: '88%', backgroundColor: C.panel, borderTopLeftRadius: 24, borderTopRightRadius: 24 }}>
           <View {...pan.panHandlers} accessibilityLabel="Arraste para baixo para fechar" style={{ paddingTop: 10, paddingHorizontal: 18, paddingBottom: 6 }}>
-            <View style={{ width: 46, height: 5, borderRadius: 3, backgroundColor: '#666', alignSelf: 'center', marginBottom: 14 }} />
+            <View style={{ width: 46, height: 5, borderRadius: 3, backgroundColor: C.idle, alignSelf: 'center', marginBottom: 14 }} />
             <Text selectable={false} style={{ color: C.white, fontSize: 21, fontWeight: '800' }}>{title}</Text>
           </View>
           <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingHorizontal: 18, paddingBottom: bottom + 18 }}>{children}</ScrollView>
@@ -90,11 +96,11 @@ export function Btn({ title, onPress, secondary, disabled, big }) {
   return (
     <TouchableOpacity accessibilityRole="button" onPress={onPress} disabled={disabled}
       style={[s.btn, big && { padding: 22 }, secondary && s.secondary, disabled && { opacity: 0.5 }]}>
-      <Text style={[s.btnText, { textAlign: 'center' }, big && { fontSize: 20 }]}>{title}</Text>
+      <Text style={[s.btnText, { textAlign: 'center' }, secondary && { color: C.white }, big && { fontSize: 20 }]}>{title}</Text>
     </TouchableOpacity>
   );
 }
-export const Input = (props) => <TextInput style={s.input} placeholderTextColor="#888" {...props} />;
+export const Input = (props) => <TextInput style={s.input} placeholderTextColor={C.hint} {...props} />;
 export function Choice({ options, value, onChange }) {
   return (
     <View style={s.row}>
@@ -108,7 +114,7 @@ export function Choice({ options, value, onChange }) {
 export const Chips = ({ options, value, onChange }) => (
   <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" style={{ marginVertical: 4 }}>
     {options.map(([v, label]) => <TouchableOpacity key={String(v)} accessibilityRole="button" accessibilityState={{ selected: value === v }} onPress={() => onChange(v)}
-      style={{ backgroundColor: value === v ? C.red : '#292929', borderRadius: 18, paddingVertical: 9, paddingHorizontal: 14, marginRight: 8 }}><Text style={{ color: C.white, fontWeight: '700' }}>{label}</Text></TouchableOpacity>)}
+      style={{ backgroundColor: value === v ? C.red : C.chip, borderRadius: 18, paddingVertical: 9, paddingHorizontal: 14, marginRight: 8 }}><Text style={{ color: value === v ? C.on : C.white, fontWeight: '700' }}>{label}</Text></TouchableOpacity>)}
   </ScrollView>
 );
 /** Impede toque duplo e mostra o erro vindo do servidor. */
@@ -141,19 +147,3 @@ export function usePolling(fn, ms) {
   }, [ms]);
 }
 
-export const s = StyleSheet.create({
-  container: { flex: 1, backgroundColor: C.bg },
-  body: { padding: 18, paddingTop: 20, paddingBottom: 45 },
-  logo: { fontSize: 32, fontWeight: '900', color: C.white, marginBottom: 8 },
-  heading: { fontSize: 22, fontWeight: '800', color: C.white, marginTop: 24, marginBottom: 12 },
-  muted: { color: C.muted, marginBottom: 10 },
-  input: { backgroundColor: C.panel, borderColor: C.line, borderWidth: 1, borderRadius: 16, padding: 14, color: C.white, marginVertical: 7 },
-  btn: { backgroundColor: C.red, padding: 15, borderRadius: 16, alignItems: 'center', justifyContent: 'center', marginVertical: 6 },
-  secondary: { backgroundColor: '#1d1d20', borderWidth: 1, borderColor: '#3b3b40' },
-  btnText: { color: C.white, fontWeight: '800' },
-  row: { flexDirection: 'row', gap: 8 },
-  card: { backgroundColor: C.panel, borderColor: C.line, borderWidth: 1, borderRadius: 18, padding: 14, marginVertical: 6 },
-  bold: { color: C.white, fontWeight: '700', marginBottom: 5 },
-  price: { fontSize: 24, fontWeight: '900', color: C.white, marginVertical: 12 },
-  note: { fontSize: 12, color: C.muted, lineHeight: 18, marginTop: 10 },
-});
