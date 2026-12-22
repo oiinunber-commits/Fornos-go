@@ -201,6 +201,7 @@ function Trip({ ride, name, reload, setMap }) {
       <Text style={[s.price, { marginTop: 0 }]}>{STATUS_DRIVER[ride.status]}</Text>
       <Text style={s.bold}>{nomeCerto(ride.origin_text, startOf(ride))} → {nomeCerto(ride.destination_text, startOf(ride))}</Text>
       <Text style={s.muted}>{money(ride.estimated_fare)} · {cash ? `Receber em dinheiro no destino${ride.change_for ? `, leve troco para ${money(ride.change_for)}` : ''}` : direct ? 'Pix na sua chave, no destino' : c?.pix_paid ? 'Pix pago ✓' : ride.status === 'accepted' ? 'Pix na sua chegada' : 'Aguardando o Pix do passageiro'}</Text>
+      {Number(ride.debt_fee) > 0 && <Text style={{ color: '#ffbf73', marginBottom: 8 }}>O valor inclui {money(ride.debt_fee)} de uma taxa de cancelamento antiga. Você recebe do passageiro, e esses {money(ride.debt_fee)} saem do seu crédito para o outro motorista.</Text>}
       {c && <>
         <Text style={s.bold}>{c.name}</Text>
         {!!c.phone && <Btn title="Ligar para o passageiro" secondary onPress={() => Linking.openURL('tel:' + c.phone)} />}

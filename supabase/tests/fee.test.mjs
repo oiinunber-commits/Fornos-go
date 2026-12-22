@@ -1,0 +1,69 @@
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import * as h from './helpers.mjs';
+const { as, sql, user, driver, ride, accept, go } = h;
+let adm;
+before(async () => { await h.setup(); adm = await user('admin'); await sql(`update platform_settings set commission_percent=10, cash_requires_credit=true`); });
+after(() => h.pool.end());
+const bal = async (d) => (await as(d, `select * from my_wallet()`))[0].balance;
+const quote = async (p) => (await as(p, `select * from quote_ride('moto',-2.9957,-47.3527,-3.0157,-47.3627)`))[0];
+const drop = (u, r, why = 'Passageiro: Desisti da corrida') => as(u, `select * from cancel_ride($1,$2)`, [r, why]).then((x) => x[0]);
+const late = (r, m = 5) => sql(`update rides set accepted_at=now()-make_interval(mins=>$2) where id=$1`, [r, m]);
+const all = async (d, r) => { await accept(d, r); for (const s of ['arrived', 'in_progress', 'completed']) await go(d, r, s); };
+
+test('desligada: cancelar continua grátis', async () => {
+  const d = await driver(adm), p = await user(), r = await ride(p); await accept(d, r.id); await late(r.id);
+  assert.equal((await drop(p, r.id)).cancel_fee, 0); assert.equal((await quote(p)).debt, 0);
+});
+test('só o administrador liga, até R$ 10', async () => {
+  const p = await user();
+  await as(p, `update platform_settings set cancel_fee=5 where id=1`).catch(() => {});
+  assert.equal((await sql(`select cancel_fee f from platform_settings`))[0].f, 0);
+  await assert.rejects(as(adm, `update platform_settings set cancel_fee=11 where id=1`), /check/);
+  await as(adm, `update platform_settings set cancel_fee=3 where id=1`);
+});
+test('quando é grátis: antes do aceite, até 2 min, motorista atrasado, culpa do motorista', async () => {
+  const d = await driver(adm), p = await user(); let r = await ride(p); assert.equal((await drop(p, r.id)).cancel_fee, 0);
+  r = await ride(p); await accept(d, r.id); assert.equal((await drop(p, r.id)).cancel_fee, 0);
+  const q = await user(); r = await ride(q); await accept(d, r.id); await late(r.id, 16); assert.equal((await drop(q, r.id)).cancel_fee, 0);
+  r = await ride(q); await accept(d, r.id); await late(r.id); assert.equal((await drop(q, r.id, 'Passageiro: O motorista pediu para cancelar')).cancel_fee, 0);
+  const z = await user(); r = await ride(z); await accept(d, r.id); await late(r.id); assert.equal((await drop(d, r.id, 'Cancelada pelo motorista')).cancel_fee, 0);
+  assert.equal((await quote(z)).debt, 0);
+});
+for (const pay of ['cash', 'pix']) test(`cobra uma vez na próxima corrida e vai para quem foi à toa (${pay})`, async () => {
+  const a = await driver(adm), b = await driver(adm), p = await user(), base = (await quote(p)).fare;
+  await as(b, `select set_pix_key('email','b@b.com')`);
+  let r = await ride(p); await accept(a, r.id); await late(r.id); assert.equal((await drop(p, r.id)).cancel_fee, 3);
+  const q = await quote(p); assert.equal(q.debt, 3); assert.equal(q.fare, +(base + 3).toFixed(2));
+  r = await ride(p, pay); assert.equal(r.debt_fee, 3); assert.equal((await quote(p)).debt, 0);
+  await drop(p, r.id); assert.equal((await quote(p)).debt, 3); // pediu e desistiu: continua devendo, sem dobrar
+  r = await ride(p, pay); const a0 = await bal(a), b0 = await bal(b); await all(b, r.id); await go(b, r.id, 'completed');
+  const [x] = await sql(`select * from rides where id=$1`, [r.id]);
+  assert.equal(x.final_fare, +(base + 3).toFixed(2)); assert.equal(x.platform_fee, +(base * 0.1).toFixed(2)); assert.equal(x.driver_net, +(base - x.platform_fee).toFixed(2));
+  assert.equal(await bal(a), +(a0 + 3).toFixed(2)); assert.equal(await bal(b), +(b0 - 3 - x.platform_fee).toFixed(2));
+  assert.equal((await quote(p)).debt, 0);
+});
+test('passageiro não apareceu: só cobra se o GPS estava no local', async () => {
+  for (const [lat, fee] of [[-2.9957, 3], [-3.05, 0]]) {
+    const d = await driver(adm), p = await user(), r = await ride(p); await accept(d, r.id); await go(d, r.id, 'arrived');
+    await sql(`update rides set arrived_at=now()-interval '6 minutes' where id=$1`, [r.id]); await sql(`update drivers set current_lat=$2, current_lng=-47.3527 where user_id=$1`, [d, lat]);
+    await as(d, `select passenger_no_show($1)`, [r.id]); assert.equal((await quote(p)).debt, fee);
+  }
+});
+test('crédito precisa cobrir comissão e taxa', async () => {
+  const a = await driver(adm), b = await driver(adm), p = await user(); let r = await ride(p); await accept(a, r.id); await late(r.id); await drop(p, r.id);
+  r = await ride(p); const v = 2 - await bal(b); await as(adm, `select admin_adjust_wallet($1,$2,'teste')`, [b, v]);
+  assert.ok(!(await as(b, `select id from available_rides(-2.99,-47.35)`)).some((x) => x.id === r.id)); await assert.rejects(accept(b, r.id), /crédito não cobre/);
+  await as(adm, `select admin_adjust_wallet($1,3,'teste')`, [b]); await accept(b, r.id);
+  const n = (await as(p, `select ask_new_destination($1,'Outro',-3.03,-47.37)`, [r.id]))[0].ask_new_destination; assert.ok(n > r.estimated_fare);
+});
+test('preço por cidade: vale onde começa; fora dela, o geral; só administrador mexe', async () => {
+  const p = await user(), g = await quote(p);
+  const add = (u, n, lat, lng) => as(u, `insert into city_prices(name,lat,lng,radius_km,moto_base,per_km,car_base,car_per_km) values($1,$2,$3,30,10,2,20,4)`, [n, lat, lng]);
+  await assert.rejects(add(p, 'X1', -2.99, -47.35), /row-level security/);
+  await add(adm, 'Ulianópolis', -3.75, -47.49); assert.equal((await quote(p)).fare, g.fare);
+  await assert.rejects(add(adm, 'ulianópolis ', -3.75, -47.49), /duplicate/);
+  const [u] = await as(p, `select * from quote_ride('moto',-3.75,-47.49,-3.77,-47.49)`); assert.equal(u.fare, +(10 + 2 * u.distance_km).toFixed(2));
+  assert.equal((await as(p, `select * from price_at(-3.75,-47.49)`))[0].city, 'Ulianópolis'); assert.equal((await as(p, `select * from price_at(-2.99,-47.35)`))[0].city, null);
+  assert.equal((await as(p, `select * from city_prices`)).length, 0); assert.equal((await as(p, `select * from price_at(null,null)`))[0].moto_base, (await sql(`select moto_base m from platform_settings`))[0].m);
+});

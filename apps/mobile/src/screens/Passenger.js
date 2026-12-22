@@ -96,7 +96,10 @@ function NewRide({ name, me, recents, favorites, target, center, setMap, reload,
   useEffect(() => { if (lastDone) rpc('ride_to_rate').then((r) => setToRate(r[0] || null), () => {}); }, [lastDone]);
   const here = me && { lat: me[0], lng: me[1] };
 
-  useEffect(() => { supabase.from('platform_settings').select('*').single().then(({ data }) => setPrices(data)); }, []);
+  useEffect(() => { supabase.from('platform_settings').select('*').single().then(({ data }) => data && setPrices((p) => ({ ...data, ...p?.here, here: p?.here }))); }, []);
+  // o preço inicial é o da cidade onde a corrida começa
+  const spot = from || here;
+  useEffect(() => { if (spot) rpc('price_at', { p_lat: spot.lat, p_lng: spot.lng }).then((r) => { const c = Array.isArray(r) ? r[0] : r; if (c?.moto_base != null) { const now = { moto_base: c.moto_base, car_base: c.car_base }; setPrices((p) => ({ ...p, ...now, here: now })); } }, () => {}); }, [spot?.lat?.toFixed(2), spot?.lng?.toFixed(2)]);
   // guarda a escolha: se o app fechar ou a internet cair, volta como estava (por 30 minutos)
   const [restored, setRestored] = useState(false), [failed, setFailed] = useState(false);
   useEffect(() => { AsyncStorage.getItem(DRAFT).then((v) => {
@@ -231,6 +234,7 @@ function NewRide({ name, me, recents, favorites, target, center, setMap, reload,
       </View>
       {!!to && <>
         {quote && <Text style={[s.muted, { textAlign: 'center', marginTop: 6, marginBottom: 0 }]}>{Number(quote[category].distance_km).toFixed(1).replace('.', ',')} km pelas ruas · preço fechado{prices?.surge_on ? ` · +${Number(prices.surge_percent)}% (chuva ou horário de pico)` : ''}</Text>}
+        {Number(quote?.[category].debt) > 0 && <Text style={{ color: '#ffbf73', fontSize: 13, textAlign: 'center', marginTop: 4 }}>Inclui {money(quote[category].debt)} de taxa de cancelamento da corrida anterior. Ela vai para o motorista que foi buscar você.</Text>}
         <Choice value={payment} onChange={setPayment} options={[['pix', 'Pix'], ['cash', 'Dinheiro']]} />
         <Text style={{ color: C.muted, fontSize: 12, textAlign: 'center', marginBottom: 2 }}>{payment === 'cash' ? 'Pague diretamente ao motorista no destino.' : prices?.pix_direct === false ? 'O código Pix aparece aqui quando ele chegar.' : 'Pague diretamente ao motorista no destino. A chave Pix aparece aqui durante a viagem.'}</Text>
         {payment === 'cash' && !!quote && <Chips value={change} onChange={setChange} options={[[0, 'Sem troco'], ...[20, 50, 100].filter((n) => n > quote[category].fare).map((n) => [n, `Troco p/ ${n}`])]} />}
@@ -275,6 +279,9 @@ function ActiveRide({ ride, reload, setMap }) {
   const [photo, setPhoto] = useState(null), [moving, setMoving] = useState(false), [leaving, setLeaving] = useState(false);
   useEffect(() => { if (contact?.photo_path) photoUrl(contact.photo_path).then(setPhoto, () => {}); }, [contact?.photo_path]);
   const [, tick] = useState(0); useEffect(() => { const t = setInterval(() => tick((n) => n + 1), 1000); return () => clearInterval(t); }, []);
+  const [fee, setFee] = useState(0); useEffect(() => { supabase.from('platform_settings').select('*').single().then(({ data }) => setFee(Number(data?.cancel_fee || 0))); }, []);
+  // a mesma regra do servidor: grátis nos 2 primeiros minutos, ou se o motorista demora mais de 15
+  const since = ride.accepted_at ? (Date.now() - new Date(ride.accepted_at)) / 60000 : 0, charged = fee > 0 && (ride.status === 'arrived' || (ride.status === 'accepted' && since >= 2 && since <= 15));
   const opened = useRef(Date.now()), waited = Math.floor((Date.now() - opened.current) / 1000), closing = useRef(false);
   const [live, setLive] = useState(null), [nearby, setNearby] = useState(null);
   const [busy, run] = useAction();
@@ -323,7 +330,7 @@ function ActiveRide({ ride, reload, setMap }) {
   const move = async (p) => {
     const from = { lat: ride.pickup_lat, lng: ride.pickup_lng }, r = await calcularRota(from, p), km = r.estimada ? null : r.distanciaKm;
     const [q] = await rpcPlus('quote_ride', { p_category: ride.category, p_pickup_lat: from.lat, p_pickup_lng: from.lng, p_dest_lat: p.lat, p_dest_lng: p.lng }, { p_route_km: km });
-    const fare = Math.max(Number(q.fare), Number(ride.estimated_fare));
+    const fare = Math.max(Number(q.fare) - Number(q.debt || 0) + Number(ride.debt_fee || 0), Number(ride.estimated_fare));
     Alert.alert(`Novo valor: ${money(fare)}`, `Mudar o destino para ${p.text.split(',')[0]}? O valor nunca fica menor que o combinado. Só vale se o motorista aceitar.`, [{ text: 'Voltar' },
       { text: 'Pedir mudança', onPress: () => run(async () => { await rpc('ask_new_destination', { p_ride: ride.id, p_text: p.text, p_lat: p.lat, p_lng: p.lng, p_route_km: km }); await reload(); }) }]);
   };
@@ -377,7 +384,7 @@ function ActiveRide({ ride, reload, setMap }) {
       <Modal visible={moving} animationType="slide" onRequestClose={() => setMoving(false)} statusBarTranslucent>
         {moving && <SearchScreen field="to" near={{ lat: ride.pickup_lat, lng: ride.pickup_lng }} recents={[]} favorites={[]} onClose={() => setMoving(false)} onPick={(p) => { setMoving(false); run(() => move(p)); }} />}
       </Modal>
-      {['requested', 'accepted'].includes(ride.status) && <Text style={s.muted}>Você paga no destino. Cancelar antes de embarcar é grátis.</Text>}
+      {['requested', 'accepted'].includes(ride.status) && <Text style={s.muted}>Você paga no destino. {fee > 0 ? `Cancelar é grátis até 2 minutos depois que o motorista aceita. Depois custa ${money(fee)}, cobrados na próxima corrida.` : 'Cancelar antes de embarcar é grátis.'}</Text>}
       {ride.payment_method === 'cash' && ride.status === 'in_progress' && <Text style={s.bold}>No destino, pague {money(ride.estimated_fare)} em dinheiro ao motorista.</Text>}
       {direct && ride.status === 'in_progress' && !!direct.pix_key && <DirectPix pix={direct} amount={ride.estimated_fare} />}
       {ride.payment_method === 'pix' && !direct && ['arrived', 'in_progress'].includes(ride.status) && (paid
@@ -388,7 +395,7 @@ function ActiveRide({ ride, reload, setMap }) {
         : <Btn title={busy ? 'Gerando…' : 'Pagar com Pix'} disabled={busy} onPress={() => run(async () => setPix(await createPix({ ride_id: ride.id })))} />)}
       {ride.status !== 'in_progress' && <Btn title="Cancelar corrida" secondary disabled={busy} onPress={cancel} />}
       {leaving && <Sheet title="Por que vai cancelar?" onClose={() => setLeaving(false)}>
-        <Text style={s.muted}>{ride.status === 'arrived' ? 'O motorista já chegou e gastou combustível para vir.' : 'O motorista já está vindo e gasta combustível.'} Cancelar é grátis, mas quem cancela 3 vezes assim em 2 horas fica um tempo sem poder pedir.</Text>
+        <Text style={s.muted}>{ride.status === 'arrived' ? 'O motorista já chegou e gastou combustível para vir.' : 'O motorista já está vindo e gasta combustível.'} {charged ? `Cancelar agora custa ${money(fee)}, cobrados na sua próxima corrida. O valor vai para ele. Se o motorista pediu para cancelar ou o veículo é outro, é grátis.` : 'Cancelar agora é grátis.'} Quem cancela 3 vezes assim em 2 horas fica um tempo sem poder pedir.</Text>
         {['O motorista está demorando', 'O motorista pediu para cancelar', 'Coloquei o endereço errado', 'O veículo ou a placa é outro', 'Desisti da corrida'].map((t) => <PlaceRow key={t} icon="close-circle-outline" color={C.red} title={t} onPress={busy ? undefined : () => drop('Passageiro: ' + t)} />)}
         <Btn title="Continuar com a corrida" onPress={() => setLeaving(false)} />
       </Sheet>}

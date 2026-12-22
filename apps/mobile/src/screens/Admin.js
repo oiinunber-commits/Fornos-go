@@ -150,7 +150,7 @@ function Rides({ d, load, top }) {
   );
 }
 
-const FIELDS = [['moto_base', 'Preço inicial da moto (R$)'], ['per_km', 'Preço por km da moto (R$)'], ['car_base', 'Preço inicial do carro (R$)'], ['car_per_km', 'Preço por km do carro (R$)'], ['surge_percent', 'Acréscimo de chuva ou pico (%)'], ['commission_percent', 'Sua taxa (%)'],
+const FIELDS = [['moto_base', 'Preço inicial da moto (R$)'], ['per_km', 'Preço por km da moto (R$)'], ['car_base', 'Preço inicial do carro (R$)'], ['car_per_km', 'Preço por km do carro (R$)'], ['surge_percent', 'Acréscimo de chuva ou pico (%)'], ['commission_percent', 'Sua taxa (%)'], ['cancel_fee', 'Taxa de cancelamento (R$, 0 = desligada, até 10)'],
   ['route_factor', 'Ajuste da distância (1,30 = +30%)'], ['max_ride_km', 'Distância máxima da corrida (km)'], ['driver_radius_km', 'Distância para chamar motorista (km)'],
   ['min_topup', 'Recarga mínima (R$)'], ['min_payout', 'Saque mínimo (R$)']];
 const FLAGS = [['surge_on', 'Chuva ou horário de pico: cobrar o acréscimo agora'], ['cash_requires_credit', 'Exigir crédito do motorista para receber corridas'], ['pix_direct', 'Pix da corrida vai direto para o motorista']];
@@ -185,6 +185,44 @@ function Places({ top }) {
   );
 }
 
+/** Preço próprio de uma cidade. Fora dela vale o preço geral. */
+const CITY = [['moto_base', 'Moto, inicial'], ['per_km', 'Moto, por km'], ['car_base', 'Carro, inicial'], ['car_per_km', 'Carro, por km']];
+const num = (v) => Number(String(v).replace(',', '.')), br = (v) => String(Number(v)).replace('.', ',');
+function Cities({ base }) {
+  const [list, setList] = useState(null), [f, setF] = useState(null), [open, setOpen] = useState(false), [busy, run] = useAction();
+  const load = async () => setList(await q(supabase.from('city_prices').select('*').order('name')));
+  useEffect(() => { load().catch(() => setList([])); }, []);
+  const start = (c) => setF({ id: c?.id, name: c?.name || '', at: c && { lat: c.lat, lng: c.lng }, radius_km: br(c?.radius_km ?? 30), ...Object.fromEntries(CITY.map(([k]) => [k, br((c || base)[k])])) });
+  const save = () => run(async () => {
+    if (f.name.trim().length < 2) throw new Error('Escreva o nome da cidade');
+    if (!f.at) throw new Error('Marque onde fica a cidade');
+    const out = { name: f.name.trim(), ...f.at };
+    for (const [k, l] of [...CITY, ['radius_km', 'Distância do centro']]) { const v = num(f[k]); if (String(f[k]).trim() === '' || !Number.isFinite(v) || v < 0) throw new Error(`Confira: ${l}`); out[k] = v; }
+    if (out.radius_km < 1 || out.radius_km > 100) throw new Error('A distância do centro vai de 1 a 100 km');
+    const t = supabase.from('city_prices'), { error } = f.id ? await t.update(out).eq('id', f.id).select().single() : await t.insert(out).select().single();
+    if (error) throw new Error(error.code === '23505' ? 'Essa cidade já está na lista' : 'Não foi possível salvar');
+    setF(null); await load(); Alert.alert('Preço salvo', `Vale para corridas que começam em ${out.name}.`);
+  });
+  return (
+    <>
+      <Text style={s.heading}>Preço por cidade</Text>
+      <Text style={s.muted}>Vale para corridas que começam na cidade. Nas outras, vale o preço acima.</Text>
+      {(list || []).map((c) => <PlaceRow key={c.id} icon="city" title={c.name} detail={`Moto ${money(c.moto_base)} + ${money(c.per_km)}/km · Carro ${money(c.car_base)} + ${money(c.car_per_km)}/km`} onPress={() => start(c)} right={<TouchableOpacity accessibilityLabel={`Tirar ${c.name}`} style={{ padding: 8 }}
+        onPress={() => confirm(`Tirar ${c.name}?`, 'A cidade volta a usar o preço geral.', () => run(async () => { await q(supabase.from('city_prices').delete().eq('id', c.id)); await load(); }))}><Icon name="trash-can-outline" color={C.muted} size={26} /></TouchableOpacity>} />)}
+      {f ? <View style={s.card}>
+        <Input placeholder="Nome da cidade" maxLength={60} value={f.name} onChangeText={(name) => setF({ ...f, name })} />
+        <Btn title={f.at ? 'Lugar marcado ✓' : 'Procurar a cidade'} secondary onPress={() => setOpen(true)} />
+        {[...CITY, ['radius_km', 'Vale até quantos km do centro']].map(([k, l]) => <View key={k}><Text style={{ color: C.muted, marginTop: 8 }}>{l}{k === 'radius_km' ? '' : ' (R$)'}</Text><Input keyboardType="decimal-pad" value={f[k]} onChangeText={(v) => setF({ ...f, [k]: v })} /></View>)}
+        <Btn title={busy ? 'Salvando…' : 'Salvar cidade'} disabled={busy} onPress={save} />
+        <Btn title="Voltar" secondary disabled={busy} onPress={() => setF(null)} />
+      </View> : <Btn title="Adicionar cidade" secondary onPress={() => start()} />}
+      <Modal visible={open} animationType="slide" onRequestClose={() => setOpen(false)} statusBarTranslucent>
+        {open && <SearchScreen field="city" near={null} recents={[]} favorites={[]} onPick={(p) => { setF((x) => ({ ...x, name: x.name || p.text.split(',')[0], at: { lat: p.lat, lng: p.lng } })); setOpen(false); }} onClose={() => setOpen(false)} />}
+      </Modal>
+    </>
+  );
+}
+
 function Rates({ d, load, top }) {
   const [busy, run] = useAction();
   const [f, setF] = useState(() => ({ ...Object.fromEntries(FIELDS.map(([k]) => [k, String(Number(d.settings[k] ?? d.settings.per_km)).replace('.', ',')])),
@@ -192,6 +230,7 @@ function Rates({ d, load, top }) {
   const save = () => run(async () => {
     const out = {};
     for (const [k, l] of FIELDS) { if (!(k in d.settings)) continue; const v = Number(String(f[k]).replace(',', '.')); if (String(f[k]).trim() === '' || !Number.isFinite(v) || v < 0) throw new Error(`Confira: ${l}`); out[k] = v; }
+    if (out.cancel_fee > 10) throw new Error('A taxa de cancelamento vai até R$ 10');
     if (out.commission_percent > 50) throw new Error('A taxa vai até 50%');
     for (const [k] of FLAGS) if (k in d.settings) out[k] = f[k];
     const w = f.support_whatsapp.replace(/\D/g, ''); if (w && ![10, 11].includes(w.length)) throw new Error('WhatsApp com DDD, só números'); out.support_whatsapp = w ? '55' + w : null;
@@ -206,6 +245,7 @@ function Rates({ d, load, top }) {
       {FLAGS.filter(([k]) => k in d.settings).map(([k, l]) => <View key={k} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10 }}><Text style={{ color: C.white, flex: 1 }}>{l}</Text>
         <Switch value={f[k]} onValueChange={(v) => setF({ ...f, [k]: v })} trackColor={{ true: C.red, false: '#444' }} thumbColor="#fff" /></View>)}
       <Btn title={busy ? 'Salvando…' : 'Salvar ajustes'} disabled={busy} onPress={save} />
+      <Cities base={d.settings} />
     </Page>
   );
 }

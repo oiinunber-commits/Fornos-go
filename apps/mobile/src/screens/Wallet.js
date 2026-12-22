@@ -6,7 +6,8 @@ import PixBox from '../PixBox';
 import { Btn, C, Choice, Icon, Input, money, Page, parseMoney, s, useAction, usePolling, when } from '../ui';
 
 const KIND = { topup: 'Recarga por Pix', topup_reversed: 'Recarga estornada', ride_fee: 'Taxa da corrida', ride_credit: 'Corrida paga em Pix',
-  payout: 'Saque pedido', payout_returned: 'Saque devolvido', adjust: 'Ajuste do administrador' };
+  payout: 'Saque pedido', payout_returned: 'Saque devolvido', adjust: 'Ajuste do administrador',
+  cancel_fee: 'Taxa de cancelamento recebida', cancel_fee_out: 'Taxa de cancelamento repassada' };
 
 const KEY_HINT = { cpf: 'CPF ou CNPJ', phone: 'Celular com DDD', email: 'E-mail', random: 'Cole a chave aleatória' };
 const KEY_BOARD = { cpf: 'number-pad', phone: 'phone-pad', email: 'email-address', random: 'default' };

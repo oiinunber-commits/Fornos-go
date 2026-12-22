@@ -29,7 +29,7 @@ export default function SearchScreen({ field, near, recents, favorites, onPick, 
       <View style={{ flexDirection: 'row', alignItems: 'center', padding: 12, gap: 10 }}>
         <TouchableOpacity accessibilityLabel="Voltar" onPress={onClose} style={{ padding: 6 }}><Icon name="arrow-left" size={26} /></TouchableOpacity>
         <TextInput autoFocus style={[s.input, { flex: 1, marginVertical: 0, borderColor: field === 'from' ? C.green : C.red }]} placeholderTextColor="#888"
-          placeholder={{ from: 'Onde buscar você?', fav: 'Qual lugar quer guardar?' }[field] || 'Para onde vamos?'} value={text} onChangeText={setText} />
+          placeholder={{ from: 'Onde buscar você?', fav: 'Qual lugar quer guardar?', city: 'Qual cidade?' }[field] || 'Para onde vamos?'} value={text} onChangeText={setText} />
         {loading && <ActivityIndicator color={C.white} />}
       </View>
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 30 }}>
@@ -38,10 +38,10 @@ export default function SearchScreen({ field, near, recents, favorites, onPick, 
           {list.map((p, i) => <PlaceRow key={i} icon="map-marker" title={p.title}
             detail={[p.km != null && `${p.km < 10 ? p.km.toFixed(1).replace('.', ',') : Math.round(p.km)} km`, p.detail].filter(Boolean).join(' · ')}
             onPress={() => onPick({ lat: p.lat, lng: p.lng, text: [p.title, p.detail].filter(Boolean).join(', ').slice(0, 300) })} />)}
-          {!list.length && !loading && <Text style={[s.muted, { marginTop: 16 }]}>Não achei "{text.trim()}" na sua cidade. Tente a rua e o número.</Text>}
-          {!loading && !!support && <PlaceRow icon="store-plus" title="Não apareceu o lugar?" detail="Avise no WhatsApp e a gente coloca" onPress={() => Linking.openURL(`https://wa.me/${support}?text=${encodeURIComponent(`Falta este lugar no FORNOS GO: ${text.trim()}. Fica na rua: `)}`)} />}
+          {!list.length && !loading && <Text style={[s.muted, { marginTop: 16 }]}>{field === 'city' ? `Não achei "${text.trim()}". Escreva o nome da cidade e o estado.` : `Não achei "${text.trim()}" na sua cidade. Tente a rua e o número.`}</Text>}
+          {!loading && field !== 'city' && !!support && <PlaceRow icon="store-plus" title="Não apareceu o lugar?" detail="Avise no WhatsApp e a gente coloca" onPress={() => Linking.openURL(`https://wa.me/${support}?text=${encodeURIComponent(`Falta este lugar no FORNOS GO: ${text.trim()}. Fica na rua: `)}`)} />}
           {!loading && field === 'to' && !!onMap && <PlaceRow icon="map-marker-radius" title="Mostrar no mapa" detail="Se não achar pelo nome nem pela rua" onPress={onMap} />}
-        </> : <>{favorites.map(saved('star'))}{recents.map(saved('history'))}{landmarks(near).map((p) => saved(p.icon)(p))}</>}
+        </> : <>{favorites.map(saved('star'))}{recents.map(saved('history'))}{(field === 'city' ? [] : landmarks(near)).map((p) => saved(p.icon)(p))}</>}
       </ScrollView>
     </View>
   );
