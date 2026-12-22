@@ -1,11 +1,11 @@
 import React, { useEffect, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { ActivityIndicator, Alert, Linking, Platform, Text, View } from 'react-native';
+import { Alert, Linking, Platform, Text, View } from 'react-native';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { rpc, supabase } from './src/lib/supabase';
 import { stopTracking } from './src/lib/tracking';
-import { Btn, C, Page, s } from './src/ui';
+import { Btn, C, Connecting, Page, s } from './src/ui';
 import Auth, { Complete } from './src/screens/Auth';
 import Passenger from './src/screens/Passenger';
 import Driver from './src/screens/Driver';
@@ -14,8 +14,10 @@ import { Mode } from './src/screens/Shared';
 
 function Root() {
   const { top } = useSafeAreaInsets();
-  const [session, setSession] = useState(undefined), [profile, setProfile] = useState(null), [failed, setFailed] = useState(false), [mode, setMode] = useState(null);
+  const [session, setSession] = useState(undefined), [profile, setProfile] = useState(null), [failed, setFailed] = useState(false), [mode, setMode] = useState(null), [opening, setOpening] = useState(true);
   const userId = session?.user.id;
+  // tempo mínimo da abertura, para ela não piscar em internet rápida
+  useEffect(() => { const t = setTimeout(() => setOpening(false), 900); return () => clearTimeout(t); }, []);
   useEffect(() => {
     if (!supabase) return setSession(null);
     supabase.auth.getSession().then(({ data }) => setSession(data.session));
@@ -52,7 +54,7 @@ function Root() {
     if (data?.support_whatsapp) Linking.openURL('https://wa.me/' + data.support_whatsapp);
   };
   const logo = <Text style={s.logo}>FORNOS <Text style={{ color: C.red }}>GO</Text></Text>;
-  if (session === undefined || (session && !profile && !failed)) return <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>{logo}<ActivityIndicator color={C.red} size="large" /></View>;
+  if (opening || session === undefined || (session && !profile && !failed)) return <Connecting />;
   if (!session) return <Page title={logo} top={top}><Auth /></Page>;
   if (failed) return <Page title={logo} top={top}><Text style={s.muted}>Sem conexão com o servidor.</Text><Btn title="Tentar de novo" onPress={load} /><Btn title="Sair" secondary onPress={signOut} /></Page>;
   if (profile.is_blocked) return <Page title={logo} top={top}>

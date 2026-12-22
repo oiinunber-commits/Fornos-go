@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Alert, Animated, KeyboardAvoidingView, Modal, PanResponder, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Alert, Animated, KeyboardAvoidingView, Modal, PanResponder, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 
@@ -33,6 +33,20 @@ export function Page({ title, children, top }) {
     <ScrollView style={{ flex: 1, backgroundColor: C.bg }} contentContainerStyle={{ padding: 18, paddingTop: top + 14, paddingBottom: 30 }} keyboardShouldPersistTaps="handled">
       <Text style={[s.heading, { marginTop: 0, fontSize: 26 }]}>{title}</Text>{children}
     </ScrollView>
+  );
+}
+/** Tela de abertura e de entrada. */
+export function Connecting() {
+  const { top, bottom } = useSafeAreaInsets(), [slow, setSlow] = useState(false);
+  useEffect(() => { const t = setTimeout(() => setSlow(true), 8000); return () => clearTimeout(t); }, []);
+  return (
+    <View style={{ flex: 1, backgroundColor: C.bg, alignItems: 'center', justifyContent: 'space-between', paddingTop: top + 90, paddingBottom: bottom + 70, paddingHorizontal: 24 }}>
+      <Text accessibilityRole="header" adjustsFontSizeToFit numberOfLines={1} style={{ color: C.white, fontSize: 46, fontWeight: '900' }}>FORNOS <Text style={{ color: C.red }}>GO</Text></Text>
+      <View style={{ alignItems: 'center', gap: 22 }}>
+        <ActivityIndicator color={C.white} size="large" />
+        <Text accessibilityLiveRegion="polite" style={{ color: C.white, fontSize: 17, fontWeight: '600', textAlign: 'center' }}>{slow ? 'Ainda conectando. Confira a internet' : 'Conectando ao serviço'}</Text>
+      </View>
+    </View>
   );
 }
 /** Janela que sobe de baixo; fecha arrastando para baixo, tocando fora ou no voltar do celular. */

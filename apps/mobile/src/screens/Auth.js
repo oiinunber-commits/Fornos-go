@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
-import { Alert, Text } from 'react-native';
+import { Alert, Modal, Text } from 'react-native';
 import { googleEnabled, rpc, signInWithGoogle, supabase } from '../lib/supabase';
-import { Btn, Input, s, useAction } from '../ui';
+import { Btn, Connecting, Input, s, useAction } from '../ui';
 
 const PT = {
   user_already_exists: 'Este e-mail já tem conta. Toque em "Já tenho conta" para entrar.',
@@ -19,7 +19,8 @@ const translate = (e) => new Error(PT[e.code] || 'Não foi possível entrar. Con
 export default function Auth() {
   const [signup, setSignup] = useState(false);
   const [f, setF] = useState({ name: '', phone: '', email: '', password: '' });
-  const [busy, run] = useAction(), [google, setGoogle] = useState(false);
+  const [busy, run] = useAction(), [google, setGoogle] = useState(false), [wait, setWait] = useState(false);
+  const online = async (fn) => { setWait(true); try { return await fn(); } finally { setWait(false); } };
   useEffect(() => { googleEnabled().then(setGoogle).catch(() => {}); }, []);
   const set = (k) => (v) => setF((x) => ({ ...x, [k]: v }));
 
@@ -27,26 +28,27 @@ export default function Auth() {
     if (!supabase) throw new Error('Preencha as variáveis do Supabase no arquivo .env e reinicie o Expo.');
     const email = f.email.trim();
     if (!signup) {
-      const { error } = await supabase.auth.signInWithPassword({ email, password: f.password });
+      const { error } = await online(() => supabase.auth.signInWithPassword({ email, password: f.password }));
       if (error) throw translate(error);
       return;
     }
     if (f.name.trim().length < 2) throw new Error('Informe seu nome');
     if (f.phone.replace(/\D/g, '').length < 10) throw new Error('Informe o telefone com DDD');
-    const { data, error } = await supabase.auth.signUp({
+    const { data, error } = await online(() => supabase.auth.signUp({
       email, password: f.password,
       options: { data: { full_name: f.name.trim(), phone: f.phone } },
-    });
+    }));
     if (error) throw translate(error);
     if (!data.session) { setSignup(false); Alert.alert('Confirme seu e-mail', 'Abra o link que enviamos e depois entre no app.'); }
   });
 
   return (
     <>
+      <Modal visible={wait} animationType="fade" statusBarTranslucent navigationBarTranslucent onRequestClose={() => {}}><Connecting /></Modal>
       <Text style={s.muted}>Sua corrida de moto ou carro</Text>
       <Text style={s.heading}>{signup ? 'Criar conta' : 'Acesse sua conta'}</Text>
       {google && <>
-        <Btn title="Continuar com Google" disabled={busy} onPress={() => run(signInWithGoogle)} />
+        <Btn title="Continuar com Google" disabled={busy} onPress={() => run(() => online(signInWithGoogle))} />
         <Text style={[s.muted, { textAlign: 'center', marginVertical: 8 }]}>ou com e-mail</Text>
       </>}
       {signup && <>
