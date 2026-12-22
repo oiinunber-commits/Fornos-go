@@ -2,7 +2,7 @@ begin;
 -- Tela do passageiro completa: preço por km do carro, avaliação do motorista,
 -- nome da rua pela nossa base e todos os lugares no mapa.
 alter table public.platform_settings add column car_per_km numeric(10,2);
-update public.platform_settings set moto_base=4.50, per_km=1.85, car_base=6.50, car_per_km=2.40 where id=1;
+update public.platform_settings set moto_base=4.50, per_km=0.70, car_base=6.50, car_per_km=2.40 where id=1;
 alter table public.platform_settings alter column car_per_km set default 2.40, alter column car_per_km set not null,
   add constraint settings_car_km_valid check (car_per_km >= 0);
 grant update (car_per_km) on public.platform_settings to authenticated;
