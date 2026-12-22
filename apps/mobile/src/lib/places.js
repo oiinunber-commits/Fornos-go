@@ -46,7 +46,7 @@ const named = new Map();
 export async function describe(p) {
   const id = `${p.lat.toFixed(4)},${p.lng.toFixed(4)}`;
   if (named.has(id)) return named.get(id);
-  const text = nomeCerto(await lookUp(p));
+  const text = nomeCerto(await lookUp(p), p);
   if (text !== 'Ponto no mapa') named.set(id, text);
   return text;
 }
@@ -80,7 +80,7 @@ async function cityAt({ lat, lng }) {
 
 /** Procura só na cidade da pessoa: base de lugares, mapa público e serviço do aparelho. */
 export async function searchPlaces(text, near, signal) {
-  const q = nomeCerto(text.trim()), city = near && await cityAt(near);
+  const q = nomeCerto(text.trim(), near), city = near && await cityAt(near);
   if (signal?.aborted) return [];
   const box = near ? `&lat=${near.lat.toFixed(3)}&lon=${near.lng.toFixed(3)}&zoom=12&location_bias_scale=0.1&bbox=${[near.lng - 0.36, near.lat - 0.36, near.lng + 0.36, near.lat + 0.36].map((n) => n.toFixed(3)).join(',')}` : '';
   const [ours, map, device] = await Promise.all([

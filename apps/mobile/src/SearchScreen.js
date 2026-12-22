@@ -6,7 +6,7 @@ import { landmarks, nomeCerto } from './lib/pontos';
 import { supabase } from './lib/supabase';
 import { C, Icon, PlaceRow, s } from './ui';
 
-export const short = (p) => { const [a, ...b] = nomeCerto(p?.text).split(', '); return [a, b.join(', ')]; };
+export const short = (p) => { const [a, ...b] = nomeCerto(p?.text, p).split(', '); return [a, b.join(', ')]; };
 
 /** Tela cheia de busca: o teclado nunca cobre os resultados. */
 export default function SearchScreen({ field, near, recents, favorites, onPick, onMap, onClose }) {

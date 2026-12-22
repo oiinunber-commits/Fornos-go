@@ -4,7 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as DocumentPicker from 'expo-document-picker';
 import * as Location from 'expo-location';
 import { photoUrl, rpc, supabase, uploadDocument } from '../lib/supabase';
-import { nomeCerto } from '../lib/pontos';
+import { nomeCerto, startOf } from '../lib/pontos';
 import MapScreen from '../MapScreen';
 import { useMyPosition } from '../RideMap';
 import { Activity, Menu, QuickChat, Rate, Tabs } from './Shared';
@@ -149,7 +149,7 @@ function Available({ userId, driver, reload, onWallet, lastDone, today }) {
       {driver.is_online && !list.some((r) => !ignored.includes(r.id)) && <Text style={s.muted}>Nenhuma corrida no momento.</Text>}
       {list.filter((r) => !ignored.includes(r.id)).map((r) => (
         <View style={[s.card, { borderColor: C.red, borderWidth: 2 }]} key={r.id}>
-          <Text style={s.bold}>{nomeCerto(r.origin_text)} → {nomeCerto(r.destination_text)}</Text>
+          <Text style={s.bold}>{nomeCerto(r.origin_text, startOf(r))} → {nomeCerto(r.destination_text, startOf(r))}</Text>
           <Text style={s.muted}>{money(r.estimated_fare)} · {r.payment_method === 'pix' ? 'Pix' : 'Dinheiro'} · viagem de {r.distance_km} km
             {r.km_to_pickup != null ? ` · a ${r.km_to_pickup} km de você` : ''}</Text>
           <Btn title="Aceitar corrida" disabled={busy} onPress={() => accept(r.id)} />
@@ -193,7 +193,7 @@ function Trip({ ride, reload, setMap }) {
   return (
     <>
       <Text style={[s.price, { marginTop: 0 }]}>{STATUS_DRIVER[ride.status]}</Text>
-      <Text style={s.bold}>{nomeCerto(ride.origin_text)} → {nomeCerto(ride.destination_text)}</Text>
+      <Text style={s.bold}>{nomeCerto(ride.origin_text, startOf(ride))} → {nomeCerto(ride.destination_text, startOf(ride))}</Text>
       <Text style={s.muted}>{money(ride.estimated_fare)} · {cash ? `Receber em dinheiro no destino${ride.change_for ? `, leve troco para ${money(ride.change_for)}` : ''}` : direct ? 'Pix na sua chave, no destino' : c?.pix_paid ? 'Pix pago ✓' : ride.status === 'accepted' ? 'Pix na sua chegada' : 'Aguardando o Pix do passageiro'}</Text>
       {c && <>
         <Text style={s.bold}>{c.name}</Text>

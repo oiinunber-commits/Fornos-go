@@ -16,8 +16,12 @@ def bonito(t):
         out.append(w.upper() if ROMANO.match(w) and w else w if i and w in MIUDAS else ACENTO.get(w, w[:1].upper() + w[1:]))
     return ' '.join(out)
 CERTO = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'correcoes.json'), encoding='utf-8'))
-FRASES = {'Rua Natal Pereira': 'Rua Natan Pereira', 'Casemiro de Abreu': 'Casimiro de Abreu', 'Casemiro De ABREU': 'Casimiro de Abreu', 'Cassimiro de Abreu': 'Casimiro de Abreu', 'Alan Kardec': 'Allan Kardec', 'Bernardo Saião': 'Bernardo Sayão',
+FRASES = {'Casemiro de Abreu': 'Casimiro de Abreu', 'Casemiro De ABREU': 'Casimiro de Abreu', 'Cassimiro de Abreu': 'Casimiro de Abreu', 'Alan Kardec': 'Allan Kardec', 'Bernardo Saião': 'Bernardo Sayão',
     'Vinicius de Morais': 'Vinícius de Moraes', 'Vinícius De Morais': 'Vinícius de Moraes', 'Emppório': 'Empório', 'Vinte Um de Abril': 'Vinte e Um de Abril', "Consulto'rio": 'Consultório', 'Anto nio': 'Antônio', "Ele'trica": 'Elétrica'}
+# grafias que só são erro em Paragominas; em outra cidade podem ser o nome certo
+SO_PARAGOMINAS = ('ibixuna', 'camboatan', 'camboatã', 'cambaota', 'cambaotã', 'sidlandia', 'sidilandia', 'jardelandia', 'laecio', 'cloromiro', 'glauberto', 'putirita', 'putiritá', 'poririta', 'perache', 'marcedonia', 'marcedônia', 'toantin', 'scaramuss', 'bernades', 'almeda', 'almilcar', 'amilca')
+if os.environ.get('IBGE', '1505502') == '1505502': FRASES['Rua Natal Pereira'] = 'Rua Natan Pereira'
+else: CERTO = {k: v for k, v in CERTO.items() if k not in SO_PARAGOMINAS}
 def corrige(t):
     """Põe os acentos e conserta letras trocadas que vêm assim das bases, sem mexer no resto."""
     for a, b in FRASES.items(): t = t.replace(a, b)

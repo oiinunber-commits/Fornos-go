@@ -2,7 +2,7 @@ import React, { createContext, useContext, useEffect, useRef, useState } from 'r
 import { Alert, Linking, Text, TouchableOpacity, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { rpc, supabase } from '../lib/supabase';
-import { nomeCerto } from '../lib/pontos';
+import { nomeCerto, startOf } from '../lib/pontos';
 import { notify } from '../lib/notify';
 import { Btn, C, Chips, Icon, Input, keep, money, Page, PlaceRow, rideCode, s, Sheet, STATUS, useAction, usePolling, when } from '../ui';
 
@@ -11,19 +11,19 @@ const PROBLEMS = {
   passenger: ['O motorista não veio', 'Cobraram valor diferente', 'Problema no pagamento', 'Esqueci algo no veículo', 'Dirigiu com perigo', 'Fui maltratado', 'O carro ou a moto era outro'],
   driver: ['O passageiro não apareceu', 'O passageiro não pagou', 'Problema no Pix', 'Endereço errado', 'Fui maltratado', 'Sujou ou danificou o veículo'],
 };
-const place = (t) => nomeCerto(t).split(',').slice(0, 2).join(',');
+const place = (t, ride) => nomeCerto(t, startOf(ride)).split(',').slice(0, 2).join(',');
 
 function Report({ ride, by, onClose }) {
   const [what, setWhat] = useState(null), [more, setMore] = useState(''), [busy, run] = useAction();
   const send = () => run(async () => {
     const { data } = await supabase.from('platform_settings').select('support_whatsapp').single();
     if (!data?.support_whatsapp) throw new Error('Sem conexão com o suporte. Tente de novo');
-    const text = `Problema na corrida ${rideCode(ride.id)} de ${when(ride.created_at)}, ${place(ride.origin_text)} para ${place(ride.destination_text)}, ${money(ride.final_fare ?? ride.estimated_fare)}.\n${[what, more.trim()].filter(Boolean).join('. ')}`;
+    const text = `Problema na corrida ${rideCode(ride.id)} de ${when(ride.created_at)}, ${place(ride.origin_text, ride)} para ${place(ride.destination_text, ride)}, ${money(ride.final_fare ?? ride.estimated_fare)}.\n${[what, more.trim()].filter(Boolean).join('. ')}`;
     await Linking.openURL(`https://wa.me/${data.support_whatsapp}?text=${encodeURIComponent(text)}`); onClose();
   });
   return (
     <Sheet title="Reportar problema" onClose={onClose}>
-      <Text style={s.muted}>{place(ride.destination_text)} · {when(ride.created_at)} · código {rideCode(ride.id)}</Text>
+      <Text style={s.muted}>{place(ride.destination_text, ride)} · {when(ride.created_at)} · código {rideCode(ride.id)}</Text>
       {PROBLEMS[by].map((t) => (
         <TouchableOpacity key={t} accessibilityRole="radio" accessibilityState={{ checked: what === t }} onPress={() => setWhat(t)} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12 }}>
           <Icon name={what === t ? 'radiobox-marked' : 'radiobox-blank'} color={what === t ? C.red : C.muted} /><Text style={{ color: C.white, fontSize: 16, flex: 1 }}>{t}</Text>
@@ -57,8 +57,8 @@ export function Activity({ rides, driver, onRepeat, favorites = [], onStar, onHi
           const over = ['completed', 'cancelled'].includes(r.status), star = favorites.some((f) => f.text === r.destination_text);
           return (
             <View style={s.card} key={r.id}>
-              <View style={{ flexDirection: 'row', gap: 10 }}><Icon name="circle-outline" color={C.green} size={18} /><Text style={[s.bold, { flex: 1 }]}>{place(r.origin_text)}</Text></View>
-              <View style={{ flexDirection: 'row', gap: 10 }}><Icon name="flag-checkered" color={C.red} size={18} /><Text style={[s.bold, { flex: 1 }]}>{place(r.destination_text)}</Text></View>
+              <View style={{ flexDirection: 'row', gap: 10 }}><Icon name="circle-outline" color={C.green} size={18} /><Text style={[s.bold, { flex: 1 }]}>{place(r.origin_text, r)}</Text></View>
+              <View style={{ flexDirection: 'row', gap: 10 }}><Icon name="flag-checkered" color={C.red} size={18} /><Text style={[s.bold, { flex: 1 }]}>{place(r.destination_text, r)}</Text></View>
               <Text style={[s.muted, { marginBottom: 0 }]}>{when(r.created_at)} · {STATUS[r.status]} · {money(r.final_fare ?? r.estimated_fare)}{driver && r.driver_net != null ? ` · sua parte ${money(r.driver_net)}` : ''}</Text>
               {/* o motorista só vê o código depois: antes ele precisa ouvir do passageiro */}
               {(over || !driver) && <Text style={[s.muted, { marginTop: 4, marginBottom: 4 }]}>{over ? 'Código da corrida' : 'Fale ao motorista o código'} <Text style={{ color: C.white, fontWeight: '900', letterSpacing: 1.5 }}>{rideCode(r.id)}</Text></Text>}

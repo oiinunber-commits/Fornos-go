@@ -14,19 +14,24 @@ export const PONTOS_PARAGOMINAS = [
   { icon: 'basketball', name: 'Ginásio (Praça Cleodoval)', detail: 'Célio Miranda', lat: -3.003119, lng: -47.35365, outros: ['ginasio', 'praca cleodoval', 'poliesportivo'] },
   { icon: 'airplane', name: 'Aeroporto', detail: 'Rua do Aeroporto', lat: -3.018099, lng: -47.321288, outros: ['aeroporto de paragominas'] },
 ].map((p) => ({ ...p, text: `${p.name}, ${p.detail}` }));
-/** Grafias erradas que aparecem nos mapas, e o nome oficial do IBGE. */
-const RUAS = [[/\bnatal( per+eira)/gi, 'Natan$1'], [/\bnatan perreira/gi, 'Natan Pereira'], [/\bpaulo iv\b/gi, 'Paulo VI'],
+const perto = (near) => near && Math.abs(near.lat + 2.9956) < 0.27 && Math.abs(near.lng + 47.3549) < 0.27;
+/** Grafias erradas de ruas de Paragominas. Só valem lá: em outra cidade o nome pode estar certo. */
+const LOCAIS = [[/\bnatal( per+eira)/gi, 'Natan$1'], [/\bnatan perreira/gi, 'Natan Pereira'], [/\bpaulo iv\b/gi, 'Paulo VI'], [/\bBernades\b/g, 'Bernardes'], [/\bScaramuss\b/g, 'Scaramussa']];
+/** Acentos que faltam: valem no Brasil inteiro. */
+const RUAS = [
   [/\bPa[ -](\d{3})\b/g, 'PA-$1'],
   // nomes que ficaram sem acento no histórico de corridas antigas
-  ...Object.entries({ Rodoviario: 'Rodoviário', Rodoviaria: 'Rodoviária', Colonia: 'Colônia', Sitio: 'Sítio', Camboata: 'Camboatá', Juparana: 'Juparanã', Tiao: 'Tião', Barao: 'Barão', Laercio: 'Laércio', Cicero: 'Cícero', Magalhaes: 'Magalhães', Jaderlandia: 'Jaderlândia', Florianopolis: 'Florianópolis', Nazare: 'Nazaré', Goncalves: 'Gonçalves', Espaco: 'Espaço', Clinica: 'Clínica', Farmacia: 'Farmácia', Missoes: 'Missões', Evangelica: 'Evangélica', Mecanica: 'Mecânica', Bernades: 'Bernardes', Scaramuss: 'Scaramussa' }).map(([a, b]) => [new RegExp(`\\b${a}\\b`, 'g'), b])];
-export const nomeCerto = (texto) => RUAS.reduce((t, [errado, certo]) => t.replace(errado, certo), texto || '');
+  ...Object.entries({ Rodoviario: 'Rodoviário', Rodoviaria: 'Rodoviária', Colonia: 'Colônia', Sitio: 'Sítio', Camboata: 'Camboatá', Juparana: 'Juparanã', Tiao: 'Tião', Barao: 'Barão', Laercio: 'Laércio', Cicero: 'Cícero', Magalhaes: 'Magalhães', Jaderlandia: 'Jaderlândia', Florianopolis: 'Florianópolis', Nazare: 'Nazaré', Goncalves: 'Gonçalves', Espaco: 'Espaço', Clinica: 'Clínica', Farmacia: 'Farmácia', Missoes: 'Missões', Evangelica: 'Evangélica', Mecanica: 'Mecânica' }).map(([a, b]) => [new RegExp(`\\b${a}\\b`, 'g'), b])];
+/** `onde`: ponto do lugar, para saber se as correções da cidade se aplicam. */
+export const nomeCerto = (texto, onde) => [...(perto(onde) ? LOCAIS : []), ...RUAS].reduce((t, [errado, certo]) => t.replace(errado, certo), texto || '');
 
 const plain = (t) => (t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
-const perto = (near) => near && Math.abs(near.lat + 2.9956) < 0.27 && Math.abs(near.lng + 47.3549) < 0.27;
 /** Lista rápida, só para quem está em Paragominas. */
 export const landmarks = (near) => (perto(near) ? PONTOS_PARAGOMINAS : []);
 /** Pontos que começam com o que a pessoa digitou. */
 export function acharPonto(texto, near) {
-  const q = plain(nomeCerto(texto));
+  const q = plain(nomeCerto(texto, near));
   return q.length < 3 ? [] : landmarks(near).filter((p) => [p.name, ...p.outros].some((n) => plain(n).startsWith(q)));
 }
+/** Embarque da corrida, ou o destino quando o embarque não vem. */
+export const startOf = (r) => { const lat = r.pickup_lat ?? r.destination_lat, lng = r.pickup_lng ?? r.destination_lng; return lat == null ? null : { lat, lng }; };
