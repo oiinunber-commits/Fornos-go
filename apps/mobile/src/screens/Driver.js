@@ -156,8 +156,8 @@ function Available({ userId, driver, reload, onWallet, lastDone, today }) {
       {list.filter((r) => !ignored.includes(r.id)).map((r) => (
         <View style={[s.card, { borderColor: C.red, borderWidth: 2 }]} key={r.id}>
           <Text style={s.bold}>{nomeCerto(r.origin_text, startOf(r))} → {nomeCerto(r.destination_text, startOf(r))}</Text>
-          <Text style={s.muted}>{money(r.estimated_fare)} · {r.payment_method === 'pix' ? 'Pix' : 'Dinheiro'} · viagem de {r.distance_km} km
-            {r.km_to_pickup != null ? ` · a ${r.km_to_pickup} km de você` : ''}</Text>
+          <Text style={s.muted}>{money(r.estimated_fare)} · {r.payment_method === 'pix' ? 'Pix' : 'Dinheiro'} · viagem de {String(r.distance_km).replace('.', ',')} km
+            {r.km_to_pickup != null ? ` · a ${String(r.km_to_pickup).replace('.', ',')} km de você` : ''}</Text>
           <Btn title="Aceitar corrida" disabled={busy} onPress={() => accept(r.id)} />
           <Btn title="Ignorar" secondary disabled={busy} onPress={() => { setIgnored((x) => [...x, r.id]); ignoreRide(r.id); }} />
         </View>
