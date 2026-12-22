@@ -96,3 +96,33 @@ test('Lugares: acha comércio, rua e número; tolera erro; respeita a cidade; ba
   await assert.rejects(load(pad.slice(0, 5)), /incompleto/);
   for (const q of [`select * from city_places`, `select import_city('[]','[]')`]) await assert.rejects(as(a, q), /permission denied/); await assert.rejects(find(null, 'sushi'));
 });
+
+test('tela completa: km do carro, avaliação, endereço do ponto, mapa e lugares do administrador', async () => {
+  const p = await h.user(), q = await h.user(), d = await h.driver(adm);
+  const fare = async (c) => Number((await as(p, `select fare from quote_ride($1,-2.99,-47.35,-3.0,-47.36)`, [c]))[0].fare);
+  const [moto, car] = [await fare('moto'), await fare('car')];
+  await as(adm, `update platform_settings set car_per_km=car_per_km+1 where id=1 returning 1`);
+  assert.equal(await fare('moto'), moto); assert.ok(await fare('car') > car + 1);
+  await sql(`update platform_settings set car_per_km=per_km`);
+  const r = await h.ride(p); await assert.rejects(as(p, `select rate_ride($1,5)`, [r.id]), /não terminou/);
+  await h.accept(d, r.id); const c = (await as(p, `select * from ride_contact($1)`, [r.id]))[0]; assert.equal(c.trips, 0); assert.equal(c.rating, null);
+  for (const s of ['arrived', 'in_progress', 'completed']) await h.go(d, r.id, s);
+  assert.equal((await as(p, `select * from ride_to_rate()`))[0].id, r.id); assert.equal((await as(q, `select * from ride_to_rate()`)).length, 0);
+  await assert.rejects(as(q, `select rate_ride($1,1)`, [r.id]), /não encontrada/); await assert.rejects(as(p, `select rate_ride($1,6)`, [r.id]), /1 a 5/);
+  await as(p, `select rate_ride($1,4)`, [r.id]); await as(p, `select rate_ride($1,1)`, [r.id]);
+  assert.equal((await as(p, `select * from ride_to_rate()`)).length, 0);
+  const r2 = await h.ride(p); await h.accept(d, r2.id);
+  const c2 = (await as(p, `select * from ride_contact($1)`, [r2.id]))[0]; assert.equal(Number(c2.rating), 4); assert.equal(c2.trips, 1);
+  await h.cancel(p, r2.id); await assert.rejects(as(p, `select * from ride_ratings`), /permission denied/);
+  await sql(`insert into city_streets(source_id,name,district,city,lat,lng,houses) values('t1','Rua Natan Pereira','Centro','Paragominas',-3.2,-47.5,'[[20,-3.2,-47.5]]')`);
+  const at = async (la, lo) => (await as(p, `select address_at($1,$2) a`, [la, lo]))[0].a;
+  assert.equal(await at(-3.2001, -47.5), 'Rua Natan Pereira, perto do nº 20, Centro, Paragominas');
+  assert.equal(await at(-3.2006, -47.5), 'Rua Natan Pereira, Centro, Paragominas'); assert.equal(await at(-3.21, -47.5), null);
+  await assert.rejects(as(p, `select admin_add_place('Lugar X','Rua',-3.2,-47.5)`), /administrador/);
+  const id = (await as(adm, `select admin_add_place('Academia do Zé','Rua X',-3.2,-47.5,'Paragominas') k`))[0].k;
+  const on = async () => (await as(p, `select map_places(-3.21,-47.51,-3.19,-47.49) m`))[0].m.map((x) => x[0]);
+  assert.deepEqual(await on(), ['Academia do Zé']); assert.equal((await as(p, `select * from admin_places()`)).length, 0);
+  await as(adm, `select admin_add_place('Sushi & Cia','Rua Jacarandá',-2.997,-47.346,'Paragominas')`);
+  assert.equal((await as(p, `select * from search_city('sushi e cia',-3.0,-47.35,'Paragominas')`))[0].name, 'Sushi & Cia');
+  await as(adm, `select admin_remove_place($1)`, [id]); assert.deepEqual(await on(), []);
+});

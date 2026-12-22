@@ -32,13 +32,29 @@ async function photon(path, signal) {
 }
 const streetOf = (p) => join(p.street || (p.type === 'street' ? p.name : ''), p.housenumber);
 
+/** Nenhum serviço pode deixar a tela esperando para sempre. */
+const within = (promise, ms, otherwise) => new Promise((done) => { const t = setTimeout(() => done(otherwise), ms); promise.then((v) => { clearTimeout(t); done(v); }, () => { clearTimeout(t); done(otherwise); }); });
+/** Minutos de carro ou moto dentro da cidade, para uma distância em linha reta. */
+export const minutesFor = (km) => Math.max(1, Math.round(km * 1.3 * 60 / 27 + 0.5));
+
+const named = new Map();
 /** Nome do ponto escolhido no mapa ou no GPS. */
-export async function describe({ lat, lng }) {
-  const [a] = await Location.reverseGeocodeAsync({ latitude: lat, longitude: lng }).catch(() => []);
+export async function describe(p) {
+  const id = `${p.lat.toFixed(4)},${p.lng.toFixed(4)}`;
+  if (named.has(id)) return named.get(id);
+  const text = await lookUp(p);
+  if (text !== 'Ponto no mapa') named.set(id, text);
+  return text;
+}
+async function lookUp({ lat, lng }) {
+  // nossa base usa o nome oficial da rua (IBGE); os outros serviços às vezes erram
+  const ours = await within(rpc('address_at', { p_lat: lat, p_lng: lng }), 3000, null);
+  if (ours) return ours;
+  const [a] = await within(Location.reverseGeocodeAsync({ latitude: lat, longitude: lng }), 2500, []);
   const text = join(a?.street || a?.name, a?.streetNumber, a?.district, a?.city || a?.subregion);
   if (text) return text;
   // o serviço do aparelho falha em alguns celulares: usa o do mapa
-  const [f] = await photon(`/reverse?lat=${lat.toFixed(5)}&lon=${lng.toFixed(5)}&radius=0.3`).catch(() => []);
+  const [f] = await within(photon(`/reverse?lat=${lat.toFixed(5)}&lon=${lng.toFixed(5)}&radius=0.3`), 3000, []);
   const p = f?.properties;
   return (p && join(streetOf(p) || p.name, p.district, p.city)) || 'Ponto no mapa';
 }
@@ -48,11 +64,11 @@ const cities = new Map();
 async function cityAt({ lat, lng }) {
   const id = `${lat.toFixed(1)},${lng.toFixed(1)}`;
   if (cities.has(id)) return cities.get(id);
-  const [a] = await Location.reverseGeocodeAsync({ latitude: lat, longitude: lng }).catch(() => []);
+  const [a] = await within(Location.reverseGeocodeAsync({ latitude: lat, longitude: lng }), 2500, []);
   let name = a?.city || a?.subregion, state = a?.region;
-  if (!name) { const [f] = await photon(`/reverse?lat=${lat.toFixed(5)}&lon=${lng.toFixed(5)}`).catch(() => []); name = f?.properties.city; state = f?.properties.state; }
+  if (!name) { const [f] = await within(photon(`/reverse?lat=${lat.toFixed(5)}&lon=${lng.toFixed(5)}`), 3000, []); name = f?.properties.city; state = f?.properties.state; }
   if (!name) return null;
-  const [c] = await Location.geocodeAsync(join(name, state, 'Brasil')).catch(() => []);
+  const [c] = await within(Location.geocodeAsync(join(name, state, 'Brasil')), 2500, []);
   const city = { name, state, center: c && { lat: c.latitude, lng: c.longitude } };
   cities.set(id, city);
   return city;
@@ -64,9 +80,9 @@ export async function searchPlaces(text, near, signal) {
   if (signal?.aborted) return [];
   const box = near ? `&lat=${near.lat.toFixed(3)}&lon=${near.lng.toFixed(3)}&zoom=12&location_bias_scale=0.1&bbox=${[near.lng - 0.36, near.lat - 0.36, near.lng + 0.36, near.lat + 0.36].map((n) => n.toFixed(3)).join(',')}` : '';
   const [ours, map, device] = await Promise.all([
-    near ? rpc('search_city', { p_q: q, p_lat: near.lat, p_lng: near.lng, p_city: city?.name ?? null }).catch(() => []) : [],
-    photon(`/api/?limit=20&q=${encodeURIComponent(q)}${box}`, signal).catch(() => []),
-    Location.geocodeAsync(join(q, city?.name, city?.state, 'Brasil')).catch(() => []),
+    near ? within(rpc('search_city', { p_q: q, p_lat: near.lat, p_lng: near.lng, p_city: city?.name ?? null }), 8000, []) : [],
+    within(photon(`/api/?limit=20&q=${encodeURIComponent(q)}${box}`, signal), 3000, []),
+    within(Location.geocodeAsync(join(q, city?.name, city?.state, 'Brasil')), 2500, []),
   ]);
   const found = map.filter((f) => f.properties.countrycode === 'BR'
     && (!city || !f.properties.city || plain(f.properties.city) === plain(city.name)))
@@ -87,5 +103,5 @@ export async function searchPlaces(text, near, signal) {
     // o mesmo lugar costuma vir das duas fontes
     if (!list.some((x) => plain(x.title) === plain(p.title) && kmBetween(x, p) < 0.3)) list.push(p);
   }
-  return list.slice(0, 12);
+  return list.slice(0, 40);
 }

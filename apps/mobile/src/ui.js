@@ -64,6 +64,8 @@ export function useAction() {
   };
   return [busy, run];
 }
+/** Guarda o valor antigo quando o novo é igual, para a tela não redesenhar à toa. */
+export const keep = (next) => (prev) => (JSON.stringify(prev) === JSON.stringify(next) ? prev : next);
 /** Atualiza agora e a cada `ms`, sem empilhar chamadas em rede lenta. */
 export function usePolling(fn, ms) {
   const latest = useRef(fn); latest.current = fn;

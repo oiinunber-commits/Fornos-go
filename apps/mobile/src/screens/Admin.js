@@ -1,12 +1,15 @@
-import React, { useState } from 'react';
-import { ActivityIndicator, Alert, Linking, Switch, Text, View } from 'react-native';
+import React, { useEffect, useState } from 'react';
+import { ActivityIndicator, Alert, Linking, Modal, Switch, Text, TouchableOpacity, View } from 'react-native';
 import * as Clipboard from 'expo-clipboard';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { rpc, supabase } from '../lib/supabase';
-import { Btn, C, Input, money, Page, s, STATUS, useAction, usePolling, when } from '../ui';
+import { describe } from '../lib/places';
+import { useMyPosition } from '../RideMap';
+import SearchScreen from '../SearchScreen';
+import { Btn, C, Icon, Input, money, Page, PlaceRow, s, STATUS, useAction, usePolling, when } from '../ui';
 import { Menu, Tabs } from './Shared';
 
-const TABS = [['drivers', 'account-group', 'Motoristas'], ['money', 'cash-multiple', 'Financeiro'], ['rides', 'history', 'Corridas'], ['rates', 'tune', 'Ajustes'], ['menu', 'menu', 'Menu']];
+const TABS = [['drivers', 'account-group', 'Motoristas'], ['money', 'cash-multiple', 'Financeiro'], ['rides', 'history', 'Corridas'], ['places', 'store-plus', 'Lugares'], ['rates', 'tune', 'Ajustes'], ['menu', 'menu', 'Menu']];
 const q = async (p) => { const { data, error } = await p; if (error) throw new Error(error.message); return data; };
 const confirm = (title, text, fn) => Alert.alert(title, text, [{ text: 'Voltar' }, { text: 'Confirmar', onPress: fn }]);
 const Line = ({ label, value, color }) => <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 10, paddingVertical: 7 }}><Text style={{ color: C.muted, flex: 1 }}>{label}</Text><Text style={{ color: color || C.white, fontWeight: '800' }}>{value}</Text></View>;
@@ -27,7 +30,7 @@ export default function Admin({ profile, onProfile, onSignOut }) {
   usePolling(load, 15000);
   const body = !d ? <Page title="Administração" top={top}>{failed ? <Btn title="Sem conexão. Tentar de novo" onPress={() => load().catch(() => {})} /> : <ActivityIndicator color={C.white} />}</Page>
     : { drivers: <Drivers d={d} load={load} top={top} />, money: <Money d={d} load={load} top={top} />, rides: <Rides d={d} load={load} top={top} />,
-      rates: <Rates d={d} load={load} top={top} />, menu: <Menu {...{ profile, onProfile, onSignOut }} /> }[tab];
+      places: <Places top={top} />, rates: <Rates d={d} load={load} top={top} />, menu: <Menu {...{ profile, onProfile, onSignOut }} /> }[tab];
   return <View style={{ flex: 1 }}><View style={{ flex: 1 }}>{body}</View><Tabs items={TABS} tab={tab} onTab={setTab} /></View>;
 }
 
@@ -131,17 +134,48 @@ function Rides({ d, load, top }) {
   );
 }
 
-const FIELDS = [['moto_base', 'Preço inicial da moto (R$)'], ['car_base', 'Preço inicial do carro (R$)'], ['per_km', 'Preço por km (R$)'], ['commission_percent', 'Sua taxa (%)'],
+const FIELDS = [['moto_base', 'Preço inicial da moto (R$)'], ['per_km', 'Preço por km da moto (R$)'], ['car_base', 'Preço inicial do carro (R$)'], ['car_per_km', 'Preço por km do carro (R$)'], ['commission_percent', 'Sua taxa (%)'],
   ['route_factor', 'Ajuste da distância (1,30 = +30%)'], ['max_ride_km', 'Distância máxima da corrida (km)'], ['driver_radius_km', 'Distância para chamar motorista (km)'],
   ['min_topup', 'Recarga mínima (R$)'], ['min_payout', 'Saque mínimo (R$)']];
 const FLAGS = [['cash_requires_credit', 'Exigir crédito do motorista para receber corridas'], ['pix_direct', 'Pix da corrida vai direto para o motorista']];
+/** Lugares que faltam na busca. Entram na hora para todo mundo. */
+function Places({ top }) {
+  const me = useMyPosition(true), [name, setName] = useState(''), [at, setAt] = useState(null), [list, setList] = useState(null), [open, setOpen] = useState(false), [busy, run] = useAction();
+  const load = async () => setList(await rpc('admin_places'));
+  useEffect(() => { load().catch(() => setList([])); }, []);
+  const near = me && { lat: me[0], lng: me[1] };
+  const save = () => run(async () => {
+    if (name.trim().length < 2) throw new Error('Escreva o nome do lugar');
+    if (!at) throw new Error('Escolha a rua, ou toque em "Estou aqui agora"');
+    const parts = at.text.split(/, | · /).filter((x) => !/^(perto do|número)/.test(x)), city = parts.length > 1 ? parts.pop() : '';
+    await rpc('admin_add_place', { p_name: name.trim(), p_detail: parts.join(', ').replace(' nº ', ', '), p_lat: at.lat, p_lng: at.lng, p_city: city });
+    setName(''); setAt(null); await load(); Alert.alert('Lugar salvo', 'Já aparece na busca.');
+  });
+  return (
+    <Page title="Lugares" top={top}>
+      <Modal visible={open} animationType="slide" onRequestClose={() => setOpen(false)} statusBarTranslucent>
+        {open && <SearchScreen field="to" near={near} recents={[]} favorites={[]} onPick={(p) => { setAt(p); setOpen(false); }} onClose={() => setOpen(false)} />}
+      </Modal>
+      <Text style={s.muted}>Algum comércio não aparece na busca? Coloque aqui.</Text>
+      <Input placeholder="Nome (ex.: Academia do Zé)" maxLength={80} value={name} onChangeText={setName} />
+      <Btn title={at ? 'Trocar a rua' : 'Procurar a rua e o número'} secondary onPress={() => setOpen(true)} />
+      <Btn title="Estou aqui agora" secondary disabled={busy || !near} onPress={() => run(async () => setAt({ ...near, text: await describe(near) }))} />
+      {!!at && <Text style={s.bold}>{at.text}</Text>}
+      <Btn title={busy ? 'Aguarde…' : 'Salvar lugar'} disabled={busy} onPress={save} />
+      {!!list?.length && <Text style={s.heading}>Colocados por você</Text>}
+      {(list || []).map((p) => <PlaceRow key={p.id} icon="store" title={p.name} detail={p.detail} right={<TouchableOpacity accessibilityLabel={`Tirar ${p.name}`} style={{ padding: 8 }}
+        onPress={() => confirm(`Tirar ${p.name}?`, 'Ele some da busca.', () => run(async () => { await rpc('admin_remove_place', { p_id: p.id }); await load(); }))}><Icon name="trash-can-outline" color={C.muted} size={26} /></TouchableOpacity>} />)}
+    </Page>
+  );
+}
+
 function Rates({ d, load, top }) {
   const [busy, run] = useAction();
-  const [f, setF] = useState(() => ({ ...Object.fromEntries(FIELDS.map(([k]) => [k, String(Number(d.settings[k])).replace('.', ',')])),
+  const [f, setF] = useState(() => ({ ...Object.fromEntries(FIELDS.map(([k]) => [k, String(Number(d.settings[k] ?? d.settings.per_km)).replace('.', ',')])),
     ...Object.fromEntries(FLAGS.map(([k]) => [k, d.settings[k]])), support_whatsapp: (d.settings.support_whatsapp || '').replace(/^55/, '') }));
   const save = () => run(async () => {
     const out = {};
-    for (const [k, l] of FIELDS) { const v = Number(String(f[k]).replace(',', '.')); if (String(f[k]).trim() === '' || !Number.isFinite(v) || v < 0) throw new Error(`Confira: ${l}`); out[k] = v; }
+    for (const [k, l] of FIELDS) { if (!(k in d.settings)) continue; const v = Number(String(f[k]).replace(',', '.')); if (String(f[k]).trim() === '' || !Number.isFinite(v) || v < 0) throw new Error(`Confira: ${l}`); out[k] = v; }
     if (out.commission_percent > 50) throw new Error('A taxa vai até 50%');
     for (const [k] of FLAGS) out[k] = f[k];
     const w = f.support_whatsapp.replace(/\D/g, ''); if (w && ![10, 11].includes(w.length)) throw new Error('WhatsApp com DDD, só números'); out.support_whatsapp = w ? '55' + w : null;
@@ -150,7 +184,7 @@ function Rates({ d, load, top }) {
   });
   return (
     <Page title="Ajustes" top={top}>
-      {FIELDS.map(([k, l]) => <View key={k}><Text style={{ color: C.muted, marginTop: 8 }}>{l}</Text><Input keyboardType="decimal-pad" value={f[k]} onChangeText={(v) => setF({ ...f, [k]: v })} /></View>)}
+      {FIELDS.filter(([k]) => k in d.settings).map(([k, l]) => <View key={k}><Text style={{ color: C.muted, marginTop: 8 }}>{l}</Text><Input keyboardType="decimal-pad" value={f[k]} onChangeText={(v) => setF({ ...f, [k]: v })} /></View>)}
       <Text style={{ color: C.muted, marginTop: 8 }}>WhatsApp do suporte, com DDD (vazio esconde o botão)</Text>
       <Input keyboardType="phone-pad" value={f.support_whatsapp} onChangeText={(v) => setF({ ...f, support_whatsapp: v })} />
       {FLAGS.map(([k, l]) => <View key={k} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10 }}><Text style={{ color: C.white, flex: 1 }}>{l}</Text>

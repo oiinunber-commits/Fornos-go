@@ -9,7 +9,7 @@ import { useMyPosition } from '../RideMap';
 import { Activity, Menu, Tabs } from './Shared';
 import Wallet from './Wallet';
 import { giveConsent, hasConsent, ignoreRide, silence, startTracking, stopTracking } from '../lib/tracking';
-import { ACTIVE, Btn, C, Choice, Input, money, Page, PlaceRow, s, useAction, usePolling } from '../ui';
+import { ACTIVE, Btn, C, Choice, Input, keep, money, Page, PlaceRow, s, useAction, usePolling } from '../ui';
 
 const TABS = [['home', 'steering', 'Início'], ['money', 'wallet', 'Ganhos'], ['rides', 'history', 'Corridas'], ['menu', 'menu', 'Menu']];
 
@@ -21,7 +21,7 @@ export default function Driver({ userId, profile, onProfile, onSignOut }) {
       supabase.from('drivers').select('*').eq('user_id', userId).maybeSingle(),
       supabase.from('rides').select('*').eq('driver_id', userId).order('created_at', { ascending: false }).limit(20)]);
     if (d.error || r.error) throw d.error || r.error;
-    setState({ driver: d.data, rides: r.data });
+    setState(keep({ driver: d.data, rides: r.data }));
   };
   usePolling(load, 6000);
   const active = state?.rides.find((r) => ACTIVE.includes(r.status));
@@ -96,7 +96,7 @@ function Available({ driver, reload, onWallet }) {
   usePolling(async () => {
     if (!driver.is_online) return setList([]);
     const p = await Location.getLastKnownPositionAsync().catch(() => null);
-    setList(await rpc('available_rides', { p_lat: p?.coords.latitude ?? null, p_lng: p?.coords.longitude ?? null }));
+    setList(keep(await rpc('available_rides', { p_lat: p?.coords.latitude ?? null, p_lng: p?.coords.longitude ?? null })));
   }, 5000);
   const goOnline = () => run(async () => {
     await startTracking();
