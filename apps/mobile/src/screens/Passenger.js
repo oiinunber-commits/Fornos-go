@@ -13,7 +13,7 @@ import DirectPix from '../DirectPix';
 import MapScreen from '../MapScreen';
 import SearchScreen, { short } from '../SearchScreen';
 import { useMyPosition } from '../RideMap';
-import { ACTIVE, ART, Btn, C, Chips, Choice, firstName, Icon, Input, keep, money, Page, PlaceRow, rideCode, s, STATUS, useAction, usePolling } from '../ui';
+import { ACTIVE, ART, Btn, C, Chips, Choice, firstName, Icon, Input, keep, money, Page, PlaceRow, rideCode, s, Sheet, STATUS, useAction, usePolling } from '../ui';
 import { Activity, Finished, Menu, QuickChat, Rate, Tabs } from './Shared';
 
 const TABS = [['home', 'home-variant', 'Início'], ['rides', 'history', 'Atividade'], ['fav', 'star', 'Favoritos'], ['menu', 'menu', 'Menu']];
@@ -272,7 +272,7 @@ function Favorites({ favorites, recents, me, onStar, onGo, onForget }) {
 
 function ActiveRide({ ride, reload, setMap }) {
   const [contact, setContact] = useState(null), [pix, setPix] = useState(null), [payment, setPayment] = useState(null), [direct, setDirect] = useState(null);
-  const [photo, setPhoto] = useState(null), [moving, setMoving] = useState(false);
+  const [photo, setPhoto] = useState(null), [moving, setMoving] = useState(false), [leaving, setLeaving] = useState(false);
   useEffect(() => { if (contact?.photo_path) photoUrl(contact.photo_path).then(setPhoto, () => {}); }, [contact?.photo_path]);
   const [, tick] = useState(0); useEffect(() => { const t = setInterval(() => tick((n) => n + 1), 1000); return () => clearInterval(t); }, []);
   const opened = useRef(Date.now()), waited = Math.floor((Date.now() - opened.current) / 1000), closing = useRef(false);
@@ -309,11 +309,9 @@ function ActiveRide({ ride, reload, setMap }) {
     if (ride.status !== 'requested' || waited < 60 || closing.current) return;
     closing.current = true; giveUp().catch(() => { setTimeout(() => { closing.current = false; }, 5000); });
   }, [ride.status, waited]);
-  const cancel = () => Alert.alert('Cancelar corrida?', ride.status === 'requested' ? 'Você não paga nada.' : ride.status === 'accepted' ? 'O motorista já está vindo. Cancelar é grátis, mas ele perde a viagem.' : 'O motorista já chegou. Cancelar é grátis, mas ele perde a viagem.', [
-    { text: 'Voltar' },
-    { text: 'Cancelar corrida', style: 'destructive', onPress: () => run(async () => {
-      await rpc('cancel_ride', { p_ride: ride.id, p_reason: 'Cancelada pelo passageiro' }); await reload(); }) },
-  ]);
+  const drop = (why) => run(async () => { await rpc('cancel_ride', { p_ride: ride.id, p_reason: why }); setLeaving(false); await reload(); });
+  // com o motorista a caminho, pergunta o motivo; sem motorista, cancela direto
+  const cancel = () => (ride.status === 'requested' ? Alert.alert('Cancelar corrida?', 'Você não paga nada.', [{ text: 'Voltar' }, { text: 'Cancelar corrida', style: 'destructive', onPress: () => drop('Cancelada pelo passageiro') }]) : setLeaving(true));
   useEffect(() => {
     if (ride.status === 'requested') return setMap({ searching: true, pickup: [ride.pickup_lat, ride.pickup_lng], nearby: near });
     setMap({ pickup: [ride.pickup_lat, ride.pickup_lng], dest: [ride.destination_lat, ride.destination_lng],
@@ -389,6 +387,11 @@ function ActiveRide({ ride, reload, setMap }) {
           </>
         : <Btn title={busy ? 'Gerando…' : 'Pagar com Pix'} disabled={busy} onPress={() => run(async () => setPix(await createPix({ ride_id: ride.id })))} />)}
       {ride.status !== 'in_progress' && <Btn title="Cancelar corrida" secondary disabled={busy} onPress={cancel} />}
+      {leaving && <Sheet title="Por que vai cancelar?" onClose={() => setLeaving(false)}>
+        <Text style={s.muted}>{ride.status === 'arrived' ? 'O motorista já chegou e gastou combustível para vir.' : 'O motorista já está vindo e gasta combustível.'} Cancelar é grátis, mas quem cancela 3 vezes assim em 2 horas fica um tempo sem poder pedir.</Text>
+        {['O motorista está demorando', 'O motorista pediu para cancelar', 'Coloquei o endereço errado', 'O veículo ou a placa é outro', 'Desisti da corrida'].map((t) => <PlaceRow key={t} icon="close-circle-outline" color={C.red} title={t} onPress={busy ? undefined : () => drop('Passageiro: ' + t)} />)}
+        <Btn title="Continuar com a corrida" onPress={() => setLeaving(false)} />
+      </Sheet>}
     </>
   );
 }

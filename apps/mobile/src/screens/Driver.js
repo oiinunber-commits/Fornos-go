@@ -5,6 +5,8 @@ import * as DocumentPicker from 'expo-document-picker';
 import * as Location from 'expo-location';
 import { photoUrl, rpc, supabase, uploadDocument } from '../lib/supabase';
 import { nomeCerto, startOf } from '../lib/pontos';
+import { pixCode } from '../lib/pix';
+import QrCode from '../QrCode';
 import MapScreen from '../MapScreen';
 import { useMyPosition } from '../RideMap';
 import { Activity, Menu, QuickChat, Rate, Tabs } from './Shared';
@@ -47,7 +49,7 @@ export default function Driver({ userId, profile, onProfile, onSignOut }) {
   else home = (
     <MapScreen map={{ ...(active ? map : {}), ...(here && { driver: here }), vehicle: driver.vehicle_type }}>
       {warning}
-      {active ? <Trip ride={active} reload={load} setMap={setMap} /> : <Available today={state.rides.filter((r) => r.status === 'completed' && new Date(r.completed_at).toDateString() === new Date().toDateString())} lastDone={state.rides.find((r) => r.status === 'completed')?.id} userId={userId} driver={driver} reload={load} onWallet={() => setTab('money')} />}
+      {active ? <Trip ride={active} name={profile.full_name} reload={load} setMap={setMap} /> : <Available today={state.rides.filter((r) => r.status === 'completed' && new Date(r.completed_at).toDateString() === new Date().toDateString())} lastDone={state.rides.find((r) => r.status === 'completed')?.id} userId={userId} driver={driver} reload={load} onWallet={() => setTab('money')} />}
     </MapScreen>);
   return (
     <View style={{ flex: 1 }}>
@@ -171,11 +173,11 @@ function Available({ userId, driver, reload, onWallet, lastDone, today }) {
 
 const STATUS_DRIVER = { accepted: 'Busque o passageiro', arrived: 'Aguardando embarque', in_progress: 'Em viagem' };
 const NEXT = { accepted: ['arrived', 'Cheguei ao local'], arrived: ['in_progress', 'Iniciar viagem'], in_progress: ['completed', 'Finalizar corrida'] };
-function Trip({ ride, reload, setMap }) {
-  const [c, setC] = useState(null), [direct, setDirect] = useState(false);
+function Trip({ ride, name, reload, setMap }) {
+  const [c, setC] = useState(null), [direct, setDirect] = useState(false), [key, setKey] = useState(null);
   const [code, setCode] = useState('');
   const [busy, run] = useAction();
-  usePolling(async () => { setC((await rpc('ride_contact', { p_ride: ride.id }))[0] || null); setDirect(!!(await rpc('my_pix'))[0]?.direct); }, 5000);
+  usePolling(async () => { setC((await rpc('ride_contact', { p_ride: ride.id }))[0] || null); const [px] = await rpc('my_pix'); setDirect(!!px?.direct); setKey(px?.pix_key || null); }, 5000);
   const cash = ride.payment_method === 'cash', byHand = cash || direct;
   const [to, next] = NEXT[ride.status], label = byHand && ride.status === 'in_progress' ? (cash ? 'Recebi o dinheiro, finalizar' : 'Confirmar recebimento Pix') : next;
   const go = () => run(async () => { await rpc('advance_ride', { p_ride: ride.id, p_to: to }); await reload(); });
@@ -211,6 +213,8 @@ function Trip({ ride, reload, setMap }) {
         <View style={s.row}>{[['Aceitar', true], ['Recusar', false]].map(([t, ok]) => <View key={t} style={{ flex: 1 }}><Btn title={t} secondary={!ok} disabled={busy} onPress={() => run(async () => { await rpc('answer_new_destination', { p_ride: ride.id, p_ok: ok }); await reload(); })} /></View>)}</View></View>}
       {!!c && <QuickChat ride={ride} options={goingToPickup ? ['Estou chegando', 'Cheguei, estou na frente', 'Qual a cor da camisa?', 'Não estou te achando', 'Estou preso no trânsito'] : []} />}
       {ride.status === 'arrived' && <Input placeholder="Código do passageiro (4 números)" keyboardType="number-pad" maxLength={4} value={code} onChangeText={setCode} />}
+      {ride.status === 'in_progress' && !cash && direct && !!key && <View style={s.card}><Text style={[s.bold, { textAlign: 'center' }]}>Mostre ao passageiro: {money(ride.estimated_fare)}</Text>
+        <QrCode text={pixCode({ key, name, amount: ride.estimated_fare })} /><Text style={[s.muted, { textAlign: 'center', marginBottom: 0 }]}>Cai direto na sua chave Pix, já com o valor.</Text></View>}
       <Btn big={byHand && ride.status === 'in_progress'} title={busy ? 'Aguarde…' : label} disabled={busy} onPress={advance} />
       {ride.status === 'arrived' && !!ride.arrived_at && <Btn title="Passageiro não apareceu" secondary disabled={busy} onPress={() => run(async () => { await rpc('passenger_no_show', { p_ride: ride.id }); await reload(); })} />}
       {goingToPickup && <Btn title="Cancelar corrida" secondary disabled={busy} onPress={cancel} />}
