@@ -2,11 +2,11 @@ import React, { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Linking, ScrollView, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { searchPlaces } from './lib/places';
-import { landmarks } from './lib/pontos';
+import { landmarks, nomeCerto } from './lib/pontos';
 import { supabase } from './lib/supabase';
 import { C, Icon, PlaceRow, s } from './ui';
 
-export const short = (p) => { const [a, ...b] = (p?.text || '').split(', '); return [a, b.join(', ')]; };
+export const short = (p) => { const [a, ...b] = nomeCerto(p?.text).split(', '); return [a, b.join(', ')]; };
 
 /** Tela cheia de busca: o teclado nunca cobre os resultados. */
 export default function SearchScreen({ field, near, recents, favorites, onPick, onMap, onClose }) {

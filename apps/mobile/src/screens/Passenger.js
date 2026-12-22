@@ -156,7 +156,7 @@ function NewRide({ me, recents, favorites, target, center, setMap, reload, lastD
   const box = { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: C.panel, borderRadius: 16, paddingHorizontal: 14, paddingVertical: to ? 9 : 14, marginBottom: 8 };
   const wait = (c) => { // o servidor manda o mais perto primeiro
     const n = nearby.find((x) => x.category === c), p = from || here;
-    return n && p ? `chega em ~${minutesFor(kmBetween(p, n))} min` : c === 'moto' ? 'nenhuma por perto agora' : 'nenhum por perto agora'; };
+    return n && p ? `chega em ~${minutesFor(kmBetween(p, n))} min` : c === 'moto' ? 'nenhuma perto agora' : 'nenhum perto agora'; };
   return (
     <>
       <Modal visible={!!search} animationType="slide" onRequestClose={() => setSearch(null)} statusBarTranslucent>
@@ -194,7 +194,7 @@ function NewRide({ me, recents, favorites, target, center, setMap, reload, lastD
               <Text style={{ color: C.white, fontWeight: '800', fontSize: 16 }}>{label}</Text></View>
             <Text style={{ color: quote ? C.white : C.muted, fontWeight: quote ? '800' : '400', fontSize: quote ? 18 : 13 }}>
               {quote ? money(quote[v].fare) : prices ? `a partir de ${money(prices[v + '_base'])}` : ' '}</Text>
-            <Text style={{ color: C.muted, fontSize: 12, textAlign: 'center' }}>{v === 'moto' ? '1 pessoa, mochila pequena' : 'até 4 pessoas, malas'}</Text>
+            <Text style={{ color: C.muted, fontSize: 12, textAlign: 'center' }}>{v === 'moto' ? '1 pessoa' : 'até 4 pessoas'}</Text>
             <Text style={{ color: C.muted, fontSize: 12, textAlign: 'center' }}>{wait(v)}</Text>
           </TouchableOpacity>))}
       </View>

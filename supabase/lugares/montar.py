@@ -1,8 +1,8 @@
 """Junta Overture Maps (lugares.jsonl) e IBGE/CNEFE (cnefe/*.csv) em lugares.json e ruas.json."""
-import collections, csv, glob, hashlib, json, math, re, statistics as st, unicodedata
+import collections, csv, glob, hashlib, json, math, os, re, statistics as st, unicodedata
 
 MIUDAS = {'de', 'da', 'do', 'das', 'dos', 'e', 'a', 'o', 'em', 'no', 'na', 'ao'}
-ACENTO = dict(sao='São', joao='João', jose='José', conceicao='Conceição', maranhao='Maranhão', paraiba='Paraíba', goias='Goiás', para='Pará',
+ACENTO = dict(sao='São', joao='João', jose='José', conceicao='Conceição', maranhao='Maranhão', paraiba='Paraíba', goias='Goiás', 
               ceara='Ceará', amapa='Amapá', parana='Paraná', piaui='Piauí', rondonia='Rondônia', getulio='Getúlio', brasilia='Brasília', antonio='Antônio',
               farmacia='Farmácia', salao='Salão', acougue='Açougue', camara='Câmara', praca='Praça', assembleia='Assembleia', setimo='Sétimo', catolica='Católica',
               celio='Célio', otica='Ótica', clinica='Clínica', saude='Saúde', educacao='Educação', construcao='Construção', promissao='Promissão', atlantico='Atlântico',
@@ -15,6 +15,22 @@ def bonito(t):
     for i, w in enumerate(re.sub(r'\s+', ' ', t).strip().lower().split(' ')):
         out.append(w.upper() if ROMANO.match(w) and w else w if i and w in MIUDAS else ACENTO.get(w, w[:1].upper() + w[1:]))
     return ' '.join(out)
+CERTO = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'correcoes.json'), encoding='utf-8'))
+FRASES = {"Consulto'rio": 'Consultório', 'Anto nio': 'Antônio', "Ele'trica": 'Elétrica'}
+def corrige(t):
+    """Põe os acentos e conserta letras trocadas que vêm assim das bases, sem mexer no resto."""
+    for a, b in FRASES.items(): t = t.replace(a, b)
+    ps = re.split(r'([^\W_]+)', t)
+    for i in range(1, len(ps), 2):
+        w, l = ps[i], ps[i].lower(); antes = [x.lower() for x in ps[1:i:2]]
+        if l == 'pará' or l == 'para' and (w[:1].isupper() or antes[-1:] == ['do']):
+            # "Loja de Materiais Pará Construção" é "para"; "Sabor do Pará" e "Óticas Pará" são o estado
+            estado = not antes or i >= len(ps) - 2 or antes[-1] in ('do', 'no', 'sul', 'estado', 'óticas', 'sorria', 'paragominas')
+            ps[i] = 'Pará' if estado else 'para'; continue
+        if w == 'Fe': ps[i] = 'Fé'; continue
+        n = 'março' if l == 'marco' and len(antes) > 1 and antes[-1] == 'de' else CERTO.get(l)
+        if n: ps[i] = n.upper() if len(w) > 1 and w.isupper() else n[:1].upper() + n[1:] if w[:1].isupper() or w[:1].isdigit() else n
+    return ''.join(ps)
 def som(t):
     return re.sub(r'[^a-z0-9]+', ' ', unicodedata.normalize('NFD', t.lower()).encode('ascii', 'ignore').decode()).strip()
 def km(a, b, c, d):
@@ -35,12 +51,13 @@ for r in csv.DictReader(open(arq, encoding=enc, newline=''), delimiter=';'):
     if b: bairros[b].append((la, lo))
     if rua and 'SEM DENOMINACAO' not in rua: ruas[rua][(num if num < 100000 else 0, b)].append((la, lo))
     nome = (r.get('DSC_ESTABELECIMENTO') or '').strip()
-    if nome and r['COD_ESPECIE'] in ('2', '4', '5', '6', '8') and not SEM_NOME.search(nome) and len(nome) > 2:
+    if nome and r['COD_ESPECIE'] in ('2', '4', '5', '6', '8') and not SEM_NOME.search(re.sub(r'(?<=[A-Z])0|0(?=[A-Z]{2})', 'O', nome)) and len(nome) > 2:
         est.setdefault((nome, rua, num), (la, lo, b))
 meio = lambda v: (round(st.median(p[0] for p in v), 6), round(st.median(p[1] for p in v), 6))
 
 lugares = []; perto = collections.defaultdict(list)
 def guarda(i, n, a, m, la, lo, q):
+    n, a = corrige(n), corrige(a or '')
     k = som(n)
     if any(km(la, lo, x, y) < 0.2 for x, y in perto[k]): return   # o mesmo lugar nas duas bases
     perto[k].append((la, lo)); lugares.append(dict(i=i, n=n[:80], a=(a or '')[:200], m=m, lat=la, lng=lo, q=q))
@@ -70,7 +87,7 @@ for rua, casas in ruas.items():
     for b, g in grupos.items():
         todos = [p for _, v in g for p in v]; c = meio(todos)
         la, lo = min(todos, key=lambda p: (p[0] - c[0]) ** 2 + (p[1] - c[1]) ** 2)   # um ponto que existe na rua
-        saida.append(dict(i=idd('rua', cidade, rua, b), n=bonito(rua), b=bonito(b), m=cidade, lat=round(la, 6), lng=round(lo, 6),
+        saida.append(dict(i=idd('rua', cidade, rua, b), n=corrige(bonito(rua)), b=corrige(bonito(b)), m=cidade, lat=round(la, 6), lng=round(lo, 6),
                           c=[[n, *meio(v)] for n, v in sorted(g) if n]))
 json.dump(lugares, open('lugares.json', 'w'), ensure_ascii=False, separators=(',', ':'))
 json.dump(saida, open('ruas.json', 'w'), ensure_ascii=False, separators=(',', ':'))

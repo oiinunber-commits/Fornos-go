@@ -2,6 +2,7 @@ import React, { createContext, useContext, useEffect, useRef, useState } from 'r
 import { Linking, Text, TouchableOpacity, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { rpc, supabase } from '../lib/supabase';
+import { nomeCerto } from '../lib/pontos';
 import { notify } from '../lib/notify';
 import { Btn, C, Chips, Icon, Input, keep, money, Page, PlaceRow, rideCode, s, STATUS, useAction, usePolling, when } from '../ui';
 
@@ -10,7 +11,7 @@ export function Activity({ rides, driver, onRepeat }) {
   const { top } = useSafeAreaInsets();
   const report = async (r) => {
     const { data } = await supabase.from('platform_settings').select('support_whatsapp').single();
-    if (data?.support_whatsapp) Linking.openURL(`https://wa.me/${data.support_whatsapp}?text=${encodeURIComponent(`Problema na corrida ${rideCode(r.id)} de ${when(r.created_at)}, ${r.origin_text.split(',')[0]} para ${r.destination_text.split(',')[0]}, ${money(r.final_fare ?? r.estimated_fare)}. O que aconteceu: `)}`);
+    if (data?.support_whatsapp) Linking.openURL(`https://wa.me/${data.support_whatsapp}?text=${encodeURIComponent(`Problema na corrida ${rideCode(r.id)} de ${when(r.created_at)}, ${nomeCerto(r.origin_text).split(',')[0]} para ${nomeCerto(r.destination_text).split(',')[0]}, ${money(r.final_fare ?? r.estimated_fare)}. O que aconteceu: `)}`);
   };
   const done = (rides || []).filter((r) => r.status === 'completed');
   return (
@@ -22,8 +23,8 @@ export function Activity({ rides, driver, onRepeat }) {
       {rides && !rides.length && <Text style={s.muted}>Nenhuma corrida ainda.</Text>}
       {(rides || []).map((r) => (
         <View style={s.card} key={r.id}>
-          <View style={{ flexDirection: 'row', gap: 10 }}><Icon name="circle-outline" color={C.green} size={18} /><Text style={[s.bold, { flex: 1 }]}>{r.origin_text.split(',').slice(0, 2).join(',')}</Text></View>
-          <View style={{ flexDirection: 'row', gap: 10 }}><Icon name="flag-checkered" color={C.red} size={18} /><Text style={[s.bold, { flex: 1 }]}>{r.destination_text.split(',').slice(0, 2).join(',')}</Text></View>
+          <View style={{ flexDirection: 'row', gap: 10 }}><Icon name="circle-outline" color={C.green} size={18} /><Text style={[s.bold, { flex: 1 }]}>{nomeCerto(r.origin_text).split(',').slice(0, 2).join(',')}</Text></View>
+          <View style={{ flexDirection: 'row', gap: 10 }}><Icon name="flag-checkered" color={C.red} size={18} /><Text style={[s.bold, { flex: 1 }]}>{nomeCerto(r.destination_text).split(',').slice(0, 2).join(',')}</Text></View>
           <Text style={[s.muted, { marginBottom: 0 }]}>{when(r.created_at)} · {STATUS[r.status]} · {money(r.final_fare ?? r.estimated_fare)}{driver && r.driver_net != null ? ` · sua parte ${money(r.driver_net)}` : ''}</Text>
           {onRepeat && r.destination_lat != null && <Btn title="Ir de novo" secondary onPress={() => onRepeat({ lat: r.destination_lat, lng: r.destination_lng, text: r.destination_text })} />}
           {['completed', 'cancelled'].includes(r.status) && <Text accessibilityRole="button" onPress={() => report(r)} style={{ color: C.muted, textDecorationLine: 'underline', paddingVertical: 10 }}>Reportar problema</Text>}
@@ -71,7 +72,7 @@ export function Menu({ profile, onProfile, onSignOut }) {
 }
 
 const PRAISE = {
-  passenger: [['Bom condutor', 'Educado', 'Veículo limpo', 'Chegou rápido', 'Boa conversa', 'Ajudou com as malas', 'Capacete em bom estado'], ['Dirigiu mal', 'Foi mal educado', 'Veículo sujo', 'Demorou', 'Caminho errado', 'Cobrou diferente']],
+  passenger: [['Bom condutor', 'Educado', 'Veículo limpo', 'Chegou rápido', 'Boa conversa', 'Ajudou com a bagagem', 'Capacete em bom estado'], ['Dirigiu mal', 'Foi mal educado', 'Veículo sujo', 'Demorou', 'Caminho errado', 'Cobrou diferente']],
   driver: [['Educado', 'Pontual', 'Pagou certinho', 'Boa conversa', 'Deu boas indicações'], ['Atrasou', 'Foi mal educado', 'Problema no pagamento', 'Endereço errado']],
 };
 const WORDS = ['', 'Péssima', 'Ruim', 'Regular', 'Boa', 'Excelente'];
