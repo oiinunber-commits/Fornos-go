@@ -62,7 +62,7 @@ export default function Driver({ userId, profile, onProfile, onSignOut }) {
 }
 
 function Application({ userId, reason, reload }) {
-  const [f, setF] = useState({ type: 'moto', model: '', color: '', plate: '', cnh: null, crlv: null });
+  const [f, setF] = useState({ type: 'moto', model: '', color: '', plate: '', cnh: null, crlv: null, record: null });
   const [busy, run] = useAction();
   const set = (k) => (v) => setF((x) => ({ ...x, [k]: v }));
   const pick = (k) => run(async () => {
@@ -76,9 +76,11 @@ function Application({ userId, reason, reload }) {
     if (f.color.trim().length < 3) throw new Error('Informe a cor do veículo');
     if (!/^[A-Z]{3}\d[A-Z0-9]\d{2}$/.test(f.plate.toUpperCase().replace(/[^A-Z0-9]/g, ''))) throw new Error('Placa inválida. Exemplo: ABC1D23');
     if (!f.cnh || !f.crlv) throw new Error('Anexe a CNH e o documento do veículo');
-    const cnh = await uploadDocument(userId, 'cnh', f.cnh), crlv = await uploadDocument(userId, 'crlv', f.crlv);
+    if (!f.record) throw new Error('Anexe a certidão de antecedentes criminais');
+    const cnh = await uploadDocument(userId, 'cnh', f.cnh), crlv = await uploadDocument(userId, 'crlv', f.crlv), record = await uploadDocument(userId, 'antecedentes', f.record);
     await rpc('submit_driver_application', { p_vehicle_type: f.type, p_vehicle_model: `${f.model.trim()}, ${f.color.trim().toLowerCase()}`, p_plate: f.plate,
       p_license_path: cnh, p_vehicle_document_path: crlv });
+    await rpc('set_driver_record', { p_path: record });
     await reload();
   });
   return (
@@ -90,6 +92,8 @@ function Application({ userId, reason, reload }) {
       <Input placeholder="Placa" autoCapitalize="characters" value={f.plate} onChangeText={set('plate')} />
       <Btn title={f.cnh ? 'CNH anexada ✓' : 'Anexar CNH'} secondary onPress={() => pick('cnh')} />
       <Btn title={f.crlv ? 'Documento do veículo anexado ✓' : 'Anexar documento do veículo (CRLV)'} secondary onPress={() => pick('crlv')} />
+      <Btn title={f.record ? 'Antecedentes anexados ✓' : 'Anexar antecedentes criminais'} secondary onPress={() => pick('record')} />
+      <Text accessibilityRole="button" onPress={() => Linking.openURL('https://www.gov.br/pt-br/servicos/emitir-certidao-de-antecedentes-criminais')} style={{ color: C.muted, textDecorationLine: 'underline', textAlign: 'center', paddingVertical: 8 }}>A certidão é grátis. Emitir no site do governo</Text>
       <Btn title={busy ? 'Aguarde…' : 'Enviar para análise'} disabled={busy} onPress={submit} />
     </>
   );

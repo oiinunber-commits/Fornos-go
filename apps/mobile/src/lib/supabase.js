@@ -2,17 +2,27 @@ import { AppState, Platform } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as WebBrowser from 'expo-web-browser';
 import { createClient } from '@supabase/supabase-js';
+import { setProbe, watchedFetch } from './net';
 
 const url = process.env.EXPO_PUBLIC_SUPABASE_URL;
 const key = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY;
 
 export const supabase = url && key
   ? createClient(url, key, {
+      global: { fetch: watchedFetch },
       auth: { storage: AsyncStorage, persistSession: true, autoRefreshToken: true, detectSessionInUrl: false, flowType: 'pkce' },
     })
   : null;
 
+/** Sem internet e com o login vencido, o Supabase não devolve a sessão; ela continua guardada no celular. */
+export async function savedSession() {
+  const { data, error } = await supabase.auth.getSession();
+  if (data.session || error?.name !== 'AuthRetryableFetchError') return data.session;
+  const v = JSON.parse((await AsyncStorage.getItem(`sb-${new URL(url).hostname.split('.')[0]}-auth-token`)) || 'null');
+  return v?.user ? v : null;
+}
 if (supabase) {
+  setProbe(() => watchedFetch(`${url}/auth/v1/health`, { headers: { apikey: key } }));
   AppState.addEventListener('change', (s) =>
     s === 'active' ? supabase.auth.startAutoRefresh() : supabase.auth.stopAutoRefresh());
 }
@@ -68,6 +78,13 @@ export async function photoUrl(path) {
   return data.signedUrl;
 }
 
+/** Apaga os documentos e a conta. As corridas ficam sem nome no servidor. */
+export async function deleteAccount() {
+  const files = await rpc('close_account');
+  if (files?.length) { const { error } = await supabase.storage.from('driver-documents').remove(files); if (error) throw new Error('Não foi possível apagar seus documentos. Tente de novo'); }
+  await rpc('delete_my_account');
+  await supabase.auth.signOut({ scope: 'local' }).catch(() => {});
+}
 export async function uploadDocument(userId, kind, file) {
   const ext = { 'image/jpeg': 'jpg', 'image/png': 'png', 'application/pdf': 'pdf' }[file.mimeType];
   if (!ext) throw new Error('Envie uma foto JPG/PNG ou um PDF');

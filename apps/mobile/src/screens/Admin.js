@@ -64,6 +64,7 @@ function DriverCard({ x, balance, load }) {
         {!!x.photo_path && half(<Btn title="Ver foto" secondary disabled={busy} onPress={() => doc(x.photo_path)} />)}
         {!!x.vehicle_document_path && half(<Btn title="Ver CRLV" secondary disabled={busy} onPress={() => doc(x.vehicle_document_path)} />)}
       </View>
+      {x.record_path ? <Btn title="Ver antecedentes" secondary disabled={busy} onPress={() => doc(x.record_path)} /> : 'record_path' in x && !x.approved && <Text style={{ color: '#ffbf73', marginVertical: 6 }}>Falta a certidão de antecedentes criminais.</Text>}
       <View style={s.row}>
         {!x.approved && half(<Btn title="Aprovar" disabled={busy} onPress={() => confirm('Aprovar motorista?', `${p.full_name} poderá receber corridas.`, () => call('admin_review_driver', { p_driver: x.user_id, p_approve: true, p_submitted_at: x.submitted_at }))} />)}
         {x.application_status !== 'rejected' && half(<Btn title="Reprovar" secondary disabled={busy} onPress={() => setAsk(ask === 'reject' ? null : 'reject')} />)}

@@ -3,13 +3,16 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Alert, Image, Linking, Platform, Text, View } from 'react-native';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
-import { rpc, supabase } from './src/lib/supabase';
+import { rpc, savedSession, supabase } from './src/lib/supabase';
+import { stopFollowing } from './src/lib/acompanha';
+import { useOnline } from './src/lib/net';
 import { stopTracking } from './src/lib/tracking';
 import { ART, Btn, C, Connecting, Page, s } from './src/ui';
 import Auth, { Complete } from './src/screens/Auth';
 import Passenger from './src/screens/Passenger';
 import Driver from './src/screens/Driver';
 import Admin from './src/screens/Admin';
+import Follow from './src/screens/Follow';
 import { Mode } from './src/screens/Shared';
 
 function Root() {
@@ -20,8 +23,8 @@ function Root() {
   useEffect(() => { const t = setTimeout(() => setOpening(false), 900); return () => clearTimeout(t); }, []);
   useEffect(() => {
     if (!supabase) return setSession(null);
-    supabase.auth.getSession().then(({ data }) => setSession(data.session));
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_e, x) => setSession(x));
+    savedSession().then(setSession, () => setSession(null));
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((e, x) => { if (e !== 'INITIAL_SESSION') setSession(x); });
     return () => subscription.unsubscribe();
   }, []);
   const load = async () => {
@@ -45,6 +48,7 @@ function Root() {
     await AsyncStorage.setItem('modo-' + userId, to); setMode(to);
   };
   const signOut = async () => {
+    await stopFollowing().catch(() => {});
     // para o GPS antes de sair: depois do logout não há mais quem mande parar
     if (profile?.role === 'driver') { await rpc('set_driver_online', { p_online: false }).catch(() => {}); await stopTracking().catch(() => {}); }
     await supabase.auth.signOut({ scope: 'local' });
@@ -65,10 +69,21 @@ function Root() {
   return <Mode.Provider value={now === 'admin' ? null : { now, change: changeMode }}><Screen key={userId + now} userId={userId} profile={profile} onProfile={load} onSignOut={signOut} /></Mode.Provider>;
 }
 
+/** Faixa que aparece por cima de tudo quando o servidor para de responder. */
+function Offline() {
+  const { top } = useSafeAreaInsets();
+  if (useOnline()) return null;
+  return <View accessibilityLiveRegion="polite" pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, paddingTop: top + 5, paddingBottom: 7, backgroundColor: '#b3580a', alignItems: 'center', elevation: 30, zIndex: 30 }}>
+    <Text style={{ color: C.white, fontWeight: '800' }}>Sem internet, tentando reconectar…</Text></View>;
+}
+
+// link de acompanhar: .../app/#acompanhar=codigo
+const following = Platform.OS === 'web' && (window.location.hash.match(/acompanhar=([0-9a-f]{64})/) || [])[1];
+
 export default function App() {
   return (
     <SafeAreaProvider>
-      <View style={{ flex: 1, backgroundColor: C.bg }}><StatusBar style="light" /><Root /></View>
+      <View style={{ flex: 1, backgroundColor: C.bg }}><StatusBar style="light" />{following ? <Follow token={following} /> : <Root />}<Offline /></View>
     </SafeAreaProvider>
   );
 }

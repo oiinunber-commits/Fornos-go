@@ -31,7 +31,7 @@ test('segurança: funções internas do Pix e anônimos ficam de fora', async ()
     `pix_claim_work(1)`, `topup_prepare('${p}',10)`, `topup_apply('${p}','1','approved',1)`, `wallet_balance('${p}')`, `pix_fail('${p}','x')`, `expire_stale_rides()`])
     await no(as(p, `select ${f}`), /permission denied/);
   const pub = await sql(`select p.proname from pg_proc p where pronamespace='public'::regnamespace and has_function_privilege('anon',p.oid,'execute')`);
-  assert.deepEqual(pub, []);
+  assert.deepEqual(pub, [{ proname: 'shared_ride' }]); // só o link de acompanhar é público
   for (const t of ['profiles', 'drivers', 'rides', 'payment_records', 'platform_settings', 'admin_actions'])
     await no(as(null, `select * from ${t}`), /permission denied/);
 });
@@ -148,4 +148,46 @@ test('corridas antigas expiram', async () => {
   await no(accept(d, r.id), /expirou/);
   await sql(`select expire_stale_rides()`);
   assert.equal((await sql(`select status from rides where id=$1`, [r.id]))[0].status, 'cancelled');
+});
+
+test('compartilhar: só o passageiro cria o link, e ele não mostra telefone nem passageiro', async () => {
+  const p = await user(), q = await user(), d = await driver(adm), r = await ride(p);
+  await no(as(p, `select share_ride($1)`, [r.id]), /durante a corrida/);
+  await accept(d, r.id);
+  await no(as(q, `select share_ride($1)`, [r.id]), /durante a corrida/); await no(as(d, `select share_ride($1)`, [r.id]), /durante a corrida/);
+  const [{ share_ride: t }] = await as(p, `select share_ride($1)`, [r.id]);
+  assert.match(t, /^[0-9a-f]{64}$/); assert.equal((await as(p, `select share_ride($1)`, [r.id]))[0].share_ride, t);
+  const [x] = await as(null, `select * from shared_ride($1)`, [t]);
+  assert.equal(x.plate, 'ABC1D23'); assert.equal(x.status, 'accepted'); assert.ok(!('phone' in x) && !('passenger_id' in x));
+  assert.equal((await as(null, `select * from shared_ride($1)`, ['0'.repeat(64)])).length, 0);
+  await no(as(null, `select * from ride_shares`), /permission denied/); await no(as(p, `select * from ride_shares`), /permission denied/);
+  await cancel(p, r.id); assert.equal((await as(null, `select * from shared_ride($1)`, [t]))[0].destination_lat, null);
+  await sql(`update rides set updated_at=now()-interval '31 minutes' where id=$1`, [r.id]);
+  assert.equal((await as(null, `select * from shared_ride($1)`, [t])).length, 0);
+});
+
+test('antecedentes: só o próprio arquivo', async () => {
+  const d = await user('driver'), q = await user('driver'); await h.apply(d);
+  await as(d, `insert into storage.objects(bucket_id,name) values('driver-documents',$1)`, [`${d}/antecedentes.pdf`]);
+  await no(as(q, `select set_driver_record($1)`, [`${d}/antecedentes.pdf`]), /antecedentes/);
+  await no(as(d, `select set_driver_record($1)`, [`${d}/outro.pdf`]), /antecedentes/);
+  await as(d, `select set_driver_record($1)`, [`${d}/antecedentes.pdf`]);
+  assert.equal((await sql(`select record_path from drivers where user_id=$1`, [d]))[0].record_path, `${d}/antecedentes.pdf`);
+});
+
+test('excluir conta: corrida aberta e crédito impedem; depois apaga os dados e guarda a corrida', async () => {
+  const p = await user(), d = await driver(adm), r = await ride(p);
+  await no(as(p, `select delete_my_account()`), /corrida atual/); await no(as(adm, `select delete_my_account()`), /administrador/); await no(as(null, `select delete_my_account()`), /permission denied/);
+  await cancel(p, r.id); await sql(`insert into auth.identities(user_id) values($1)`, [p]);
+  await as(p, `select delete_my_account()`);
+  const [x] = await sql(`select p.full_name,p.phone,p.email,p.is_blocked,u.email ue,u.banned_until>now() ban from profiles p join auth.users u using(id) where p.id=$1`, [p]);
+  assert.deepEqual([x.full_name, x.phone, x.email, x.is_blocked, x.ban], ['Conta excluída', null, null, true, true]); assert.match(x.ue, /^excluida-/);
+  assert.equal((await sql(`select * from auth.identities where user_id=$1`, [p])).length, 0); assert.equal((await sql(`select * from rides where id=$1`, [r.id])).length, 1);
+  await sql(`insert into wallet_entries(driver_id,kind,amount) values($1,'adjust',5)`, [d]);
+  await no(as(d, `select delete_my_account()`), /R\$ .*crédito/); await sql(`insert into wallet_entries(driver_id,kind,amount) values($1,'adjust',-1000)`, [d]);
+  // motorista aprovado não apaga documento por fora; no encerramento, apaga
+  await as(d, `delete from storage.objects where name like $1`, [`${d}/%`]); assert.ok((await sql(`select 1 from storage.objects where name like $1`, [`${d}/%`])).length);
+  assert.ok((await as(d, `select close_account()`)).length); await no(as(d, `select delete_my_account()`), /documentos/);
+  await as(d, `delete from storage.objects where name like $1`, [`${d}/%`]); await as(d, `select delete_my_account()`);
+  const [v] = await sql(`select plate,document_storage_path,approved from drivers where user_id=$1`, [d]); assert.deepEqual([v.plate, v.document_storage_path, v.approved], [null, null, false]);
 });

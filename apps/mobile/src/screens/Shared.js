@@ -1,7 +1,7 @@
 import React, { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { Alert, Image, Linking, Modal, ScrollView, Text, TouchableOpacity, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { rpc, supabase } from '../lib/supabase';
+import { deleteAccount, rpc, supabase } from '../lib/supabase';
 import { nomeCerto, startOf } from '../lib/pontos';
 import { notify } from '../lib/notify';
 import { ART, Btn, C, Chips, Icon, Input, keep, money, Page, PlaceRow, rideCode, s, Sheet, STATUS, useAction, usePolling, when } from '../ui';
@@ -93,6 +93,8 @@ export function Menu({ profile, onProfile, onSignOut }) {
   const [edit, setEdit] = useState(false), [f, setF] = useState({ full_name: profile.full_name, phone: profile.phone || '' });
   const [support, setSupport] = useState(null), [busy, run] = useAction();
   useEffect(() => { supabase.from('platform_settings').select('support_whatsapp').single().then(({ data }) => setSupport(data?.support_whatsapp)); }, []);
+  const erase = () => Alert.alert('Excluir sua conta?', 'Apagamos seu nome, telefone, e-mail, favoritos, mensagens e documentos. As corridas feitas ficam guardadas sem o seu nome. Não dá para desfazer.', [{ text: 'Voltar', style: 'cancel' },
+    { text: 'Continuar', style: 'destructive', onPress: () => Alert.alert('Tem certeza?', 'A conta será excluída agora.', [{ text: 'Voltar', style: 'cancel' }, { text: 'Excluir minha conta', style: 'destructive', onPress: () => run(deleteAccount) }]) }]);
   const save = () => run(async () => {
     if (f.full_name.trim().length < 2) throw new Error('Informe seu nome');
     if (f.phone.replace(/\D/g, '').length < 10) throw new Error('Informe o telefone com DDD');
@@ -123,6 +125,7 @@ export function Menu({ profile, onProfile, onSignOut }) {
         <PlaceRow icon="cog" title="Permissões do aplicativo" detail="Localização e notificações" onPress={() => Linking.openSettings()} />
         <PlaceRow icon="logout" color={C.red} title="Sair" onPress={() => run(onSignOut)} />
       </View>
+      {profile.role !== 'admin' && <Text accessibilityRole="button" onPress={erase} style={{ color: C.muted, textDecorationLine: 'underline', textAlign: 'center', paddingVertical: 14 }}>{busy ? 'Aguarde…' : 'Excluir minha conta'}</Text>}
     </Page>
   );
 }

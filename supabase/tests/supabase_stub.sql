@@ -22,3 +22,10 @@ grant all on storage.objects, storage.buckets to anon, authenticated, service_ro
 alter default privileges in schema public grant all on tables to anon, authenticated, service_role;
 alter default privileges in schema public grant all on functions to anon, authenticated, service_role;
 alter default privileges in schema public grant all on sequences to anon, authenticated, service_role;
+
+-- exclusão da conta (0015)
+alter table auth.users add column if not exists phone text, add column if not exists encrypted_password text, add column if not exists raw_app_meta_data jsonb, add column if not exists banned_until timestamptz;
+create table if not exists auth.identities(id uuid primary key default gen_random_uuid(), user_id uuid);
+create table if not exists auth.sessions(id uuid primary key default gen_random_uuid(), user_id uuid);
+create table if not exists public.food_stores(owner_id uuid);
+create table if not exists public.food_couriers(user_id uuid);

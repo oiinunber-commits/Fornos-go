@@ -6,7 +6,8 @@ import { createPix, photoUrl, rpc, rpcPlus, supabase } from '../lib/supabase';
 import { landmarks } from '../lib/pontos';
 import { calcularRota } from '../lib/route';
 import { describe, kmBetween, minutesFor } from '../lib/places';
-import { notify, setupNotifications } from '../lib/notify';
+import { setupNotifications } from '../lib/notify';
+import { followRide, stopFollowing, tellNews } from '../lib/acompanha';
 import PixBox from '../PixBox';
 import DirectPix from '../DirectPix';
 import MapScreen from '../MapScreen';
@@ -16,6 +17,7 @@ import { ACTIVE, ART, Btn, C, Chips, Choice, firstName, Icon, Input, keep, money
 import { Activity, Finished, Menu, QuickChat, Rate, Tabs } from './Shared';
 
 const TABS = [['home', 'home-variant', 'Início'], ['rides', 'history', 'Atividade'], ['fav', 'star', 'Favoritos'], ['menu', 'menu', 'Menu']];
+const SITE = 'https://oiinunber-commits.github.io/Fornos-go/';
 const DRAFT = 'pedido-em-aberto';
 const pair = (p) => p && [p.lat, p.lng];
 
@@ -27,20 +29,19 @@ export default function Passenger({ userId, profile, onProfile, onSignOut }) {
   const load = async () => {
     const { data, error } = await supabase.from('rides').select('*').eq('passenger_id', userId).order('created_at', { ascending: false }).limit(30);
     if (error) throw error;
-    // avisa cada mudança da corrida, com som
+    // avisa cada mudança da corrida, com som, também com o app fora da tela
     const last = data[0], before = seen.current;
+    if (last) { tellNews(last, last.cancelled_by === userId); (ACTIVE.includes(last.status) ? followRide : stopFollowing)().catch(() => {}); }
     if (last && before?.id === last.id && before.status !== last.status) {
-      if (last.status === 'accepted') notify('Motorista a caminho!', 'Acompanhe no mapa.');
-      if (last.status === 'arrived') notify('Seu motorista chegou', 'Confira a placa e fale o código do app para ele.');
       if (last.status === 'completed') setDone(last);
-      if (last.status === 'cancelled' && last.cancelled_by !== userId) { notify('Corrida cancelada', last.cancel_reason || ''); Alert.alert('Corrida cancelada', last.cancel_reason || 'Peça outra quando quiser.'); }
+      if (last.status === 'cancelled' && last.cancelled_by !== userId) Alert.alert('Corrida cancelada', last.cancel_reason || 'Peça outra quando quiser.');
     }
     seen.current = last && { id: last.id, status: last.status };
     setRides(keep(data));
   };
   // sem internet ao abrir: mostra a última situação conhecida
   useEffect(() => { AsyncStorage.getItem('corridas-' + userId).then((v) => v && setRides((r) => r || JSON.parse(v))).catch(() => {}); }, []);
-  useEffect(() => { if (rides) AsyncStorage.setItem('corridas-' + userId, JSON.stringify(rides.slice(0, 8))).catch(() => {}); }, [rides]);
+  useEffect(() => { if (rides) AsyncStorage.setItem('corridas-' + userId, JSON.stringify(rides.slice(0, 8))).catch(() => {}); AsyncStorage.getAllKeys().then((k) => AsyncStorage.multiRemove(k.filter((x) => x.startsWith('contato-') && !rides.some((r) => ACTIVE.includes(r.status) && x === 'contato-' + r.id)))).catch(() => {}); }, [rides]);
   usePolling(load, 4000);
   const loadFav = async () => { const { data } = await supabase.from('saved_places').select('*').order('created_at'); if (data) setFavorites(data.map((f) => ({ ...f, text: f.place }))); };
   useEffect(() => { loadFav(); setupNotifications().catch(() => {}); }, []);
@@ -277,6 +278,10 @@ function ActiveRide({ ride, reload, setMap }) {
   const opened = useRef(Date.now()), waited = Math.floor((Date.now() - opened.current) / 1000), closing = useRef(false);
   const [live, setLive] = useState(null), [nearby, setNearby] = useState(null);
   const [busy, run] = useAction();
+  // placa, telefone e chave Pix ficam no celular: sem sinal, o passageiro ainda tem tudo na mão
+  const kept = 'contato-' + ride.id;
+  useEffect(() => { AsyncStorage.getItem(kept).then((v) => { const d = v && JSON.parse(v); if (d) { setContact((c) => c || d.contact); setDirect((c) => c || d.direct); } }).catch(() => {}); }, []);
+  useEffect(() => { if (contact) AsyncStorage.setItem(kept, JSON.stringify({ contact, direct })).catch(() => {}); }, [contact, direct]);
   usePolling(async () => {
     if (ride.status === 'requested') return setNearby(keep(await rpc('nearby_drivers', { p_lat: ride.pickup_lat, p_lng: ride.pickup_lng })));
     setContact(keep((await rpc('ride_contact', { p_ride: ride.id }))[0] || null));
@@ -329,7 +334,9 @@ function ActiveRide({ ride, reload, setMap }) {
     if (!data?.support_whatsapp) return Alert.alert('Ajuda', 'O suporte não está disponível agora. Em perigo, ligue 190.');
     Linking.openURL(`https://wa.me/${data.support_whatsapp}?text=${encodeURIComponent(`Preciso de ajuda na corrida ${rideCode(ride.id)} do FORNOS GO, de ${ride.origin_text.split(',')[0]} para ${ride.destination_text.split(',')[0]}, ${money(ride.estimated_fare)}. `)}`);
   };
-  const share = () => Share.share({ message: `Estou em uma corrida do FORNOS GO.\nMotorista: ${contact.name}\nVeículo: ${contact.vehicle_model}, placa ${contact.plate}\nDe ${ride.origin_text}\nPara ${ride.destination_text}${live ? `\nPosição agora: https://www.google.com/maps?q=${live.lat},${live.lng}` : ''}` }).catch(() => {});
+  const share = async () => {
+    const link = await rpc('share_ride', { p_ride: ride.id }).then((t) => `${SITE}app/#acompanhar=${t}`, () => null);
+    return Share.share({ message: `Estou em uma corrida do FORNOS GO.\nMotorista: ${contact.name}\nVeículo: ${contact.vehicle_model}, placa ${contact.plate}\nDe ${ride.origin_text}\nPara ${ride.destination_text}${link ? `\nAcompanhe ao vivo: ${link}` : live ? `\nPosição agora: https://www.google.com/maps?q=${live.lat},${live.lng}` : ''}` }).catch(() => {}); };
   const paid = payment?.status === 'approved';
   // o QR só vale enquanto for o da cobrança aberta
   const showPix = pix && !paid && (!payment || payment.id === pix.id) && new Date(pix.expires_at) > new Date();
@@ -360,7 +367,8 @@ function ActiveRide({ ride, reload, setMap }) {
           <Text style={{ color: '#111', backgroundColor: C.white, borderRadius: 6, paddingHorizontal: 10, paddingVertical: 4, fontWeight: '900', fontSize: 18, letterSpacing: 1.5 }}>{contact.plate}</Text></View>
         {ride.status !== 'in_progress' && <View style={[s.card, { flexDirection: 'row', alignItems: 'center', gap: 12, borderColor: C.green }]}><Text style={{ color: C.white, flex: 1 }}>Confira a placa e fale este código ao motorista para começar:</Text>
           <Text style={{ color: C.green, fontWeight: '900', fontSize: 30, letterSpacing: 3 }}>{rideCode(ride.id)}</Text></View>}
-        <View style={s.row}><View style={{ flex: 1 }}><Btn title="Compartilhar corrida" secondary onPress={share} /></View><View style={{ flex: 1 }}><Btn title="Ajuda" secondary onPress={() => run(help)} /></View></View>
+        <View style={s.row}><View style={{ flex: 1 }}><Btn title="Compartilhar corrida" secondary onPress={() => run(share)} /></View><View style={{ flex: 1 }}><Btn title="Ajuda" secondary onPress={() => run(help)} /></View></View>
+        <TouchableOpacity accessibilityRole="button" onPress={() => Linking.openURL('tel:190')} style={{ flexDirection: 'row', gap: 10, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: C.red, borderRadius: 16, paddingVertical: 11, marginVertical: 6 }}><Icon name="phone-alert" color={C.red} /><Text style={{ color: C.white, fontWeight: '800' }}>Emergência: ligar 190</Text></TouchableOpacity>
         {!!contact.phone && <Btn title="Ligar para o motorista" secondary onPress={() => Linking.openURL('tel:' + contact.phone)} />}
       </>}
       {!!contact && <QuickChat ride={ride} options={ride.status === 'in_progress' ? [] : ['Estou descendo', 'Estou na frente', 'Estou de camisa clara', 'Estou de camisa escura', 'Me espera 2 minutos', 'Não estou te achando']} />}
