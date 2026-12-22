@@ -64,11 +64,11 @@ export default function Driver({ userId, profile, onProfile, onSignOut }) {
 }
 
 function Application({ userId, reason, reload }) {
-  const [f, setF] = useState({ type: 'moto', model: '', color: '', plate: '', cnh: null, crlv: null, record: null });
+  const [f, setF] = useState({ type: 'moto', model: '', color: '', plate: '', photo: null, cnh: null, crlv: null, record: null });
   const [busy, run] = useAction();
   const set = (k) => (v) => setF((x) => ({ ...x, [k]: v }));
   const pick = (k) => run(async () => {
-    const r = await DocumentPicker.getDocumentAsync({ type: ['image/jpeg', 'image/png', 'application/pdf'], copyToCacheDirectory: true });
+    const r = await DocumentPicker.getDocumentAsync({ type: ['image/jpeg', 'image/png', ...(k === 'photo' ? [] : ['application/pdf'])], copyToCacheDirectory: true });
     if (r.canceled) return;
     if (r.assets[0].size > 10 * 1024 * 1024) throw new Error('O arquivo deve ter até 10 MB');
     set(k)(r.assets[0]);
@@ -77,12 +77,14 @@ function Application({ userId, reason, reload }) {
     if (f.model.trim().length < 3) throw new Error('Informe o modelo do veículo');
     if (f.color.trim().length < 3) throw new Error('Informe a cor do veículo');
     if (!/^[A-Z]{3}\d[A-Z0-9]\d{2}$/.test(f.plate.toUpperCase().replace(/[^A-Z0-9]/g, ''))) throw new Error('Placa inválida. Exemplo: ABC1D23');
+    if (!f.photo) throw new Error('Coloque uma foto do seu rosto. O passageiro confere no embarque');
     if (!f.cnh || !f.crlv) throw new Error('Anexe a CNH e o documento do veículo');
     if (!f.record) throw new Error('Anexe a certidão de antecedentes criminais');
-    const cnh = await uploadDocument(userId, 'cnh', f.cnh), crlv = await uploadDocument(userId, 'crlv', f.crlv), record = await uploadDocument(userId, 'antecedentes', f.record);
+    const photo = await uploadDocument(userId, 'foto', f.photo), cnh = await uploadDocument(userId, 'cnh', f.cnh), crlv = await uploadDocument(userId, 'crlv', f.crlv), record = await uploadDocument(userId, 'antecedentes', f.record);
     await rpc('submit_driver_application', { p_vehicle_type: f.type, p_vehicle_model: `${f.model.trim()}, ${f.color.trim().toLowerCase()}`, p_plate: f.plate,
       p_license_path: cnh, p_vehicle_document_path: crlv });
     await rpc('set_driver_record', { p_path: record });
+    await rpc('set_driver_photo', { p_path: photo });
     await reload();
   });
   return (
@@ -92,6 +94,7 @@ function Application({ userId, reason, reload }) {
       <Input placeholder="Modelo (ex.: Honda CG 160)" value={f.model} onChangeText={set('model')} />
       <Input placeholder="Cor" value={f.color} onChangeText={set('color')} />
       <Input placeholder="Placa" autoCapitalize="characters" value={f.plate} onChangeText={set('plate')} />
+      <Btn title={f.photo ? 'Foto do rosto anexada ✓' : 'Anexar foto do seu rosto'} secondary onPress={() => pick('photo')} />
       <Btn title={f.cnh ? 'CNH anexada ✓' : 'Anexar CNH'} secondary onPress={() => pick('cnh')} />
       <Btn title={f.crlv ? 'Documento do veículo anexado ✓' : 'Anexar documento do veículo (CRLV)'} secondary onPress={() => pick('crlv')} />
       <Btn title={f.record ? 'Antecedentes anexados ✓' : 'Anexar antecedentes criminais'} secondary onPress={() => pick('record')} />
@@ -101,16 +104,20 @@ function Application({ userId, reason, reload }) {
   );
 }
 
-/** Foto que o passageiro vê depois que o motorista aceita. */
-function Photo({ userId, driver, reload }) {
-  const [url, setUrl] = useState(null), [busy, run] = useAction();
-  useEffect(() => { if (driver.photo_path) photoUrl(driver.photo_path).then(setUrl, () => {}); }, [driver.photo_path]);
+function usePhoto(userId, reload) {
+  const [busy, run] = useAction();
   const pick = () => run(async () => {
     const r = await DocumentPicker.getDocumentAsync({ type: ['image/jpeg', 'image/png'], copyToCacheDirectory: true });
     if (r.canceled) return;
     if (r.assets[0].size > 5 * 1024 * 1024) throw new Error('A foto deve ter até 5 MB');
     await rpc('set_driver_photo', { p_path: await uploadDocument(userId, 'foto', r.assets[0]) }); await reload();
   });
+  return [busy, pick];
+}
+/** Foto que o passageiro vê depois que o motorista aceita. */
+function Photo({ driver, busy, pick }) {
+  const [url, setUrl] = useState(null);
+  useEffect(() => { if (driver.photo_path) photoUrl(driver.photo_path).then(setUrl, () => {}); }, [driver.photo_path]);
   return <PlaceRow icon="camera" color={driver.photo_path ? C.white : '#ffbf73'} title={driver.photo_path ? 'Sua foto' : 'Falta sua foto'} detail={busy ? 'Enviando…' : driver.photo_path ? 'Toque para trocar' : 'O passageiro confere no embarque. Toque para enviar.'} onPress={busy ? undefined : pick}
     right={url && <Image source={{ uri: url }} style={{ width: 48, height: 48, borderRadius: 24 }} />} />;
 }
@@ -133,8 +140,10 @@ function Available({ userId, driver, reload, onWallet, lastDone, today }) {
     await reload();
   });
   const goOffline = () => run(async () => { await rpc('set_driver_online', { p_online: false }); await stopTracking(); await reload(); });
+  const [sending, pickPhoto] = usePhoto(userId, reload);
   const toggle = async () => {
     if (driver.is_online) return goOffline();
+    if ('photo_path' in driver && !driver.photo_path) return Alert.alert('Coloque sua foto primeiro', 'O passageiro precisa ver quem vai buscar ele. Use uma foto do seu rosto, sem capacete e sem óculos escuros.', [{ text: 'Agora não' }, { text: 'Enviar foto', onPress: pickPhoto }]);
     if (await hasConsent()) return goOnline();
     // aviso destacado exigido pelo Google Play antes da permissão
     Alert.alert('Uso da sua localização',
@@ -166,7 +175,7 @@ function Available({ userId, driver, reload, onWallet, lastDone, today }) {
       {low && <PlaceRow icon="wallet" color="#ffbf73" title={Number(wallet.cash_limit) > 0 ? 'Crédito acabando' : 'Sem crédito'} detail={Number(wallet.cash_limit) > 0 ? `Só cobre corridas de até ${money(wallet.cash_limit)}. Toque para recarregar.` : 'Recarregue para receber corridas. Toque aqui.'} onPress={onWallet} />}
       {pix?.direct && !pix.pix_key && <PlaceRow icon="cash-fast" color="#ffbf73" title="Falta sua chave Pix" detail="Sem ela você não recebe corridas em Pix. Toque para cadastrar." onPress={onWallet} />}
       {!!toRate && <Rate by="driver" ride={toRate} onDone={() => setToRate(null)} />}
-      {'photo_path' in driver && <Photo {...{ userId, driver, reload }} />}
+      {'photo_path' in driver && <Photo driver={driver} busy={sending} pick={pickPhoto} />}
     </>
   );
 }

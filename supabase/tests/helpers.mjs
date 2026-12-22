@@ -42,6 +42,7 @@ export async function apply(id, type = 'moto') {
   const docs = [`${id}/cnh-${n}.jpg`, `${id}/crlv-${n}.jpg`];
   for (const d of docs) await as(id, `insert into storage.objects(bucket_id,name) values('driver-documents',$1)`, [d]);
   await as(id, `select submit_driver_application($1,'Honda CG','ABC1D23',$2,$3)`, [type, ...docs]);
+  await sql(`update drivers set photo_path=$2 where user_id=$1`, [id, id + '/foto-1.jpg']);
 }
 export async function review(admin, id, ok = true, reason = null) {
   const [d] = await as(admin, `select submitted_at::text s from drivers where user_id=$1`, [id]);

@@ -67,3 +67,8 @@ test('preço por cidade: vale onde começa; fora dela, o geral; só administrado
   assert.equal((await as(p, `select * from price_at(-3.75,-47.49)`))[0].city, 'Ulianópolis'); assert.equal((await as(p, `select * from price_at(-2.99,-47.35)`))[0].city, null);
   assert.equal((await as(p, `select * from city_prices`)).length, 0); assert.equal((await as(p, `select * from price_at(null,null)`))[0].moto_base, (await sql(`select moto_base m from platform_settings`))[0].m);
 });
+test('sem foto não fica online; ficar offline continua livre', async () => {
+  const d = await driver(adm); await as(d, `select set_driver_online(false)`); await sql(`update drivers set photo_path=null where user_id=$1`, [d]);
+  await assert.rejects(as(d, `select set_driver_online(true)`), /Coloque sua foto/); await as(d, `select set_driver_online(false)`);
+  await sql(`update drivers set photo_path='x/foto-1.jpg' where user_id=$1`, [d]); await as(d, `select set_driver_online(true)`);
+});
