@@ -15,6 +15,7 @@ import SearchScreen, { short } from '../SearchScreen';
 import { useMyPosition } from '../RideMap';
 import { ACTIVE, ART, Btn, C, Chips, Choice, firstName, Icon, Input, keep, money, Page, PlaceRow, rideCode, s, Sheet, STATUS, useAction, usePolling } from '../ui';
 import { prefs } from '../theme';
+import Details, { myDetails } from './Details';
 import { Activity, Finished, Menu, QuickChat, Rate, Tabs } from './Shared';
 
 const TABS = [['home', 'home-variant', 'Início'], ['rides', 'history', 'Atividade'], ['fav', 'star', 'Favoritos'], ['menu', 'menu', 'Menu']];
@@ -46,6 +47,13 @@ export default function Passenger({ userId, profile, onProfile, onSignOut }) {
   useEffect(() => { AsyncStorage.getItem('corridas-' + userId).then((v) => v && setRides((r) => r || JSON.parse(v))).catch(() => {}); }, []);
   useEffect(() => { if (rides) AsyncStorage.setItem('corridas-' + userId, JSON.stringify(rides.slice(0, 8))).catch(() => {}); AsyncStorage.getAllKeys().then((k) => AsyncStorage.multiRemove(k.filter((x) => x.startsWith('contato-') && !rides.some((r) => ACTIVE.includes(r.status) && x === 'contato-' + r.id)))).catch(() => {}); }, [rides]);
   usePolling(load, 4000);
+  // uma vez só, com o app parado: convida a pôr foto, endereço e contato de emergência
+  const [invite, setInvite] = useState(false), idle = !!rides && !rides.some((r) => ACTIVE.includes(r.status));
+  useEffect(() => { if (idle) (async () => {
+    const key = 'convite-dados-' + userId; if (await AsyncStorage.getItem(key)) return;
+    const x = await myDetails(userId); await AsyncStorage.setItem(key, '1');
+    if (!x.photo_path && !x.address && !x.emergency_phone) setInvite(true);
+  })().catch(() => {}); }, [idle]);
   const loadFav = async () => { const { data } = await supabase.from('saved_places').select('*').order('created_at'); if (data) setFavorites(data.map((f) => ({ ...f, text: f.place }))); };
   useEffect(() => { loadFav(); setupNotifications().catch(() => {}); }, []);
 
@@ -84,6 +92,7 @@ export default function Passenger({ userId, profile, onProfile, onSignOut }) {
         </View>}
       </View>
       <Tabs items={TABS} tab={tab} onTab={setTab} />
+      {invite && idle && <Details first userId={userId} onClose={() => setInvite(false)} />}
       {!!done && <Finished ride={done} onClose={() => { setTab('home'); setDone(null); }} />}
     </View>
   );
@@ -339,8 +348,13 @@ function ActiveRide({ ride, reload, setMap }) {
   };
   const help = async () => {
     const { data } = await supabase.from('platform_settings').select('support_whatsapp').single();
-    if (!data?.support_whatsapp) return Alert.alert('Ajuda', 'O suporte não está disponível agora. Em perigo, ligue 190.');
-    Linking.openURL(`https://wa.me/${data.support_whatsapp}?text=${encodeURIComponent(`Preciso de ajuda na corrida ${rideCode(ride.id)} do FORNOS GO, de ${ride.origin_text.split(',')[0]} para ${ride.destination_text.split(',')[0]}, ${money(ride.estimated_fare)}. `)}`);
+    const mine = await myDetails(ride.passenger_id).catch(() => ({}));
+    const support = () => {
+      if (!data?.support_whatsapp) return Alert.alert('Ajuda', 'O suporte não está disponível agora. Em perigo, ligue 190.');
+      Linking.openURL(`https://wa.me/${data.support_whatsapp}?text=${encodeURIComponent(`Preciso de ajuda na corrida ${rideCode(ride.id)} do FORNOS GO, de ${ride.origin_text.split(',')[0]} para ${ride.destination_text.split(',')[0]}, ${money(ride.estimated_fare)}. `)}`);
+    };
+    if (!mine.emergency_phone) return support();
+    Alert.alert('Ajuda', 'Em perigo, ligue 190.', [{ text: 'Voltar' }, { text: `Ligar para ${mine.emergency_name}`, onPress: () => Linking.openURL('tel:' + mine.emergency_phone) }, { text: 'Suporte', onPress: support }]);
   };
   const share = async () => {
     const link = await rpc('share_ride', { p_ride: ride.id }).then((t) => `${SITE}app/#acompanhar=${t}`, () => null);

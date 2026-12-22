@@ -86,3 +86,24 @@ test('administrador exclui conta de teste, com crédito e documentos; ninguém m
   assert.deepEqual([x.n, x.b, x.f, x.a, Number(x.s)], ['Conta excluída', true, null, false, 0]); assert.notEqual(x.e, email);
   await sql(`insert into auth.users(email,raw_user_meta_data) values($1,'{}')`, [email]);
 });
+test('dados do cliente: privados, nascimento uma vez só, menor não pede, foto só para o motorista da corrida', async () => {
+  const p = await user(), z = await user(), d = await driver(adm), foto = `${p}/cliente-1.jpg`;
+  const save = (u, b, a = 'Rua A, 10', n = 'Mãe', t = '(91) 98888-7777') => as(u, `select save_my_details($1,$2,$3,$4)`, [b, a, n, t]);
+  const see = (u, id = p) => as(u, `select *, birth_date::text b from client_details where user_id=$1`, [id]);
+  await assert.rejects(save(null, null), /permission denied/); await assert.rejects(save(p, null, '', 'Mãe', ''), /nome e o telefone/); await assert.rejects(save(p, null, '', 'Mãe', '123'), /DDD/); await assert.rejects(save(p, '2999-01-01'), /nascimento/);
+  await assert.rejects(as(p, `insert into client_details(user_id) values($1)`, [p]), /permission denied/);
+  await save(p, '2015-05-05'); await save(p, '1990-05-05'); assert.equal((await see(p))[0].b, '2015-05-05'); assert.equal((await see(p))[0].emergency_phone, '91988887777');
+  assert.equal((await see(z)).length, 0); assert.equal((await see(d)).length, 0); assert.equal((await see(adm)).length, 1);
+  await assert.rejects(ride(p), /maiores de 18/); await sql(`update client_details set birth_date=current_date - interval '18 years' where user_id=$1`, [p]);
+  await assert.rejects(as(p, `select set_client_photo($1)`, [foto]), /JPG/); await as(p, `insert into storage.objects(bucket_id,name) values('driver-documents',$1)`, [foto]);
+  await assert.rejects(as(z, `select set_client_photo($1)`, [foto]), /JPG/); await as(p, `select set_client_photo($1)`, [foto]); assert.equal((await see(p))[0].address, 'Rua A, 10');
+  const pic = (u) => as(u, `select 1 from storage.objects where name=$1`, [foto]).then((x) => x.length);
+  const r = await ride(p); assert.equal(await pic(d), 0); await accept(d, r.id);
+  assert.equal(await pic(d), 1); assert.equal(await pic(z), 0); assert.equal((await as(d, `select * from ride_contact($1)`, [r.id]))[0].photo_path, foto); assert.equal((await as(p, `select * from ride_contact($1)`, [r.id]))[0].photo_path, `${d}/foto-1.jpg`);
+  await sql(`update rides set rider_name='Outra' where id=$1`, [r.id]); assert.equal(await pic(d), 0); assert.equal((await as(d, `select * from ride_contact($1)`, [r.id]))[0].photo_path, null);
+  await as(p, `select cancel_ride($1,'x')`, [r.id]); assert.equal(await pic(d), 0);
+  assert.equal((await as(p, `select close_account() f`)).length, 1); await as(p, `delete from storage.objects where name=$1`, [foto]); await as(p, `select delete_my_account()`);
+  const [g] = await sql(`select * from client_details where user_id=$1`, [p]); assert.deepEqual([g.birth_date, g.address, g.emergency_name, g.emergency_phone, g.photo_path], [null, null, null, null, null]);
+  const mk = (b) => sql(`insert into auth.users(email,raw_user_meta_data) values($1,$2) returning id`, [`n${b}@x.com`, { full_name: 'Novo', birth_date: b }]).then((x) => sql(`select birth_date::text b from client_details where user_id=$1`, [x[0].id]));
+  assert.equal((await mk('1999-12-31'))[0].b, '1999-12-31'); assert.equal((await mk('2020-99-99')).length, 0); assert.equal((await mk('lixo')).length, 0);
+});

@@ -187,6 +187,8 @@ function Trip({ ride, name, reload, setMap }) {
   const [code, setCode] = useState('');
   const [busy, run] = useAction();
   usePolling(async () => { setC((await rpc('ride_contact', { p_ride: ride.id }))[0] || null); const [px] = await rpc('my_pix'); setDirect(!!px?.direct); setKey(px?.pix_key || null); }, 5000);
+  const [face, setFace] = useState(null);
+  useEffect(() => { c?.photo_path ? photoUrl(c.photo_path).then(setFace, () => {}) : setFace(null); }, [c?.photo_path]);
   const cash = ride.payment_method === 'cash', byHand = cash || direct;
   const [to, next] = NEXT[ride.status], label = byHand && ride.status === 'in_progress' ? (cash ? 'Recebi o dinheiro, finalizar' : 'Confirmar recebimento Pix') : next;
   const go = () => run(async () => { await rpc('advance_ride', { p_ride: ride.id, p_to: to }); await reload(); });
@@ -212,7 +214,7 @@ function Trip({ ride, name, reload, setMap }) {
       <Text style={s.muted}>{money(ride.estimated_fare)} · {cash ? `Receber em dinheiro no destino${ride.change_for ? `, leve troco para ${money(ride.change_for)}` : ''}` : direct ? 'Pix na sua chave, no destino' : c?.pix_paid ? 'Pix pago ✓' : ride.status === 'accepted' ? 'Pix na sua chegada' : 'Aguardando o Pix do passageiro'}</Text>
       {Number(ride.debt_fee) > 0 && <Text style={{ color: C.amber, marginBottom: 8 }}>O valor inclui {money(ride.debt_fee)} de uma taxa de cancelamento antiga. Você recebe do passageiro, e esses {money(ride.debt_fee)} saem do seu crédito para o outro motorista.</Text>}
       {c && <>
-        <Text style={s.bold}>{c.name}</Text>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 4 }}>{!!face && <Image source={{ uri: face }} accessibilityLabel="Foto do passageiro" style={{ width: 60, height: 60, borderRadius: 30, backgroundColor: C.panel }} />}<Text style={[s.bold, { flex: 1 }]}>{c.name}</Text></View>
         {!!c.phone && <Btn title="Ligar para o passageiro" secondary onPress={() => Linking.openURL('tel:' + c.phone)} />}
         <Text style={[s.muted, { marginTop: 8, marginBottom: 0 }]}>{goingToPickup ? 'Navegar até o passageiro' : 'Navegar até o destino'}</Text>
         <View style={s.row}>{[['Google Maps', (la, ln) => `https://www.google.com/maps/dir/?api=1&destination=${la},${ln}`], ['Waze', (la, ln) => `https://waze.com/ul?ll=${la},${ln}&navigate=yes`]].map(([t, url]) => (

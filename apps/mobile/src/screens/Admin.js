@@ -6,7 +6,7 @@ import { adminDeleteAccount, rpc, supabase } from '../lib/supabase';
 import { describe } from '../lib/places';
 import { useMyPosition } from '../RideMap';
 import SearchScreen from '../SearchScreen';
-import { Btn, C, Icon, Input, money, Page, PlaceRow, s, STATUS, useAction, usePolling, when } from '../ui';
+import { Btn, C, Choice, Icon, Input, money, Page, PlaceRow, s, STATUS, useAction, usePolling, when } from '../ui';
 import { Menu, Tabs } from './Shared';
 
 const TABS = [['drivers', 'account-group', 'Motoristas'], ['money', 'cash-multiple', 'Financeiro'], ['rides', 'history', 'Corridas'], ['places', 'store-plus', 'Lugares'], ['rates', 'tune', 'Ajustes'], ['menu', 'menu', 'Menu']];
@@ -35,10 +35,54 @@ export default function Admin({ profile, onProfile, onSignOut }) {
 }
 
 function Drivers({ d, load, top }) {
+  const [who, setWho] = useState('drivers');
+  const pick = <Choice options={[['drivers', 'Motoristas'], ['clients', 'Clientes']]} value={who} onChange={setWho} />;
+  return who === 'drivers' ? <DriverList {...{ d, load, top, pick }} /> : <Clients {...{ top, pick }} />;
+}
+/** Uma vez confirmado, não tem volta: por isso são duas perguntas. */
+const askErase = (id, name, extra, run, load) => confirm(`Excluir a conta de ${name}?`, `Apaga os documentos, a foto e o acesso dessa pessoa.${extra} Não tem como desfazer.`,
+  () => Alert.alert('Tem certeza?', 'A conta some para sempre.', [{ text: 'Voltar' }, { text: 'Excluir', style: 'destructive', onPress: () => run(async () => { try { await adminDeleteAccount(id); } finally { await load(); } Alert.alert('Conta excluída'); }) }]));
+
+function Clients({ top, pick }) {
+  const [list, setList] = useState(null), [text, setText] = useState('');
+  const load = async () => setList((await q(supabase.from('profiles').select('id,full_name,phone,email,is_blocked,created_at,details:client_details(*)').eq('role', 'passenger').order('created_at', { ascending: false }).limit(300))).filter((x) => x.full_name !== 'Conta excluída'));
+  usePolling(load, 20000);
+  const seek = text.trim().toLowerCase(), found = (list || []).filter((x) => !seek || [x.full_name, x.phone, x.email].some((v) => (v || '').toLowerCase().includes(seek)));
+  return (
+    <Page title="Clientes" top={top}>
+      {pick}
+      {!list ? <ActivityIndicator color={C.white} style={{ margin: 20 }} /> : <>
+        <Input placeholder="Procurar por nome, telefone ou e-mail" value={text} onChangeText={setText} />
+        <Text style={s.muted}>{list.length} {list.length === 1 ? 'cliente' : 'clientes'}</Text>
+        {found.map((x) => <ClientCard key={x.id} x={x} load={load} />)}
+      </>}
+    </Page>
+  );
+}
+function ClientCard({ x, load }) {
+  const [busy, run] = useAction(), d = x.details || {}, name = x.full_name || x.email;
+  const half = (el) => <View style={{ flex: 1 }}>{el}</View>;
+  const block = () => confirm(x.is_blocked ? `Desbloquear ${name}?` : `Bloquear ${name}?`, x.is_blocked ? 'A pessoa volta a pedir corrida.' : 'A pessoa não consegue mais pedir corrida.', () => run(async () => { await rpc('admin_set_blocked', { p_user: x.id, p_blocked: !x.is_blocked, p_reason: 'Cliente' }); await load(); }));
+  return (
+    <View style={s.card}>
+      {x.is_blocked && <Text style={{ color: C.danger, fontWeight: '700' }}>Bloqueado</Text>}
+      <Text style={[s.bold, { fontSize: 18 }]}>{name}</Text>
+      <Text style={s.muted}>{x.phone || 'sem telefone'}{'\n'}{x.email}{'\n'}Desde {when(x.created_at).split(',')[0]}</Text>
+      {!!d.birth_date && <Line label="Nascimento" value={d.birth_date.split('-').reverse().join('/')} />}
+      {!!d.address && <Text style={s.muted}>Endereço: {d.address}</Text>}
+      {!!d.emergency_phone && <Text style={s.muted}>Emergência: {d.emergency_name} · {d.emergency_phone}</Text>}
+      {!!d.photo_path && <Btn title="Ver foto" secondary disabled={busy} onPress={() => run(async () => { const { data, error } = await supabase.storage.from('driver-documents').createSignedUrl(d.photo_path, 120); if (error) throw new Error('Não foi possível abrir'); await Linking.openURL(data.signedUrl); })} />}
+      <View style={s.row}>{half(<Btn title={x.is_blocked ? 'Desbloquear' : 'Bloquear'} secondary disabled={busy} onPress={block} />)}{half(<Btn title={busy ? 'Aguarde…' : 'Excluir'} secondary disabled={busy} onPress={() => askErase(x.id, name, '', run, load)} />)}</View>
+    </View>
+  );
+}
+
+function DriverList({ d, load, top, pick }) {
   const list = d.drivers.filter((x) => x.rejection_reason !== 'Conta excluída');
   const waiting = list.filter((x) => x.application_status === 'pending').length;
   return (
     <Page title="Motoristas" top={top}>
+      {pick}
       <Text style={s.muted}>{waiting ? `${waiting} aguardando sua análise` : 'Nenhum cadastro aguardando'}</Text>
       {list.sort((a, b) => (b.application_status === 'pending') - (a.application_status === 'pending')).map((x) => <DriverCard key={x.user_id} x={x} balance={d.balances[x.user_id] || 0} load={load} />)}
     </Page>
@@ -54,9 +98,7 @@ function DriverCard({ x, balance, load }) {
     if (ask === 'reject') return call('admin_review_driver', { p_driver: x.user_id, p_approve: false, p_submitted_at: x.submitted_at, p_reason: text });
     return call('admin_set_blocked', { p_user: x.user_id, p_blocked: !p.is_blocked, p_reason: text });
   };
-  // duas confirmações: não tem volta
-  const erase = () => confirm(`Excluir a conta de ${p.full_name || p.email}?`, `Apaga os documentos, a foto e o acesso dessa pessoa.${balance > 0 ? ` O crédito de ${money(balance)} também é perdido.` : ''} Não tem como desfazer.`,
-    () => Alert.alert('Tem certeza?', 'A conta some para sempre.', [{ text: 'Voltar' }, { text: 'Excluir', style: 'destructive', onPress: () => run(async () => { try { await adminDeleteAccount(x.user_id); } finally { await load(); } Alert.alert('Conta excluída'); }) }]));
+  const erase = () => askErase(x.user_id, p.full_name || p.email, balance > 0 ? ` O crédito de ${money(balance)} também é perdido.` : '', run, load);
   const half = (el) => <View style={{ flex: 1 }}>{el}</View>;
   return (
     <View style={s.card}>

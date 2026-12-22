@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Alert, Linking, Modal, Text } from 'react-native';
 import { googleEnabled, rpc, signInWithGoogle, supabase } from '../lib/supabase';
+import { Birth, readBirth } from './Details';
 import { Btn, C, Connecting, Input, s, useAction } from '../ui';
 
 const PT = {
@@ -18,7 +19,7 @@ const translate = (e) => new Error(PT[e.code] || 'Não foi possível entrar. Con
 
 export default function Auth() {
   const [signup, setSignup] = useState(false);
-  const [f, setF] = useState({ name: '', phone: '', email: '', password: '' });
+  const [f, setF] = useState({ name: '', phone: '', birth: '', email: '', password: '' });
   const [busy, run] = useAction(), [google, setGoogle] = useState(false), [wait, setWait] = useState(false);
   const online = async (fn) => { setWait(true); try { return await fn(); } finally { setWait(false); } };
   useEffect(() => { googleEnabled().then(setGoogle).catch(() => {}); }, []);
@@ -34,9 +35,10 @@ export default function Auth() {
     }
     if (f.name.trim().length < 2) throw new Error('Informe seu nome');
     if (f.phone.replace(/\D/g, '').length < 10) throw new Error('Informe o telefone com DDD');
+    const birth_date = readBirth(f.birth);
     const { data, error } = await online(() => supabase.auth.signUp({
       email, password: f.password,
-      options: { data: { full_name: f.name.trim(), phone: f.phone } },
+      options: { data: { full_name: f.name.trim(), phone: f.phone, birth_date } },
     }));
     if (error) throw translate(error);
     if (!data.session) { setSignup(false); Alert.alert('Confirme seu e-mail', 'Abra o link que enviamos e depois entre no app.'); }
@@ -61,6 +63,7 @@ export default function Auth() {
         <Text style={s.muted}>Uma conta só, para pedir corridas e também para dirigir.</Text>
         <Input placeholder="Nome completo" value={f.name} onChangeText={set('name')} />
         <Input placeholder="Telefone com DDD" keyboardType="phone-pad" value={f.phone} onChangeText={set('phone')} />
+        <Birth value={f.birth} onChange={set('birth')} />
       </>}
       <Input placeholder="E-mail" autoCapitalize="none" keyboardType="email-address" value={f.email} onChangeText={set('email')} />
       <Input placeholder="Senha" secureTextEntry value={f.password} onChangeText={set('password')} />
@@ -73,15 +76,16 @@ export default function Auth() {
 
 /** Quem entrou pelo Google ainda precisa dizer o telefone. */
 export function Complete({ profile, onDone, onSignOut }) {
-  const [f, setF] = useState({ name: profile.full_name || '', phone: '', role: profile.role }), [busy, run] = useAction();
+  const [f, setF] = useState({ name: profile.full_name || '', phone: '', birth: '', role: profile.role }), [busy, run] = useAction();
   const set = (k) => (v) => setF((x) => ({ ...x, [k]: v }));
-  const save = () => run(async () => { await rpc('complete_profile', { p_name: f.name, p_phone: f.phone, p_role: f.role }); await onDone(); });
+  const save = () => run(async () => { const birth = readBirth(f.birth); await rpc('save_my_details', { p_birth: birth, p_address: null, p_emergency_name: null, p_emergency_phone: null }); await rpc('complete_profile', { p_name: f.name, p_phone: f.phone, p_role: f.role }); await onDone(); });
   return (
     <>
       <Text style={s.heading}>Falta pouco</Text>
-      <Text style={s.muted}>Confirme seu nome e telefone. Para trabalhar como motorista, depois é só abrir o Menu.</Text>
+      <Text style={s.muted}>Confirme seu nome, telefone e nascimento. Para trabalhar como motorista, depois é só abrir o Menu.</Text>
       <Input placeholder="Nome completo" value={f.name} onChangeText={set('name')} />
       <Input placeholder="Telefone com DDD" keyboardType="phone-pad" value={f.phone} onChangeText={set('phone')} />
+      <Birth value={f.birth} onChange={set('birth')} />
       <Btn title={busy ? 'Salvando…' : 'Continuar'} disabled={busy} onPress={save} />
       <Btn title="Sair" secondary disabled={busy} onPress={onSignOut} />
     </>

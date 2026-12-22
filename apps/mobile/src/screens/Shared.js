@@ -1,9 +1,10 @@
 import React, { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { Alert, Image, Linking, Modal, ScrollView, Text, TouchableOpacity, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { deleteAccount, rpc, supabase } from '../lib/supabase';
+import { deleteAccount, photoUrl, rpc, supabase } from '../lib/supabase';
 import { nomeCerto, startOf } from '../lib/pontos';
 import { notify } from '../lib/notify';
+import Details, { myDetails } from './Details';
 import Settings from './Settings';
 import { ART, Bar, Btn, C, Chips, Icon, Input, keep, money, Page, PlaceRow, rideCode, s, Sheet, STATUS, useAction, usePolling, when, Wide } from '../ui';
 
@@ -92,7 +93,9 @@ export function Menu({ profile, onProfile, onSignOut }) {
   const { top } = useSafeAreaInsets();
   const mode = useContext(Mode);
   const [edit, setEdit] = useState(false), [f, setF] = useState({ full_name: profile.full_name, phone: profile.phone || '' });
-  const [support, setSupport] = useState(null), [busy, run] = useAction(), [settings, setSettings] = useState(false);
+  const [support, setSupport] = useState(null), [busy, run] = useAction(), [settings, setSettings] = useState(false), [details, setDetails] = useState(false), [photo, setPhoto] = useState(null);
+  const client = mode?.now === 'passenger';
+  useEffect(() => { if (client && !details) myDetails(profile.id).then((x) => x.photo_path && photoUrl(x.photo_path).then(setPhoto)).catch(() => {}); }, [details]);
   useEffect(() => { supabase.from('platform_settings').select('support_whatsapp').single().then(({ data }) => setSupport(data?.support_whatsapp)); }, []);
   const erase = () => Alert.alert('Excluir sua conta?', 'Apagamos seu nome, telefone, e-mail, favoritos, mensagens e documentos. As corridas feitas ficam guardadas sem o seu nome. Não dá para desfazer.', [{ text: 'Voltar', style: 'cancel' },
     { text: 'Continuar', style: 'destructive', onPress: () => Alert.alert('Tem certeza?', 'A conta será excluída agora.', [{ text: 'Voltar', style: 'cancel' }, { text: 'Excluir minha conta', style: 'destructive', onPress: () => run(deleteAccount) }]) }]);
@@ -105,7 +108,7 @@ export function Menu({ profile, onProfile, onSignOut }) {
   return (
     <Page title="Menu" top={top}>
       <View style={{ alignItems: 'center', marginBottom: 14 }}>
-        <View style={{ width: 92, height: 92, borderRadius: 46, borderWidth: 3, borderColor: C.ink, backgroundColor: C.tint, alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: C.white, fontSize: 38, fontWeight: '900' }}>{(profile.full_name || '?').trim().charAt(0).toUpperCase()}</Text></View>
+        <View style={{ width: 92, height: 92, borderRadius: 46, borderWidth: 3, borderColor: C.ink, backgroundColor: C.tint, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>{photo ? <Image source={{ uri: photo }} accessibilityLabel="Sua foto" style={{ width: 92, height: 92 }} /> : <Text style={{ color: C.white, fontSize: 38, fontWeight: '900' }}>{(profile.full_name || '?').trim().charAt(0).toUpperCase()}</Text>}</View>
       </View>
       <View style={s.card}>
         <PlaceRow icon="account" title={profile.full_name || 'Seu nome'} detail={profile.phone || profile.email} onPress={() => setEdit(!edit)} right={<Icon name={edit ? 'close' : 'pencil'} color={C.muted} />} />
@@ -123,12 +126,14 @@ export function Menu({ profile, onProfile, onSignOut }) {
         {!!mode && <PlaceRow icon={mode.now === 'driver' ? 'seat-passenger' : 'steering'} color={C.ink} title={mode.now === 'driver' ? 'Mudar para modo cliente' : profile.role === 'driver' ? 'Mudar para modo motorista' : 'Quero trabalhar como motorista'}
           detail={mode.now === 'driver' ? 'Você fica offline e pede corridas' : profile.role === 'driver' ? 'Receber corridas' : 'Envie os documentos do veículo e a CNH'} onPress={() => run(() => mode.change(mode.now === 'driver' ? 'passenger' : 'driver'))} />}
         {!!support && <PlaceRow icon="whatsapp" color={C.green} title="Suporte" detail="Falar no WhatsApp" onPress={() => Linking.openURL('https://wa.me/' + support)} />}
-        <PlaceRow icon="palette" title="Configurações" detail={mode?.now === 'passenger' ? 'Cidade, tema e cor do aplicativo' : 'Tema e cor do aplicativo'} onPress={() => setSettings(true)} />
+        {client && <PlaceRow icon="card-account-details" title="Meus dados" detail="Foto, endereço e contato de emergência" onPress={() => setDetails(true)} />}
+        <PlaceRow icon="palette" title="Configurações" detail={client ? 'Cidade, tema e cor do aplicativo' : 'Tema e cor do aplicativo'} onPress={() => setSettings(true)} />
         <PlaceRow icon="cog" title="Permissões do aplicativo" detail="Localização e notificações" onPress={() => Linking.openSettings()} />
         <PlaceRow icon="logout" color={C.danger} title="Sair" onPress={() => run(onSignOut)} />
       </View>
       {profile.role !== 'admin' && <Text accessibilityRole="button" onPress={erase} style={{ color: C.muted, textDecorationLine: 'underline', textAlign: 'center', paddingVertical: 14 }}>{busy ? 'Aguarde…' : 'Excluir minha conta'}</Text>}
-      {settings && <Settings city={mode?.now === 'passenger'} onClose={() => setSettings(false)} />}
+      {settings && <Settings city={client} onClose={() => setSettings(false)} />}
+      {details && <Details userId={profile.id} onClose={() => setDetails(false)} />}
     </Page>
   );
 }
