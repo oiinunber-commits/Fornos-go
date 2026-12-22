@@ -18,7 +18,9 @@ jobs:
       IBGE: "${{ inputs.municipio || '1505502' }}"
     steps:
       - uses: actions/checkout@v5
-      - run: pip install -q overturemaps && overturemaps download --bbox="$AREA" -f geojsonseq --type=place -o lugares.jsonl
+      - run: |
+          pip install -q overturemaps
+          for t in 1 2 3 4 5; do overturemaps download --bbox="$AREA" -f geojsonseq --type=place -o lugares.jsonl && exit 0; sleep $((t * 60)); done; exit 1
       - name: Endereços do IBGE
         run: |
           base=https://ftp.ibge.gov.br/Cadastro_Nacional_de_Enderecos_para_Fins_Estatisticos/Censo_Demografico_2022/Arquivos_CNEFE/CSV/Municipio
