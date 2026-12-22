@@ -70,6 +70,7 @@ function line(){if(!map.getStyle()||!map.getLayer)return;var c=last.picking?[]:l
  map.addLayer({id:'rota',type:'line',source:'rota',layout:L,paint:{'line-color':'#ffc928','line-width':5}},top);lineId=id}
 function draw(){try{line()}catch(e){map.once('idle',function(){try{line()}catch(e){}})}}
 window.recenter=function(){free=false;if(last.picking&&last.me)map.easeTo({center:ll(last.me),zoom:16.5});else fit()};
+var held=false;function hand(on){if(on!==held){held=on;send({t:'hand',on:on})}}
 function center(){if(last.picking){var c=map.getCenter(),i=c.lat.toFixed(5)+c.lng.toFixed(5);if(i===sent)return;sent=i;send({t:'center',lat:c.lat,lng:c.lng})}}
 // nomes dos lugares da cidade: pede só quando a pessoa chega perto e sai do pedaço já carregado
 var box=null,ask;function view(){clearTimeout(ask);ask=setTimeout(function(){if(map.getZoom()<14.6)return;var b=map.getBounds(),s=b.getSouth(),w=b.getWest(),n=b.getNorth(),e=b.getEast();
@@ -78,7 +79,7 @@ var KIND=[[/hospital|cl[ií]nica|farm[aá]cia|drogaria|sa[uú]de|odonto|dent|lab
 window.places=function(q,list){var go=function(){var s=map.getSource('ours');if(!s)return;box=q;s.setData({type:'FeatureCollection',features:list.map(function(p){var k=KIND.find(function(z){return z[0].test(p[0])});
  return {type:'Feature',properties:{n:p[0],q:p[3],c:k?k[1]:'#c3ccd2'},geometry:{type:'Point',coordinates:[p[1],p[2]]}}})});
  if(map.getLayer('poi'))map.setLayoutProperty('poi','visibility',list.length>20?'none':'visible')};try{go()}catch(e){map.once('idle',function(){try{go()}catch(e){}})}};
-if(map){map.on('load',draw);map.on('moveend',function(){center();view()});map.on('dragstart',function(){free=true});map.on('zoomstart',function(e){if(e.originalEvent)free=true});
+if(map){map.on('load',draw);map.on('moveend',function(){center();view();hand(false)});map.on('dragstart',function(){free=true;hand(true)});map.on('zoomstart',function(e){if(e.originalEvent){free=true;hand(true)}});
 map.on('error',function(){});setTimeout(function(){var a=document.querySelector('.maplibregl-ctrl-attrib');if(a){a.classList.remove('maplibregl-compact-show');a.removeAttribute('open')}},5000);send({t:'ready'})}
 </script></body></html>`;
 
@@ -113,7 +114,7 @@ export function useMyPosition(ask, precise) {
 }
 
 /** `recenter`: mude o número para centralizar. `focus`: 'a' embarque ou 'b' destino. */
-export default function RideMap({ data, recenter, onCenter }) {
+export default function RideMap({ data, recenter, onCenter, onHand }) {
   const web = useRef(null), [ready, setReady] = useState(false), [fail, setFail] = useState(false);
   const html = useMemo(page, []), json = JSON.stringify(data);
   useEffect(() => { if (ready) web.current?.injectJavaScript(`window.show(${json});true`); }, [ready, json]);
@@ -128,8 +129,9 @@ export default function RideMap({ data, recenter, onCenter }) {
         onRenderProcessGone={() => { setReady(false); web.current?.reload(); }}
         onMessage={({ nativeEvent }) => {
           const m = JSON.parse(nativeEvent.data);
-          if (m.t === 'ready') setReady(true); else if (m.t === 'fail') setFail(true); else if (m.t === 'center') onCenter?.({ lat: m.lat, lng: m.lng });
+          if (m.t === 'ready') { setReady(true); onHand?.(false); } else if (m.t === 'fail') setFail(true); else if (m.t === 'center') onCenter?.({ lat: m.lat, lng: m.lng });
           else if (m.t === 'view') loadPlaces(m.box);
+          else if (m.t === 'hand') onHand?.(m.on);
         }}
         onShouldStartLoadWithRequest={(r) => r.url.startsWith(ORIGIN) || r.url.startsWith('about:') || r.url.startsWith('data:')} />
       {fail && <Text style={{ position: 'absolute', top: 120, alignSelf: 'center', color: '#fff' }}>Este celular não conseguiu abrir o mapa.</Text>}

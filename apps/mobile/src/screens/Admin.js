@@ -191,7 +191,7 @@ const num = (v) => Number(String(v).replace(',', '.')), br = (v) => String(Numbe
 function Cities({ base }) {
   const [list, setList] = useState(null), [f, setF] = useState(null), [open, setOpen] = useState(false), [busy, run] = useAction();
   const load = async () => setList(await q(supabase.from('city_prices').select('*').order('name')));
-  useEffect(() => { load().catch(() => setList([])); }, []);
+  useEffect(() => { load().catch(() => setList(false)); }, []);
   const start = (c) => setF({ id: c?.id, name: c?.name || '', at: c && { lat: c.lat, lng: c.lng }, radius_km: br(c?.radius_km ?? 30), ...Object.fromEntries(CITY.map(([k]) => [k, br((c || base)[k])])) });
   const save = () => run(async () => {
     if (f.name.trim().length < 2) throw new Error('Escreva o nome da cidade');
@@ -203,6 +203,7 @@ function Cities({ base }) {
     if (error) throw new Error(error.code === '23505' ? 'Essa cidade já está na lista' : 'Não foi possível salvar');
     setF(null); await load(); Alert.alert('Preço salvo', `Vale para corridas que começam em ${out.name}.`);
   });
+  if (list === false) return null; // servidor ainda sem esta função
   return (
     <>
       <Text style={s.heading}>Preço por cidade</Text>
