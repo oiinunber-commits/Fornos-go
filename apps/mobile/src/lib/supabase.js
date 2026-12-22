@@ -85,6 +85,12 @@ export async function deleteAccount() {
   await rpc('delete_my_account');
   await supabase.auth.signOut({ scope: 'local' }).catch(() => {});
 }
+/** O administrador apaga a conta de outra pessoa: documentos primeiro, depois a conta. */
+export async function adminDeleteAccount(id) {
+  const files = await rpc('admin_close_account', { p_user: id });
+  if (files?.length) { const { error } = await supabase.storage.from('driver-documents').remove(files); if (error) throw new Error('Não foi possível apagar os documentos. Tente de novo'); }
+  await rpc('admin_delete_account', { p_user: id });
+}
 export async function uploadDocument(userId, kind, file) {
   const ext = { 'image/jpeg': 'jpg', 'image/png': 'png', 'application/pdf': 'pdf' }[file.mimeType];
   if (!ext) throw new Error('Envie uma foto JPG/PNG ou um PDF');

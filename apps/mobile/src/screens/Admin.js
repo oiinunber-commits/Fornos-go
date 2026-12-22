@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, Alert, Linking, Modal, Switch, Text, TouchableOpacity, View } from 'react-native';
 import * as Clipboard from 'expo-clipboard';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { rpc, supabase } from '../lib/supabase';
+import { adminDeleteAccount, rpc, supabase } from '../lib/supabase';
 import { describe } from '../lib/places';
 import { useMyPosition } from '../RideMap';
 import SearchScreen from '../SearchScreen';
@@ -35,11 +35,12 @@ export default function Admin({ profile, onProfile, onSignOut }) {
 }
 
 function Drivers({ d, load, top }) {
-  const waiting = d.drivers.filter((x) => x.application_status === 'pending').length;
+  const list = d.drivers.filter((x) => x.rejection_reason !== 'Conta excluída');
+  const waiting = list.filter((x) => x.application_status === 'pending').length;
   return (
     <Page title="Motoristas" top={top}>
       <Text style={s.muted}>{waiting ? `${waiting} aguardando sua análise` : 'Nenhum cadastro aguardando'}</Text>
-      {[...d.drivers].sort((a, b) => (b.application_status === 'pending') - (a.application_status === 'pending')).map((x) => <DriverCard key={x.user_id} x={x} balance={d.balances[x.user_id] || 0} load={load} />)}
+      {list.sort((a, b) => (b.application_status === 'pending') - (a.application_status === 'pending')).map((x) => <DriverCard key={x.user_id} x={x} balance={d.balances[x.user_id] || 0} load={load} />)}
     </Page>
   );
 }
@@ -53,6 +54,9 @@ function DriverCard({ x, balance, load }) {
     if (ask === 'reject') return call('admin_review_driver', { p_driver: x.user_id, p_approve: false, p_submitted_at: x.submitted_at, p_reason: text });
     return call('admin_set_blocked', { p_user: x.user_id, p_blocked: !p.is_blocked, p_reason: text });
   };
+  // duas confirmações: não tem volta
+  const erase = () => confirm(`Excluir a conta de ${p.full_name || p.email}?`, `Apaga os documentos, a foto e o acesso dessa pessoa.${balance > 0 ? ` O crédito de ${money(balance)} também é perdido.` : ''} Não tem como desfazer.`,
+    () => Alert.alert('Tem certeza?', 'A conta some para sempre.', [{ text: 'Voltar' }, { text: 'Excluir', style: 'destructive', onPress: () => run(async () => { try { await adminDeleteAccount(x.user_id); } finally { await load(); } Alert.alert('Conta excluída'); }) }]));
   const half = (el) => <View style={{ flex: 1 }}>{el}</View>;
   return (
     <View style={s.card}>
@@ -72,6 +76,7 @@ function DriverCard({ x, balance, load }) {
       {x.approved && <Line label="Saldo na carteira" value={money(balance)} color={balance < 0 ? C.red : C.white} />}
       <View style={s.row}>
         {half(<Btn title={p.is_blocked ? 'Desbloquear' : 'Bloquear'} secondary onPress={() => setAsk(ask === 'block' ? null : 'block')} />)}
+        {half(<Btn title={busy ? 'Aguarde…' : 'Excluir'} secondary disabled={busy} onPress={erase} />)}
       </View>
       {ask && <>
         <Input placeholder={ask === 'reject' ? 'Motivo (o motorista vai ver)' : 'Motivo'} value={text} onChangeText={setText} />

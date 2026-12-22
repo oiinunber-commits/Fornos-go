@@ -72,3 +72,16 @@ test('sem foto não fica online; ficar offline continua livre', async () => {
   await assert.rejects(as(d, `select set_driver_online(true)`), /Coloque sua foto/); await as(d, `select set_driver_online(false)`);
   await sql(`update drivers set photo_path='x/foto-1.jpg' where user_id=$1`, [d]); await as(d, `select set_driver_online(true)`);
 });
+test('administrador exclui conta de teste, com crédito e documentos; ninguém mais pode; e-mail fica livre', async () => {
+  const d = await driver(adm), z = await user(), boss = await user('admin'), p = await user(); const [{ email }] = await sql(`select email from auth.users where id=$1`, [d]);
+  const close = (u) => as(u, `select admin_close_account($1) f`, [d]), kill = (u, t = d) => as(u, `select admin_delete_account($1)`, [t]);
+  await assert.rejects(kill(z), /administradores/); await assert.rejects(close(d), /administradores/); await assert.rejects(kill(null), /permission denied/); await assert.rejects(kill(adm, boss), /administrador/);
+  const r = await ride(p); await accept(d, r.id); await assert.rejects(kill(adm), /em uma corrida/); await as(p, `select cancel_ride($1,'x')`, [r.id]);
+  await as(z, `delete from storage.objects where name like $1`, [`${d}/%`]);
+  await assert.rejects(kill(adm), /documentos/);
+  await as(adm, `delete from storage.objects where name like $1`, [`${d}/%`]); assert.equal((await sql(`select 1 from storage.objects where name like $1`, [`${d}/%`])).length, 2);
+  assert.equal((await close(adm)).length, 2); await as(adm, `delete from storage.objects where name like $1`, [`${d}/%`]); await kill(adm);
+  const [x] = await sql(`select p.full_name n, p.is_blocked b, d.photo_path f, d.approved a, u.email e, (select sum(amount) from wallet_entries where driver_id=p.id) s from profiles p join drivers d on d.user_id=p.id join auth.users u on u.id=p.id where p.id=$1`, [d]);
+  assert.deepEqual([x.n, x.b, x.f, x.a, Number(x.s)], ['Conta excluída', true, null, false, 0]); assert.notEqual(x.e, email);
+  await sql(`insert into auth.users(email,raw_user_meta_data) values($1,'{}')`, [email]);
+});
