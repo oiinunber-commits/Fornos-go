@@ -1,10 +1,10 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, Animated, Image, KeyboardAvoidingView, Modal, PanResponder, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { Alert, Animated, Easing, Image, KeyboardAvoidingView, Modal, PanResponder, Platform, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 
 export const C = { bg: '#09090a', panel: '#151517', red: '#ea1b2f', white: '#fff', muted: '#a9a9ae', line: '#3a1d22', green: '#25c982' };
-export const ART = { moto: require('../assets/moto.png'), car: require('../assets/carro.png'), city: require('../assets/cidade.png'), night: require('../assets/noite.png') };
+export const ART = { moto: require('../assets/moto.png'), car: require('../assets/carro.png'), opening: require('../assets/abertura.jpg'), logo: require('../assets/logo.png'), night: require('../assets/noite.png') };
 /** "EVANDERSOM SILVA" vira "Evandersom". */
 export const firstName = (n) => { const w = (n || '').trim().split(/\s+/)[0]; return w && w.charAt(0).toUpperCase() + w.slice(1).toLowerCase(); };
 export const money = (n) => 'R$ ' + Number(n || 0).toFixed(2).replace('.', ',');
@@ -34,24 +34,23 @@ export function PlaceRow({ icon, title, detail, onPress, right, color = C.white 
 export function Page({ title, children, top }) {
   return (
     <ScrollView style={{ flex: 1, backgroundColor: C.bg }} contentContainerStyle={{ padding: 18, paddingTop: top + 14, paddingBottom: 30 }} keyboardShouldPersistTaps="handled">
-      <Text style={[s.heading, { marginTop: 0, fontSize: 26 }]}>{title}</Text>{children}
+      {typeof title === 'string' ? <Text style={[s.heading, { marginTop: 0, fontSize: 26 }]}>{title}</Text> : title}{children}
     </ScrollView>
   );
 }
 /** Tela de abertura e de entrada. */
 export function Connecting() {
-  const { top, bottom } = useSafeAreaInsets(), [slow, setSlow] = useState(false);
+  const [slow, setSlow] = useState(false);
   useEffect(() => { const t = setTimeout(() => setSlow(true), 8000); return () => clearTimeout(t); }, []);
+  const turn = useRef(new Animated.Value(0)).current, { height } = useWindowDimensions();
+  useEffect(() => { const spin = Animated.loop(Animated.timing(turn, { toValue: 1, duration: 1000, easing: Easing.linear, useNativeDriver: Platform.OS !== 'web' })); spin.start(); return () => spin.stop(); }, []);
   return (
-    <View style={{ flex: 1, backgroundColor: C.bg, alignItems: 'center', justifyContent: 'space-between', paddingTop: top + 90, paddingBottom: bottom + 60, paddingHorizontal: 24 }}>
-      <Image source={ART.city} resizeMode="contain" style={{ position: 'absolute', left: 0, right: 0, bottom: bottom + 130, width: '100%', aspectRatio: 1.2 }} />
-      <View style={{ alignItems: 'center' }}>
-        <Text accessibilityRole="header" adjustsFontSizeToFit numberOfLines={1} style={{ color: C.white, fontSize: 48, fontWeight: '900', fontStyle: 'italic', paddingHorizontal: 6 }}>FORNOS <Text style={{ color: C.red }}>GO</Text></Text>
-        <View style={{ width: 120, height: 4, borderRadius: 2, backgroundColor: C.red, marginTop: 10 }} />
-      </View>
-      <View style={{ alignItems: 'center', gap: 22 }}>
-        <ActivityIndicator color={C.white} size="large" />
-        <Text accessibilityLiveRegion="polite" style={{ color: C.white, fontSize: 17, fontWeight: '600', textAlign: 'center' }}>{slow ? 'Ainda conectando. Confira a internet' : 'Conectando ao serviço'}</Text>
+    <View style={{ flex: 1, backgroundColor: '#020203', overflow: 'hidden' }}>
+      <Image source={ART.opening} accessibilityLabel="FORNOS GO" resizeMode="cover" fadeDuration={0} style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%' }} />
+      <View style={{ position: 'absolute', left: 0, right: 0, top: height * 0.805, alignItems: 'center', gap: 8, paddingHorizontal: 20 }}>
+        <Animated.View style={{ width: 46, height: 46, borderRadius: 23, borderWidth: 4, borderColor: '#2b2b2e', borderTopColor: '#ff0f1f', borderRightColor: '#ff0f1f', transform: [{ rotate: turn.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '360deg'] }) }] }} />
+        <Text accessibilityLiveRegion="polite" style={{ color: C.white, fontSize: 18, fontWeight: '600', marginTop: 4 }}>{slow ? 'Ainda conectando…' : 'Carregando…'}</Text>
+        <Text style={{ color: '#9a9a9f', fontSize: 13, textAlign: 'center' }}>{slow ? 'Confira a sua internet' : 'Preparando sua melhor experiência'}</Text>
       </View>
     </View>
   );
