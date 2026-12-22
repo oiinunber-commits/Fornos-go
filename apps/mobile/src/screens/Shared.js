@@ -1,36 +1,78 @@
 import React, { createContext, useContext, useEffect, useRef, useState } from 'react';
-import { Linking, Text, TouchableOpacity, View } from 'react-native';
+import { Alert, Linking, Text, TouchableOpacity, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { rpc, supabase } from '../lib/supabase';
 import { nomeCerto } from '../lib/pontos';
 import { notify } from '../lib/notify';
-import { Btn, C, Chips, Icon, Input, keep, money, Page, PlaceRow, rideCode, s, STATUS, useAction, usePolling, when } from '../ui';
+import { Btn, C, Chips, Icon, Input, keep, money, Page, PlaceRow, rideCode, s, Sheet, STATUS, useAction, usePolling, when } from '../ui';
 
 
-export function Activity({ rides, driver, onRepeat }) {
-  const { top } = useSafeAreaInsets();
-  const report = async (r) => {
+const PROBLEMS = {
+  passenger: ['O motorista não veio', 'Cobraram valor diferente', 'Problema no pagamento', 'Esqueci algo no veículo', 'Dirigiu com perigo', 'Fui maltratado', 'O carro ou a moto era outro'],
+  driver: ['O passageiro não apareceu', 'O passageiro não pagou', 'Problema no Pix', 'Endereço errado', 'Fui maltratado', 'Sujou ou danificou o veículo'],
+};
+const place = (t) => nomeCerto(t).split(',').slice(0, 2).join(',');
+
+function Report({ ride, by, onClose }) {
+  const [what, setWhat] = useState(null), [more, setMore] = useState(''), [busy, run] = useAction();
+  const send = () => run(async () => {
     const { data } = await supabase.from('platform_settings').select('support_whatsapp').single();
-    if (data?.support_whatsapp) Linking.openURL(`https://wa.me/${data.support_whatsapp}?text=${encodeURIComponent(`Problema na corrida ${rideCode(r.id)} de ${when(r.created_at)}, ${nomeCerto(r.origin_text).split(',')[0]} para ${nomeCerto(r.destination_text).split(',')[0]}, ${money(r.final_fare ?? r.estimated_fare)}. O que aconteceu: `)}`);
-  };
-  const done = (rides || []).filter((r) => r.status === 'completed');
+    if (!data?.support_whatsapp) throw new Error('Sem conexão com o suporte. Tente de novo');
+    const text = `Problema na corrida ${rideCode(ride.id)} de ${when(ride.created_at)}, ${place(ride.origin_text)} para ${place(ride.destination_text)}, ${money(ride.final_fare ?? ride.estimated_fare)}.\n${[what, more.trim()].filter(Boolean).join('. ')}`;
+    await Linking.openURL(`https://wa.me/${data.support_whatsapp}?text=${encodeURIComponent(text)}`); onClose();
+  });
   return (
-    <Page title={driver ? 'Suas corridas' : 'Atividade'} top={top}>
-      {driver && <View style={s.card}>
-        <Text style={s.muted}>Sua parte nas últimas {done.length} corridas concluídas</Text>
-        <Text style={s.price}>{money(done.reduce((a, r) => a + Number(r.driver_net), 0))}</Text>
-      </View>}
-      {rides && !rides.length && <Text style={s.muted}>Nenhuma corrida ainda.</Text>}
-      {(rides || []).map((r) => (
-        <View style={s.card} key={r.id}>
-          <View style={{ flexDirection: 'row', gap: 10 }}><Icon name="circle-outline" color={C.green} size={18} /><Text style={[s.bold, { flex: 1 }]}>{nomeCerto(r.origin_text).split(',').slice(0, 2).join(',')}</Text></View>
-          <View style={{ flexDirection: 'row', gap: 10 }}><Icon name="flag-checkered" color={C.red} size={18} /><Text style={[s.bold, { flex: 1 }]}>{nomeCerto(r.destination_text).split(',').slice(0, 2).join(',')}</Text></View>
-          <Text style={[s.muted, { marginBottom: 0 }]}>{when(r.created_at)} · {STATUS[r.status]} · {money(r.final_fare ?? r.estimated_fare)}{driver && r.driver_net != null ? ` · sua parte ${money(r.driver_net)}` : ''}</Text>
-          {onRepeat && r.destination_lat != null && <Btn title="Ir de novo" secondary onPress={() => onRepeat({ lat: r.destination_lat, lng: r.destination_lng, text: r.destination_text })} />}
-          {['completed', 'cancelled'].includes(r.status) && <Text accessibilityRole="button" onPress={() => report(r)} style={{ color: C.muted, textDecorationLine: 'underline', paddingVertical: 10 }}>Reportar problema</Text>}
-        </View>
-      ))}
-    </Page>
+    <Sheet title="Reportar problema" onClose={onClose}>
+      <Text style={s.muted}>{place(ride.destination_text)} · {when(ride.created_at)} · código {rideCode(ride.id)}</Text>
+      {PROBLEMS[by].map((t) => (
+        <TouchableOpacity key={t} accessibilityRole="radio" accessibilityState={{ checked: what === t }} onPress={() => setWhat(t)} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12 }}>
+          <Icon name={what === t ? 'radiobox-marked' : 'radiobox-blank'} color={what === t ? C.red : C.muted} /><Text style={{ color: C.white, fontSize: 16, flex: 1 }}>{t}</Text>
+        </TouchableOpacity>))}
+      <Input placeholder="Conte o que aconteceu (opcional)" multiline maxLength={500} value={more} onChangeText={setMore} />
+      <Btn title={busy ? 'Abrindo…' : 'Enviar pelo WhatsApp'} disabled={busy || (!what && !more.trim())} onPress={send} />
+    </Sheet>
+  );
+}
+
+const Act = ({ icon, color = C.muted, label, onPress }) => (
+  <TouchableOpacity accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={{ flex: 1, alignItems: 'center', paddingTop: 10, paddingBottom: 2 }}>
+    <Icon name={icon} color={color} size={24} /><Text style={{ color: C.muted, fontSize: 12, marginTop: 3, textAlign: 'center' }}>{label}</Text>
+  </TouchableOpacity>
+);
+
+/** Histórico. `favorites`, `onStar` e `onHide` só no modo cliente. */
+export function Activity({ rides, driver, onRepeat, favorites = [], onStar, onHide }) {
+  const { top } = useSafeAreaInsets(), [report, setReport] = useState(null);
+  const done = (rides || []).filter((r) => r.status === 'completed');
+  const hide = (r) => Alert.alert('Excluir do histórico?', 'A corrida some da sua lista neste celular.', [{ text: 'Voltar', style: 'cancel' }, { text: 'Excluir', style: 'destructive', onPress: () => onHide(r) }]);
+  return (
+    <>
+      <Page title={driver ? 'Suas corridas' : 'Atividade'} top={top}>
+        {driver && <View style={s.card}>
+          <Text style={s.muted}>Sua parte nas últimas {done.length} corridas concluídas</Text>
+          <Text style={s.price}>{money(done.reduce((a, r) => a + Number(r.driver_net), 0))}</Text>
+        </View>}
+        {rides && !rides.length && <Text style={s.muted}>Nenhuma corrida ainda.</Text>}
+        {(rides || []).map((r) => {
+          const over = ['completed', 'cancelled'].includes(r.status), star = favorites.some((f) => f.text === r.destination_text);
+          return (
+            <View style={s.card} key={r.id}>
+              <View style={{ flexDirection: 'row', gap: 10 }}><Icon name="circle-outline" color={C.green} size={18} /><Text style={[s.bold, { flex: 1 }]}>{place(r.origin_text)}</Text></View>
+              <View style={{ flexDirection: 'row', gap: 10 }}><Icon name="flag-checkered" color={C.red} size={18} /><Text style={[s.bold, { flex: 1 }]}>{place(r.destination_text)}</Text></View>
+              <Text style={[s.muted, { marginBottom: 0 }]}>{when(r.created_at)} · {STATUS[r.status]} · {money(r.final_fare ?? r.estimated_fare)}{driver && r.driver_net != null ? ` · sua parte ${money(r.driver_net)}` : ''}</Text>
+              {/* o motorista só vê o código depois: antes ele precisa ouvir do passageiro */}
+              {(over || !driver) && <Text style={[s.muted, { marginTop: 4, marginBottom: 4 }]}>{over ? 'Código da corrida' : 'Fale ao motorista o código'} <Text style={{ color: C.white, fontWeight: '900', letterSpacing: 1.5 }}>{rideCode(r.id)}</Text></Text>}
+              {onRepeat && over && r.destination_lat != null && <Btn title="Ir de novo" secondary onPress={() => onRepeat({ lat: r.destination_lat, lng: r.destination_lng, text: r.destination_text })} />}
+              {over && <View style={{ flexDirection: 'row' }}>
+                {!!onStar && r.destination_lat != null && <Act icon={star ? 'star' : 'star-outline'} color={star ? '#ffc928' : C.muted} label={star ? 'Favorito' : 'Favoritar'} onPress={() => onStar({ lat: r.destination_lat, lng: r.destination_lng, text: r.destination_text })} />}
+                {!!onHide && <Act icon="trash-can-outline" label="Excluir" onPress={() => hide(r)} />}
+                <Act icon="alert-circle-outline" label="Reportar problema" onPress={() => setReport(r)} />
+              </View>}
+            </View>);
+        })}
+      </Page>
+      {!!report && <Report ride={report} by={driver ? 'driver' : 'passenger'} onClose={() => setReport(null)} />}
+    </>
   );
 }
 

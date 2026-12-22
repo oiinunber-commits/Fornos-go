@@ -3,7 +3,7 @@
     "name": "FORNOS GO",
     "slug": "fornos-go",
     "scheme": "fornosgo",
-    "version": "1.7.1",
+    "version": "1.7.2",
     "orientation": "portrait",
     "userInterfaceStyle": "dark",
     "backgroundColor": "#101010",
@@ -13,7 +13,7 @@
     ],
     "android": {
       "package": "br.com.fornosgo.app",
-      "versionCode": 11,
+      "versionCode": 12,
       "adaptiveIcon": {
         "foregroundImage": "./assets/icon-foreground.png",
         "backgroundColor": "#101010"

@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Alert, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { Alert, Animated, KeyboardAvoidingView, Modal, PanResponder, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 
 export const C = { bg: '#101010', panel: '#1b1b1b', red: '#e52332', white: '#fff', muted: '#aaa', line: '#333', green: '#25c982' };
@@ -32,6 +33,32 @@ export function Page({ title, children, top }) {
     <ScrollView style={{ flex: 1, backgroundColor: C.bg }} contentContainerStyle={{ padding: 18, paddingTop: top + 14, paddingBottom: 30 }} keyboardShouldPersistTaps="handled">
       <Text style={[s.heading, { marginTop: 0, fontSize: 26 }]}>{title}</Text>{children}
     </ScrollView>
+  );
+}
+/** Janela que sobe de baixo; fecha arrastando para baixo, tocando fora ou no voltar do celular. */
+export function Sheet({ title, onClose, children }) {
+  const { bottom } = useSafeAreaInsets(), y = useRef(new Animated.Value(700)).current, end = useRef(onClose); end.current = onClose;
+  const up = () => Animated.spring(y, { toValue: 0, useNativeDriver: false, bounciness: 3 }).start();
+  const down = () => Animated.timing(y, { toValue: 900, duration: 200, useNativeDriver: false }).start(() => end.current());
+  useEffect(up, []);
+  const pan = useRef(PanResponder.create({
+    onStartShouldSetPanResponder: () => true, onMoveShouldSetPanResponder: (_e, g) => Math.abs(g.dy) > 4, onPanResponderTerminationRequest: () => false,
+    onPanResponderMove: (_e, g) => y.setValue(Math.max(0, g.dy)),
+    onPanResponderRelease: (_e, g) => (g.dy > 110 || g.vy > 0.8 ? down() : up()), onPanResponderTerminate: up,
+  })).current;
+  return (
+    <Modal visible transparent animationType="fade" onRequestClose={down} statusBarTranslucent navigationBarTranslucent>
+      <KeyboardAvoidingView behavior="padding" style={{ flex: 1, justifyContent: 'flex-end', backgroundColor: '#000b' }}>
+        <TouchableOpacity accessibilityLabel="Fechar" activeOpacity={1} onPress={down} style={StyleSheet.absoluteFill} />
+        <Animated.View style={{ transform: [{ translateY: y }], maxHeight: '88%', backgroundColor: C.panel, borderTopLeftRadius: 24, borderTopRightRadius: 24 }}>
+          <View {...pan.panHandlers} accessibilityLabel="Arraste para baixo para fechar" style={{ paddingTop: 10, paddingHorizontal: 18, paddingBottom: 6 }}>
+            <View style={{ width: 46, height: 5, borderRadius: 3, backgroundColor: '#666', alignSelf: 'center', marginBottom: 14 }} />
+            <Text selectable={false} style={{ color: C.white, fontSize: 21, fontWeight: '800' }}>{title}</Text>
+          </View>
+          <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingHorizontal: 18, paddingBottom: bottom + 18 }}>{children}</ScrollView>
+        </Animated.View>
+      </KeyboardAvoidingView>
+    </Modal>
   );
 }
 export function Btn({ title, onPress, secondary, disabled, big }) {

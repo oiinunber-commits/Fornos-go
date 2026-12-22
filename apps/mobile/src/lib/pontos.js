@@ -16,8 +16,9 @@ export const PONTOS_PARAGOMINAS = [
 ].map((p) => ({ ...p, text: `${p.name}, ${p.detail}` }));
 /** Grafias erradas que aparecem nos mapas, e o nome oficial do IBGE. */
 const RUAS = [[/\bnatal( per+eira)/gi, 'Natan$1'], [/\bnatan perreira/gi, 'Natan Pereira'], [/\bpaulo iv\b/gi, 'Paulo VI'],
+  [/\bPa[ -](\d{3})\b/g, 'PA-$1'],
   // nomes que ficaram sem acento no histórico de corridas antigas
-  ...Object.entries({ Rodoviario: 'Rodoviário', Rodoviaria: 'Rodoviária', Colonia: 'Colônia', Sitio: 'Sítio', Camboata: 'Camboatá', Juparana: 'Juparanã', Tiao: 'Tião', Barao: 'Barão', Laercio: 'Laércio', Cicero: 'Cícero', Magalhaes: 'Magalhães', Jaderlandia: 'Jaderlândia', Florianopolis: 'Florianópolis', Nazare: 'Nazaré', Goncalves: 'Gonçalves', Espaco: 'Espaço', Clinica: 'Clínica', Farmacia: 'Farmácia', Missoes: 'Missões', Evangelica: 'Evangélica', Mecanica: 'Mecânica' }).map(([a, b]) => [new RegExp(`\\b${a}\\b`, 'g'), b])];
+  ...Object.entries({ Rodoviario: 'Rodoviário', Rodoviaria: 'Rodoviária', Colonia: 'Colônia', Sitio: 'Sítio', Camboata: 'Camboatá', Juparana: 'Juparanã', Tiao: 'Tião', Barao: 'Barão', Laercio: 'Laércio', Cicero: 'Cícero', Magalhaes: 'Magalhães', Jaderlandia: 'Jaderlândia', Florianopolis: 'Florianópolis', Nazare: 'Nazaré', Goncalves: 'Gonçalves', Espaco: 'Espaço', Clinica: 'Clínica', Farmacia: 'Farmácia', Missoes: 'Missões', Evangelica: 'Evangélica', Mecanica: 'Mecânica', Bernades: 'Bernardes', Scaramuss: 'Scaramussa' }).map(([a, b]) => [new RegExp(`\\b${a}\\b`, 'g'), b])];
 export const nomeCerto = (texto) => RUAS.reduce((t, [errado, certo]) => t.replace(errado, certo), texto || '');
 
 const plain = (t) => (t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();

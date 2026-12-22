@@ -29,7 +29,7 @@ export default function SearchScreen({ field, near, recents, favorites, onPick, 
       <View style={{ flexDirection: 'row', alignItems: 'center', padding: 12, gap: 10 }}>
         <TouchableOpacity accessibilityLabel="Voltar" onPress={onClose} style={{ padding: 6 }}><Icon name="arrow-left" size={26} /></TouchableOpacity>
         <TextInput autoFocus style={[s.input, { flex: 1, marginVertical: 0, borderColor: field === 'from' ? C.green : C.red }]} placeholderTextColor="#888"
-          placeholder={field === 'from' ? 'Onde buscar você?' : 'Para onde vamos?'} value={text} onChangeText={setText} />
+          placeholder={{ from: 'Onde buscar você?', fav: 'Qual lugar quer guardar?' }[field] || 'Para onde vamos?'} value={text} onChangeText={setText} />
         {loading && <ActivityIndicator color={C.white} />}
       </View>
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 30 }}>

@@ -45,11 +45,23 @@ export default function Passenger({ userId, profile, onProfile, onSignOut }) {
   const loadFav = async () => { const { data } = await supabase.from('saved_places').select('*').order('created_at'); if (data) setFavorites(data.map((f) => ({ ...f, text: f.place }))); };
   useEffect(() => { loadFav(); setupNotifications().catch(() => {}); }, []);
 
+  // o que o cliente excluiu da lista dele (o registro da corrida continua no servidor)
+  const [gone, setGone] = useState({ rides: [], places: {} });
+  useEffect(() => { AsyncStorage.getItem('excluidas-' + userId).then((v) => v && setGone(JSON.parse(v))).catch(() => {}); }, []);
+  const forget = (next) => { setGone(next); AsyncStorage.setItem('excluidas-' + userId, JSON.stringify(next)).catch(() => {}); };
+  const shown = useMemo(() => rides && rides.filter((r) => !gone.rides.includes(r.id)), [rides, gone]);
+  const star = async (p) => {
+    const old = favorites.find((f) => f.text === p.text);
+    const { error } = old ? await supabase.from('saved_places').delete().eq('id', old.id) : await supabase.from('saved_places').insert({ place: p.text, lat: p.lat, lng: p.lng });
+    if (error) throw new Error(old ? 'Não foi possível remover' : 'Não foi possível salvar');
+    await loadFav();
+  };
+  const [, runStar] = useAction();
   const recents = useMemo(() => {
     const out = new Map();
-    for (const r of rides || []) if (r.destination_lat != null && !out.has(r.destination_text)) out.set(r.destination_text, { lat: r.destination_lat, lng: r.destination_lng, text: r.destination_text });
+    for (const r of shown || []) if (r.destination_lat != null && !(gone.places[r.destination_text] >= r.created_at) && !out.has(r.destination_text)) out.set(r.destination_text, { lat: r.destination_lat, lng: r.destination_lng, text: r.destination_text });
     return [...out.values()].slice(0, 6);
-  }, [rides]);
+  }, [shown, gone]);
   const active = rides?.find((r) => ACTIVE.includes(r.status));
   const goTo = (p) => { if (active) return Alert.alert('Você já tem uma corrida em andamento'); setTarget({ ...p, at: Date.now() }); setTab('home'); };
 
@@ -62,8 +74,8 @@ export default function Passenger({ userId, profile, onProfile, onSignOut }) {
             : <NewRide {...{ me, recents, favorites, target, center, setMap }} lastDone={rides.find((r) => r.status === 'completed')?.id} reload={load} />}
         </MapScreen>
         {tab !== 'home' && <View style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }}>
-          {tab === 'rides' && <Activity rides={rides} onRepeat={goTo} />}
-          {tab === 'fav' && <Favorites {...{ favorites, recents }} reload={loadFav} onGo={goTo} />}
+          {tab === 'rides' && <Activity rides={shown} favorites={favorites} onRepeat={goTo} onStar={(p) => runStar(() => star(p))} onHide={(r) => forget({ ...gone, rides: [...gone.rides, r.id].slice(-200) })} />}
+          {tab === 'fav' && <Favorites {...{ favorites, recents, me }} onStar={star} onGo={goTo} onForget={(p) => forget({ ...gone, places: { ...gone.places, [p.text]: new Date().toISOString() } })} />}
           {tab === 'menu' && <Menu {...{ profile, onProfile, onSignOut }} />}
         </View>}
       </View>
@@ -216,19 +228,22 @@ function NewRide({ me, recents, favorites, target, center, setMap, reload, lastD
   );
 }
 
-function Favorites({ favorites, recents, reload, onGo }) {
-  const { top } = useSafeAreaInsets(), [busy, run] = useAction();
-  const add = (p) => run(async () => { const { error } = await supabase.from('saved_places').insert({ place: p.text, lat: p.lat, lng: p.lng }); if (error) throw new Error('Não foi possível salvar'); await reload(); });
-  const del = (p) => run(async () => { const { error } = await supabase.from('saved_places').delete().eq('id', p.id); if (error) throw new Error('Não foi possível remover'); await reload(); });
+function Favorites({ favorites, recents, me, onStar, onGo, onForget }) {
+  const { top } = useSafeAreaInsets(), [busy, run] = useAction(), [adding, setAdding] = useState(false);
+  const toggle = (p) => run(() => onStar(p));
   const others = recents.filter((r) => !favorites.some((f) => f.text === r.text));
   const act = (icon, label, fn) => <TouchableOpacity accessibilityLabel={label} disabled={busy} onPress={fn} style={{ padding: 8 }}><Icon name={icon} color={C.muted} size={26} /></TouchableOpacity>;
   return (
     <Page title="Favoritos" top={top}>
       {!favorites.length && <Text style={s.muted}>Toque no + para guardar um lugar aonde você vai sempre.</Text>}
-      {favorites.map((p) => <PlaceRow key={p.id} icon="star" color={C.red} title={short(p)[0]} detail={short(p)[1]} onPress={() => onGo(p)} right={act('trash-can-outline', 'Remover', () => del(p))} />)}
+      <Btn title="Adicionar favorito" secondary onPress={() => setAdding(true)} />
+      {favorites.map((p) => <PlaceRow key={p.id} icon="star" color={C.red} title={short(p)[0]} detail={short(p)[1]} onPress={() => onGo(p)} right={act('trash-can-outline', 'Remover', () => toggle(p))} />)}
       {!!others.length && <Text style={s.heading}>Lugares recentes</Text>}
-      {others.map((p) => <PlaceRow key={p.text} icon="history" title={short(p)[0]} detail={short(p)[1]} onPress={() => onGo(p)} right={act('plus-circle-outline', 'Salvar', () => add(p))} />)}
+      {others.map((p) => <PlaceRow key={p.text} icon="history" title={short(p)[0]} detail={short(p)[1]} onPress={() => onGo(p)} right={<View style={{ flexDirection: 'row' }}>{act('plus-circle-outline', 'Salvar', () => toggle(p))}{act('trash-can-outline', 'Excluir', () => onForget(p))}</View>} />)}
       {!favorites.length && !others.length && <Text style={s.muted}>Seus lugares aparecem aqui depois da primeira corrida.</Text>}
+      <Modal visible={adding} animationType="slide" onRequestClose={() => setAdding(false)} statusBarTranslucent>
+        {adding && <SearchScreen field="fav" near={me && { lat: me[0], lng: me[1] }} recents={recents} favorites={[]} onClose={() => setAdding(false)} onPick={(p) => { setAdding(false); if (!favorites.some((f) => f.text === p.text)) toggle(p); }} />}
+      </Modal>
     </Page>
   );
 }
@@ -322,7 +337,8 @@ function ActiveRide({ ride, reload, setMap }) {
           <View style={{ flex: 1 }}><Text style={{ color: C.white, fontWeight: '800', fontSize: 17 }}>{contact.name || 'Motorista'}</Text><Text style={{ color: C.muted }}>{score}</Text>{!!contact.praise?.length && <Text style={{ color: '#ffc928', marginTop: 2 }}>{contact.praise.join(' · ')}</Text>}</View></View>
         <View style={[s.card, { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }]}><Text style={{ color: C.white, flex: 1 }}>{contact.vehicle_model}</Text>
           <Text style={{ color: '#111', backgroundColor: C.white, borderRadius: 6, paddingHorizontal: 10, paddingVertical: 4, fontWeight: '900', fontSize: 18, letterSpacing: 1.5 }}>{contact.plate}</Text></View>
-        {ride.status !== 'in_progress' && <Text style={s.muted}>Confira a placa e fale este código ao motorista para começar: <Text style={{ color: C.white, fontWeight: '900', fontSize: 18 }}>{rideCode(ride.id)}</Text></Text>}
+        {ride.status !== 'in_progress' && <View style={[s.card, { flexDirection: 'row', alignItems: 'center', gap: 12, borderColor: C.green }]}><Text style={{ color: C.white, flex: 1 }}>Confira a placa e fale este código ao motorista para começar:</Text>
+          <Text style={{ color: C.green, fontWeight: '900', fontSize: 30, letterSpacing: 3 }}>{rideCode(ride.id)}</Text></View>}
         <View style={s.row}><View style={{ flex: 1 }}><Btn title="Compartilhar corrida" secondary onPress={share} /></View><View style={{ flex: 1 }}><Btn title="Ajuda" secondary onPress={() => run(help)} /></View></View>
         {!!contact.phone && <Btn title="Ligar para o motorista" secondary onPress={() => Linking.openURL('tel:' + contact.phone)} />}
       </>}
