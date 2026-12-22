@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { kmBetween } from './places';
+import { AGENT, kmBetween } from './places';
 
 // Caminho pelas ruas (OSRM sobre o OpenStreetMap). Os servidores públicos são para pouco uso; quando o
 // movimento crescer, aponte EXPO_PUBLIC_ROUTES_URL para um servidor próprio ou contratado.
@@ -14,7 +14,7 @@ async function ask(server, a, b) {
   const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 4000);
   try {
     const res = await fetch(`${server}/${a.lng.toFixed(5)},${a.lat.toFixed(5)};${b.lng.toFixed(5)},${b.lat.toFixed(5)}?overview=full&geometries=geojson`,
-      { signal: ctl.signal, headers: { 'User-Agent': 'FornosGO/1.0' } });
+      { signal: ctl.signal, headers: AGENT });
     const r = (await res.json()).routes?.[0];
     if (!r) throw new Error('sem rota');
     return { distanciaKm: Math.round(r.distance / 10) / 100, duracaoMin: Math.max(1, Math.round(r.duration / 60)), polyline: r.geometry.coordinates };

@@ -1,3 +1,4 @@
+import { Platform } from 'react-native';
 import * as Location from 'expo-location';
 import { acharPonto, nomeCerto } from './pontos';
 import { rpc } from './supabase';
@@ -6,6 +7,8 @@ import { rpc } from './supabase';
 // para crescer, aponte EXPO_PUBLIC_PLACES_URL para um servidor próprio ou contratado.
 const PLACES = process.env.EXPO_PUBLIC_PLACES_URL || 'https://photon.komoot.io';
 
+/** O navegador não deixa trocar este cabeçalho. */
+export const AGENT = Platform.OS === 'web' ? {} : { 'User-Agent': 'FornosGO/1.0' };
 const join = (...parts) => [...new Set(parts.filter(Boolean))].join(', ');
 
 export function kmBetween(a, b) {
@@ -28,7 +31,7 @@ const plain = (t) => (t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').
 const RADIUS = 40; // km: além disso já é outra cidade
 
 async function photon(path, signal) {
-  const res = await fetch(PLACES + path, { signal, headers: { 'User-Agent': 'FornosGO/1.0' } });
+  const res = await fetch(PLACES + path, { signal, headers: AGENT });
   return res.ok ? (await res.json()).features : [];
 }
 const streetOf = (p) => join(p.street || (p.type === 'street' ? p.name : ''), p.housenumber);

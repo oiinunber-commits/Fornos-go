@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import * as Location from 'expo-location';
-import { WebView } from 'react-native-webview';
+import { WebView } from './MapView';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { MAP_CSS, MAP_JS } from './lib/maplibre';
 import { MAP_STYLE } from './lib/mapStyle';

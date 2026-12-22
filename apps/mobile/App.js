@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { ActivityIndicator, Linking, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, Linking, Platform, Text, View } from 'react-native';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { rpc, supabase } from './src/lib/supabase';
@@ -32,6 +32,8 @@ function Root() {
   };
   useEffect(() => { setProfile(null); setMode(null); if (userId) { load(); AsyncStorage.getItem('modo-' + userId).then((m) => setMode((x) => x || m)).catch(() => {}); } }, [userId]);
   const changeMode = async (to) => {
+    // o Safari para o GPS com a tela apagada: o passageiro ficaria esperando um motorista sumido
+    if (Platform.OS === 'web' && to === 'driver') return Alert.alert('Motorista só no Android', 'Para dirigir, o celular precisa enviar a posição com a tela apagada, e o iPhone não permite isso nesta versão. Entre com esta mesma conta em um Android.');
     const side = to === 'driver' ? 'passenger_id' : 'driver_id';
     const { data, error } = await supabase.from('rides').select('id').eq(side, userId).in('status', ['requested', 'accepted', 'arrived', 'in_progress']).limit(1);
     if (error) throw new Error('Sem conexão. Tente de novo');
@@ -56,7 +58,7 @@ function Root() {
   if (profile.is_blocked) return <Page title={logo} top={top}>
     <Text style={s.heading}>Conta bloqueada. Fale com o suporte.</Text><Btn title="Falar no WhatsApp" onPress={support} /><Btn title="Sair" secondary onPress={signOut} /></Page>;
   if (!profile.phone && profile.role !== 'admin') return <Page title={logo} top={top}><Complete profile={profile} onDone={load} onSignOut={signOut} /></Page>;
-  const now = profile.role === 'admin' ? 'admin' : mode || profile.role;
+  const now = profile.role === 'admin' ? 'admin' : Platform.OS === 'web' ? 'passenger' : mode || profile.role;
   const Screen = { driver: Driver, admin: Admin }[now] || Passenger;
   return <Mode.Provider value={now === 'admin' ? null : { now, change: changeMode }}><Screen key={userId + now} userId={userId} profile={profile} onProfile={load} onSignOut={signOut} /></Mode.Provider>;
 }

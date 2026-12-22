@@ -1,4 +1,4 @@
-import { AppState } from 'react-native';
+import { AppState, Platform } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as WebBrowser from 'expo-web-browser';
 import { createClient } from '@supabase/supabase-js';
@@ -19,6 +19,7 @@ if (supabase) {
 
 /** O botão do Google só aparece depois que o login for ligado no Supabase. */
 export async function googleEnabled() {
+  if (Platform.OS === 'web') return false; // no iPhone, por enquanto, só e-mail e senha
   const r = await fetch(`${url}/auth/v1/settings`, { headers: { apikey: key } });
   return !!(await r.json()).external?.google;
 }
