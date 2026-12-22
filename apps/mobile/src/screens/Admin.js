@@ -7,6 +7,7 @@ import { describe } from '../lib/places';
 import { useMyPosition } from '../RideMap';
 import SearchScreen from '../SearchScreen';
 import { Btn, C, Choice, Icon, Input, money, Page, PlaceRow, s, STATUS, useAction, usePolling, when } from '../ui';
+import { insuranceState } from './Insurance';
 import { Menu, Tabs } from './Shared';
 
 const TABS = [['drivers', 'account-group', 'Motoristas'], ['money', 'cash-multiple', 'Financeiro'], ['rides', 'history', 'Corridas'], ['places', 'store-plus', 'Lugares'], ['rates', 'tune', 'Ajustes'], ['menu', 'menu', 'Menu']];
@@ -111,8 +112,10 @@ function DriverCard({ x, balance, load }) {
         {!!x.vehicle_document_path && half(<Btn title="Ver CRLV" secondary disabled={busy} onPress={() => doc(x.vehicle_document_path)} />)}
       </View>
       {x.record_path ? <Btn title="Ver antecedentes" secondary disabled={busy} onPress={() => doc(x.record_path)} /> : 'record_path' in x && !x.approved && <Text style={{ color: C.amber, marginVertical: 6 }}>Falta a certidão de antecedentes criminais.</Text>}
+      {'insurance_path' in x && <Text style={{ color: insuranceState(x)[1], fontWeight: '700', marginVertical: 6 }}>{insuranceState(x)[0]}</Text>}
+      {!!x.insurance_path && <Btn title="Ver seguro" secondary disabled={busy} onPress={() => doc(x.insurance_path)} />}
       <View style={s.row}>
-        {!x.approved && half(<Btn title="Aprovar" disabled={busy} onPress={() => confirm('Aprovar motorista?', `${p.full_name} poderá receber corridas.`, () => call('admin_review_driver', { p_driver: x.user_id, p_approve: true, p_submitted_at: x.submitted_at }))} />)}
+        {!x.approved && half(<Btn title="Aprovar" disabled={busy} onPress={() => confirm('Aprovar motorista?', `${p.full_name} poderá receber corridas.${'insurance_path' in x && !x.insurance_path ? ' Atenção: falta o seguro de passageiros.' : ''}`, () => call('admin_review_driver', { p_driver: x.user_id, p_approve: true, p_submitted_at: x.submitted_at }))} />)}
         {x.application_status !== 'rejected' && half(<Btn title="Reprovar" secondary disabled={busy} onPress={() => setAsk(ask === 'reject' ? null : 'reject')} />)}
       </View>
       {x.approved && <Line label="Saldo na carteira" value={money(balance)} color={balance < 0 ? C.danger : C.white} />}

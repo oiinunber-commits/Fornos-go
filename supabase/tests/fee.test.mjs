@@ -107,3 +107,12 @@ test('dados do cliente: privados, nascimento uma vez só, menor não pede, foto 
   const mk = (b) => sql(`insert into auth.users(email,raw_user_meta_data) values($1,$2) returning id`, [`n${b}@x.com`, { full_name: 'Novo', birth_date: b }]).then((x) => sql(`select birth_date::text b from client_details where user_id=$1`, [x[0].id]));
   assert.equal((await mk('1999-12-31'))[0].b, '1999-12-31'); assert.equal((await mk('2020-99-99')).length, 0); assert.equal((await mk('lixo')).length, 0);
 });
+test('seguro do motorista: só o próprio arquivo, com validade, e some com a conta', async () => {
+  const d = await driver(adm), p = await user(), f = `${d}/seguro-1.pdf`, set = (u, c, dt, x = f) => as(u, `select set_driver_insurance($1,$2,$3)`, [c, dt, x]);
+  await assert.rejects(set(d, 'Seguradora X', '2099-01-01'), /validade/); await assert.rejects(set(d, 'Seguradora X', '2020-01-01'), /venceu/); await assert.rejects(set(d, '', null), /qual é o seguro/);
+  const ok = (await sql(`select (current_date + 200)::text d`))[0].d; await assert.rejects(set(d, 'Seguradora X', ok), /comprovante/);
+  await as(d, `insert into storage.objects(bucket_id,name) values('driver-documents',$1)`, [f]); await assert.rejects(set(p, 'Seguradora X', ok), /comprovante/); await assert.rejects(set(null, 'X1', ok), /permission denied/);
+  await set(d, ' Seguradora X ', ok); const g = async () => (await sql(`select insurance_company c, insurance_until::text u, insurance_path p from drivers where user_id=$1`, [d]))[0];
+  assert.deepEqual(await g(), { c: 'Seguradora X', u: ok, p: f }); assert.equal((await as(p, `select * from drivers where user_id=$1`, [d])).length, 0);
+  await sql(`update profiles set full_name='Conta excluída', email=null where id=$1`, [d]); assert.deepEqual(await g(), { c: null, u: null, p: null });
+});

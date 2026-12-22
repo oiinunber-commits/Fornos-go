@@ -8,7 +8,7 @@ export const myDetails = async (id) => { const { data, error } = await supabase.
 
 const show = (iso) => (iso || '').split('-').reverse().join('/');
 /** Vai pondo as barras enquanto a pessoa digita: 05051990 vira 05/05/1990. */
-const mask = (v) => { const n = v.replace(/\D/g, '').slice(0, 8); return [n.slice(0, 2), n.slice(2, 4), n.slice(4)].filter(Boolean).join('/'); };
+export const mask = (v) => { const n = v.replace(/\D/g, '').slice(0, 8); return [n.slice(0, 2), n.slice(2, 4), n.slice(4)].filter(Boolean).join('/'); };
 /** Confere a data e a idade. Devolve no formato do banco. */
 export function readBirth(text) {
   const [d, m, y] = text.split('/').map(Number), t = new Date(y, m - 1, d), now = new Date();

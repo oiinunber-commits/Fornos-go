@@ -10,6 +10,7 @@ import QrCode from '../QrCode';
 import MapScreen from '../MapScreen';
 import { useMyPosition } from '../RideMap';
 import { Activity, Menu, QuickChat, Rate, Tabs } from './Shared';
+import Insurance from './Insurance';
 import Wallet from './Wallet';
 import { giveConsent, hasConsent, ignoreRide, silence, startTracking, stopTracking } from '../lib/tracking';
 import { ACTIVE, Btn, C, Choice, Input, keep, money, Page, PlaceRow, rideCode, s, useAction, usePolling } from '../ui';
@@ -44,7 +45,7 @@ export default function Driver({ userId, profile, onProfile, onSignOut }) {
       <Btn big title="Ficar online" disabled />
       <Text style={s.bold}>Cadastro em análise. Entre em contato com o suporte para ativar.</Text>
       <Text style={s.muted}>Recebemos seus documentos. O botão libera sozinho quando a conta for aprovada. O WhatsApp do suporte está no Menu.</Text>
-      <View style={s.card}><PlaceRow icon={driver.vehicle_type === 'moto' ? 'motorbike' : 'car'} title={driver.vehicle_model} detail={driver.plate} /></View>
+      <View style={s.card}><PlaceRow icon={driver.vehicle_type === 'moto' ? 'motorbike' : 'car'} title={driver.vehicle_model} detail={driver.plate} />{'insurance_path' in driver && <Insurance userId={userId} driver={driver} reload={load} />}</View>
     </Page>);
   else home = (
     <MapScreen map={{ ...(active ? map : {}), ...(here && { driver: here }), vehicle: driver.vehicle_type }}>
@@ -176,6 +177,7 @@ function Available({ userId, driver, reload, onWallet, lastDone, today }) {
       {pix?.direct && !pix.pix_key && <PlaceRow icon="cash-fast" color={C.amber} title="Falta sua chave Pix" detail="Sem ela você não recebe corridas em Pix. Toque para cadastrar." onPress={onWallet} />}
       {!!toRate && <Rate by="driver" ride={toRate} onDone={() => setToRate(null)} />}
       {'photo_path' in driver && <Photo driver={driver} busy={sending} pick={pickPhoto} />}
+      {'insurance_path' in driver && <Insurance userId={userId} driver={driver} reload={reload} />}
     </>
   );
 }
