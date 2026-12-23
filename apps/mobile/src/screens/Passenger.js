@@ -7,7 +7,7 @@ import { landmarks } from '../lib/pontos';
 import { calcularRota } from '../lib/route';
 import { describe, kmBetween, minutesFor } from '../lib/places';
 import { setupNotifications } from '../lib/notify';
-import { followRide, stopFollowing, tellNews } from '../lib/acompanha';
+import { almostThere, followRide, metersText, stopFollowing, tellNear, tellNews } from '../lib/acompanha';
 import PixBox from '../PixBox';
 import DirectPix from '../DirectPix';
 import MapScreen from '../MapScreen';
@@ -312,12 +312,13 @@ function ActiveRide({ ride, reload, setMap }) {
       setPayment(data);
     }
     const { data: position } = await supabase.from('ride_live_location').select('*').eq('ride_id', ride.id).maybeSingle();
-    setLive(keep(position));
+    setLive(keep(position)); tellNear(ride, position);
   }, 4000);
   const ring = waited < 15 ? 1.5 : waited < 35 ? 3 : 5; // o mesmo raio que o servidor usa
   const near = nearby?.filter((n) => n.category === ride.category && kmBetween({ lat: ride.pickup_lat, lng: ride.pickup_lng }, n) <= ring);
   const target = ride.status === 'in_progress' ? [ride.destination_lat, ride.destination_lng] : [ride.pickup_lat, ride.pickup_lng];
   const away = live ? kmBetween(live, { lat: target[0], lng: target[1] }) : null;
+  const close = almostThere(ride, live);
   const age = live ? Math.round((Date.now() - new Date(live.recorded_at)) / 60000) : 0;
   const giveUp = async () => { // 60 segundos sem ninguém: volta para o pedido já preenchido
     const { data: now } = await supabase.from('rides').select('status').eq('id', ride.id).single();
@@ -375,6 +376,10 @@ function ActiveRide({ ride, reload, setMap }) {
       </View>
       {ride.status === 'requested' && !!near && <Text style={s.muted}>{near.length ? `Chamando ${near.length} ${near.length === 1 ? veh[0] : veh[1]} perto de você. Chega em ~${minutesFor(kmBetween({ lat: ride.pickup_lat, lng: ride.pickup_lng }, near[0]))} min.`
         : `No momento, ${veh[2]} por perto. Avisamos quem ficar online.`} Procurando até {String(ring).replace('.', ',')} km · faltam {Math.max(0, 60 - waited)} s</Text>}
+      {close !== null && <View accessibilityLiveRegion="polite" style={[s.card, { flexDirection: 'row', alignItems: 'center', gap: 12, borderColor: C.green, borderWidth: 1.5, marginTop: 10 }]}>
+        <Icon name="bell-ring" color={C.green} />
+        <View style={{ flex: 1 }}><Text style={{ color: C.white, fontWeight: '800', fontSize: 16 }}>Seu motorista está chegando</Text><Text style={{ color: C.muted, marginTop: 2 }}>A cerca de {metersText(close)}. Vá para o local de partida.</Text></View>
+      </View>}
       {ride.status !== 'requested' && !live && <Text style={s.muted}>Aguardando a localização do motorista…</Text>}
       {age >= 2 && <Text style={s.muted}>Última posição do motorista há {age} min.</Text>}
       <View style={[s.card, { marginTop: 10 }]}>
