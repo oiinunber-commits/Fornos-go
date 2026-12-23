@@ -162,8 +162,9 @@ test('troco, outra pessoa, novo destino, mensagens, não apareceu, 1 estrela, pi
   const r = await ask({ troco: 50, nome: 'Dona Maria', fone: '(91) 98888-7777' }); assert.equal(Number(r.change_for), 50); await h.accept(d, r.id);
   const c = (await as(d, `select * from ride_contact($1)`, [r.id]))[0]; assert.equal(c.name, 'Dona Maria'); assert.equal(c.phone, '91988887777');
   await as(p, `select send_quick_message($1,'Estou descendo')`, [r.id]); await assert.rejects(as(p, `select send_quick_message($1,'xingamento')`, [r.id]), /inválida/);
+  await as(d, `select send_quick_message($1,'Chego em 2 minutos')`, [r.id]); assert.deepEqual((await as(p, `select body from ride_messages where sender_id<>$1`, [p])).map((m) => m.body), ['Chego em 2 minutos']);
   const x = await h.user(); await assert.rejects(as(x, `select send_quick_message($1,'Estou descendo')`, [r.id]), /não encontrada/);
-  assert.equal((await as(d, `select body from ride_messages where ride_id=$1`, [r.id])).length, 1); assert.equal((await as(x, `select body from ride_messages`)).length, 0);
+  assert.equal((await as(d, `select body from ride_messages where ride_id=$1`, [r.id])).length, 2); assert.equal((await as(x, `select body from ride_messages`)).length, 0);
   const v = Number((await as(p, `select ask_new_destination($1,'Rua C',-3.02,-47.38) v`, [r.id]))[0].v); assert.ok(v > Number(r.estimated_fare));
   await assert.rejects(as(p, `select answer_new_destination($1,true)`, [r.id]), /não encontrada/); await as(d, `select answer_new_destination($1,true)`, [r.id]);
   const now = (await sql(`select * from rides where id=$1`, [r.id]))[0]; assert.equal(Number(now.estimated_fare), v); assert.equal(now.destination_text, 'Rua C'); assert.equal(now.new_dest_fare, null);

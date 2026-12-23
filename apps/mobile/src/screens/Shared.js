@@ -1,9 +1,9 @@
-import React, { createContext, useContext, useEffect, useRef, useState } from 'react';
+import React, { createContext, useContext, useEffect, useState } from 'react';
 import { Alert, Image, Linking, Modal, ScrollView, Text, TouchableOpacity, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { deleteAccount, photoUrl, rpc, supabase } from '../lib/supabase';
 import { nomeCerto, startOf } from '../lib/pontos';
-import { notify } from '../lib/notify';
+import { tellMessages } from '../lib/mensagens';
 import Details, { myDetails } from './Details';
 import Settings from './Settings';
 import { ART, Bar, Btn, C, Chips, Icon, Input, keep, money, Page, PlaceRow, rideCode, s, Sheet, STATUS, useAction, usePolling, when, Wide } from '../ui';
@@ -194,21 +194,24 @@ export function Finished({ ride, onClose }) {
 }
 
 /** Mensagens de um toque durante a corrida. Avisa com som quando chega uma. */
-export function QuickChat({ ride, options }) {
-  const [list, setList] = useState([]), [me, setMe] = useState(null), seen = useRef(null), [busy, run] = useAction();
+export function QuickChat({ ride, options, title, from, onLast }) {
+  const [list, setList] = useState([]), [me, setMe] = useState(null), [busy, run] = useAction();
   const load = async () => {
     const { data, error } = await supabase.from('ride_messages').select('id,sender_id,body').eq('ride_id', ride.id).order('id', { ascending: false }).limit(4);
     if (error) return;
     const id = me || (await supabase.auth.getSession()).data.session?.user.id; setMe(id);
-    if (seen.current != null && data[0]?.id > seen.current && data[0].sender_id !== id) notify('Mensagem da corrida', data[0].body);
-    seen.current = data[0]?.id || 0; setList(keep(data));
+    if (data[0] && data[0].sender_id !== id) tellMessages(id, from);
+    onLast?.(data.find((m) => m.sender_id !== id)?.body || null); setList(keep(data));
   };
   usePolling(load, 4000);
   if (!options.length && !list.length) return null;
   return (
     <View style={{ marginVertical: 6 }}>
+      {!!title && !!options.length && <Text style={[s.bold, { marginTop: 6 }]}>{title}</Text>}
       {[...list].reverse().map((m) => <Text key={m.id} style={{ color: C.white, backgroundColor: m.sender_id === me ? C.mine : C.circle, alignSelf: m.sender_id === me ? 'flex-end' : 'flex-start', borderRadius: 12, paddingVertical: 7, paddingHorizontal: 12, marginBottom: 5, overflow: 'hidden' }}>{m.body}</Text>)}
-      {!!options.length && <Chips value={null} onChange={(body) => !busy && run(async () => { await rpc('send_quick_message', { p_ride: ride.id, p_body: body }); await load(); })} options={options.map((t) => [t, t])} />}
+      {!!options.length && <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginVertical: 4 }}>{options.map((t) => (
+        <TouchableOpacity key={t} accessibilityRole="button" accessibilityLabel={t} disabled={busy} onPress={() => run(async () => { await rpc('send_quick_message', { p_ride: ride.id, p_body: t }); await load(); })}
+          style={{ backgroundColor: C.circle, borderRadius: 14, paddingVertical: 12, paddingHorizontal: 14, opacity: busy ? 0.5 : 1 }}><Text style={{ color: C.white, fontWeight: '600' }}>{t}</Text></TouchableOpacity>))}</View>}
     </View>
   );
 }

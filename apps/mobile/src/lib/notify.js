@@ -30,7 +30,7 @@ function beep() {
     setTimeout(() => ctx.close(), 1500);
   } catch { /* som bloqueado pelo navegador */ }
 }
-export const notify = (title, body) => WEB ? beep() : send(INFO, 'aviso.wav', 'aviso', title, body);
+export const notify = (title, body, id = 'aviso') => WEB ? beep() : send(INFO, 'aviso.wav', id, title, body);
 /** Mesmo identificador: toca de novo sem empilhar notificações. */
 export const ring = (title, body) => send(CALL, 'corrida.wav', 'chamada', title, body);
 export const stopRing = () => Notifications.dismissNotificationAsync('chamada').catch(() => {});

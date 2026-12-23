@@ -4,6 +4,7 @@ import * as Location from 'expo-location';
 import * as TaskManager from 'expo-task-manager';
 import { rpc, supabase } from './supabase';
 import { notify } from './notify';
+import { tellMessages } from './mensagens';
 import { kmBetween } from './places';
 
 // Mantém o app vivo enquanto o passageiro espera ou viaja, para avisar com a tela apagada.
@@ -56,6 +57,7 @@ async function look() {
     const { data: live } = await supabase.from('ride_live_location').select('lat,lng,recorded_at').eq('ride_id', data[0].id).maybeSingle();
     await tellNear(data[0], live);
   }
+  if (['accepted', 'arrived', 'in_progress'].includes(data[0]?.status)) await tellMessages(session.user.id, 'Mensagem do motorista');
   if (!data[0] || !OPEN.includes(data[0].status)) await stopFollowing();
 }
 if (Platform.OS === 'android') TaskManager.defineTask(TASK, async () => { await look().catch(() => {}); });

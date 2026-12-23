@@ -2,7 +2,8 @@ import { Platform } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Location from 'expo-location';
 import * as TaskManager from 'expo-task-manager';
-import { rpc } from './supabase';
+import { rpc, supabase } from './supabase';
+import { tellMessages } from './mensagens';
 import { ring, setupNotifications, stopRing } from './notify';
 import { money } from '../ui';
 
@@ -25,6 +26,9 @@ export async function silence() { if (ringing) { ringing = false; await stopRing
 async function offerRides(l) {
   if (Date.now() - lastCheck < 8000) return;
   lastCheck = Date.now();
+  // com o Waze aberto ou a tela apagada, a mensagem do passageiro também avisa
+  const { data: { session } } = await supabase.auth.getSession();
+  if (session) await tellMessages(session.user.id, 'Mensagem do passageiro');
   const rides = await rpc('available_rides', { p_lat: l.coords.latitude, p_lng: l.coords.longitude });
   const open = new Set(rides.map((r) => r.id));
   for (const id of rings.keys()) if (!open.has(id)) rings.delete(id);
