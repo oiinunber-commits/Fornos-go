@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Alert, Animated, Easing, Image, KeyboardAvoidingView, Modal, PanResponder, Platform, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, useWindowDimensions, View } from 'react-native';
+import { Alert, Animated, Easing, Image, KeyboardAvoidingView, Modal, PanResponder, Platform, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
+import { TouchableOpacity } from './Toque';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { StatusBar } from 'expo-status-bar';
@@ -7,7 +8,7 @@ import { C, s } from './theme';
 
 export { C, s };
 const LOGOS = [require('../assets/logo.png'), require('../assets/logo-claro.png')];
-export const ART = { moto: require('../assets/moto.png'), car: require('../assets/carro.png'), opening: require('../assets/abertura.jpg'), get logo() { return C.light ? LOGOS[1] : LOGOS[0]; }, night: require('../assets/noite.png') };
+export const ART = { moto: require('../assets/moto.png'), car: require('../assets/carro.png'), delivery: require('../assets/pacote.png'), opening: require('../assets/abertura.jpg'), login: require('../assets/login.webp'), person: require('../assets/passageira.webp'), rider: require('../assets/motociclista.webp'), get logoDark() { return LOGOS[0]; }, get logo() { return C.light ? LOGOS[1] : LOGOS[0]; }, night: require('../assets/noite.png') };
 /** "EVANDERSOM SILVA" vira "Evandersom". */
 export const firstName = (n) => { const w = (n || '').trim().split(/\s+/)[0]; return w && w.charAt(0).toUpperCase() + w.slice(1).toLowerCase(); };
 export const money = (n) => 'R$ ' + Number(n || 0).toFixed(2).replace('.', ',');
@@ -58,10 +59,11 @@ export function Connecting() {
   return (
     <View style={{ flex: 1, backgroundColor: '#020203', overflow: 'hidden' }}>
       <Image source={ART.opening} accessibilityLabel="FORNOS GO" resizeMode="cover" fadeDuration={0} style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%' }} />
-      <View style={{ position: 'absolute', left: 0, right: 0, top: height * 0.805, alignItems: 'center', gap: 8, paddingHorizontal: 20 }}>
-        <Animated.View style={{ width: 46, height: 46, borderRadius: 23, borderWidth: 4, borderColor: '#2b2b2e', borderTopColor: '#ff0f1f', borderRightColor: '#ff0f1f', transform: [{ rotate: turn.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '360deg'] }) }] }} />
-        <Text accessibilityLiveRegion="polite" style={{ color: '#fff', fontSize: 18, fontWeight: '600', marginTop: 4 }}>{slow ? 'Ainda conectando…' : 'Carregando…'}</Text>
-        <Text style={{ color: '#9a9a9f', fontSize: 13, textAlign: 'center' }}>{slow ? 'Confira a sua internet' : 'Preparando sua melhor experiência'}</Text>
+      <View style={{ position: 'absolute', left: 0, right: 0, top: height * 0.932, alignItems: 'center', gap: 4, paddingHorizontal: 20 }}>
+        <View accessibilityLabel="Carregando" style={{ width: 190, height: 5, borderRadius: 3, backgroundColor: '#ffffff24', overflow: 'hidden', marginVertical: 8 }}>
+          <Animated.View style={{ width: 80, height: 5, borderRadius: 3, backgroundColor: '#ff1628', transform: [{ translateX: turn.interpolate({ inputRange: [0, 1], outputRange: [-80, 190] }) }] }} />
+        </View>
+        {slow && <Text accessibilityLiveRegion="polite" numberOfLines={1} style={{ color: '#fff', fontSize: 13, fontWeight: '600', textAlign: 'center' }}>Ainda conectando… Confira a sua internet</Text>}
       </View>
     </View>
   );

@@ -21,7 +21,8 @@ const page = () => `<!doctype html><html><head><meta name="viewport" content="wi
 .a b{background:#25c982}.b b{background:#e52332}
 .v svg{display:block}.pulse::before{content:'';position:absolute;left:50%;bottom:0;width:26px;height:26px;margin:0 0 -13px -13px;border-radius:50%;background:#25c98266;animation:p 1.8s ease-out infinite}@keyframes p{from{transform:scale(.6);opacity:1}to{transform:scale(5);opacity:0}}.n{opacity:.95}
 #pick{display:none;position:absolute;left:50%;margin-left:-20px;z-index:5;pointer-events:none}
-.maplibregl-ctrl-attrib{font-size:8px!important;opacity:.55;background:#0008!important;color:#ccc!important}.maplibregl-ctrl-attrib a{color:#ccc!important}.maplibregl-ctrl-attrib-button{filter:invert(1);background-color:transparent!important;transform:scale(.8)}.maplibregl-ctrl-top-left{top:var(--t,30px)!important}</style></head>
+#m::after{content:'';position:absolute;left:0;right:0;top:0;height:130px;background:linear-gradient(#0a0a0bd9,#0a0a0b00);pointer-events:none}
+.maplibregl-ctrl-top-left{z-index:3}.maplibregl-ctrl-attrib{font-size:8px!important;opacity:.55;background:#0008!important;color:#ccc!important}.maplibregl-ctrl-attrib a{color:#ccc!important}.maplibregl-ctrl-attrib-button{filter:invert(1);background-color:transparent!important;transform:scale(.8)}.maplibregl-ctrl-top-left{top:var(--t,30px)!important}</style></head>
 <body><div id="m"></div><div id="pick" class="pin b"><b></b><i></i></div><script>${MAP_JS}</script><script>
 var send=function(o){window.ReactNativeWebView.postMessage(JSON.stringify(o))},map,k={},near=[],nearId='',lineId='',sent='',last={},fitted='',free=false,pad={top:60,bottom:60,left:0,right:0};
 try{
@@ -68,7 +69,7 @@ function line(){if(!map.getStyle()||!map.getLayer)return;var c=last.picking?[]:l
  var top=(map.getStyle().layers.find(function(l){return l.type==='symbol'})||{}).id,L={'line-cap':'round','line-join':'round'};
  map.addSource('rota',{type:'geojson',data:g});
  map.addLayer({id:'rota-b',type:'line',source:'rota',layout:L,paint:{'line-color':'#0b0d0f','line-width':10}},top);
- map.addLayer({id:'rota',type:'line',source:'rota',layout:L,paint:{'line-color':'#ffc928','line-width':5}},top);lineId=id}
+ map.addLayer({id:'rota',type:'line',source:'rota',layout:L,paint:{'line-color':'#ff2d3a','line-width':5}},top);lineId=id}
 function draw(){try{line()}catch(e){map.once('idle',function(){try{line()}catch(e){}})}}
 window.recenter=function(){free=false;if(last.picking&&last.me)map.easeTo({center:ll(last.me),zoom:16.5});else fit()};
 var held=false;function hand(on){if(on!==held){held=on;send({t:'hand',on:on})}}

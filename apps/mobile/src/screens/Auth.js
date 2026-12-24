@@ -1,12 +1,14 @@
 import React, { useEffect, useState } from 'react';
-import { Alert, Linking, Modal, Text } from 'react-native';
+import { Alert, Image, Linking, Modal, Platform, ScrollView, Text, TextInput, useWindowDimensions, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { TouchableOpacity } from '../Toque';
 import { googleEnabled, rpc, signInWithGoogle, supabase } from '../lib/supabase';
 import { Birth, readBirth } from './Details';
-import { Btn, C, Connecting, Input, s, useAction } from '../ui';
+import { ART, Btn, C, Connecting, Icon, Input, s, useAction } from '../ui';
 
 const PT = {
-  user_already_exists: 'Este e-mail já tem conta. Toque em "Já tenho conta" para entrar.',
-  email_exists: 'Este e-mail já tem conta. Toque em "Já tenho conta" para entrar.',
+  user_already_exists: 'Este e-mail já tem conta. Volte e toque em "Entrar".',
+  email_exists: 'Este e-mail já tem conta. Volte e toque em "Entrar".',
   invalid_credentials: 'E-mail ou senha incorretos.',
   email_not_confirmed: 'Confirme seu e-mail antes de entrar.',
   weak_password: 'Senha fraca. Use pelo menos 8 caracteres.',
@@ -17,8 +19,14 @@ const PT = {
 };
 const translate = (e) => new Error(PT[e.code] || 'Não foi possível entrar. Confira a internet e tente de novo.');
 
-export default function Auth() {
-  const [signup, setSignup] = useState(false);
+const Field = ({ icon, right, ...props }) => (
+  <View style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: C.panel, borderColor: C.secondLine, borderWidth: 1, borderRadius: 16, marginVertical: 6, paddingLeft: 14 }}>
+    <Icon name={icon} color={C.muted} /><TextInput placeholderTextColor={C.hint} {...props} style={{ flex: 1, minWidth: 0, color: C.white, fontSize: 16, paddingVertical: 15, paddingHorizontal: 12, outlineStyle: Platform.OS === 'web' ? 'none' : undefined }} />{right}
+  </View>);
+
+export default function Auth({ start = false }) {
+  const [signup, setSignup] = useState(start), [see, setSee] = useState(false);
+  const { width, height } = useWindowDimensions(), { bottom } = useSafeAreaInsets(), tall = signup ? 150 : Math.min(width * 0.72, height * 0.36);
   const [f, setF] = useState({ name: '', phone: '', birth: '', email: '', password: '' });
   const [busy, run] = useAction(), [google, setGoogle] = useState(false), [wait, setWait] = useState(false);
   const online = async (fn) => { setWait(true); try { return await fn(); } finally { setWait(false); } };
@@ -51,26 +59,30 @@ export default function Auth() {
   // com o Google a pessoa entra na mesma conta, sem precisar da senha
   const forgot = () => (google ? Alert.alert('Entre pelo Google', 'Use o mesmo e-mail da sua conta e entre sem senha.', [{ text: 'Falar no WhatsApp', onPress: ask }, { text: 'Continuar com Google', onPress: () => run(() => online(signInWithGoogle)) }]) : ask());
   return (
-    <>
+    <ScrollView style={{ flex: 1, backgroundColor: C.bg }} keyboardShouldPersistTaps="handled">
       <Modal visible={wait} animationType="fade" statusBarTranslucent navigationBarTranslucent onRequestClose={() => {}}><Connecting /></Modal>
-      <Text style={s.muted}>Sua corrida de moto ou carro</Text>
-      <Text style={s.heading}>{signup ? 'Criar conta' : 'Acesse sua conta'}</Text>
-      {google && <>
-        <Btn title="Continuar com Google" disabled={busy} onPress={() => run(() => online(signInWithGoogle))} />
-        <Text style={[s.muted, { textAlign: 'center', marginVertical: 8 }]}>ou com e-mail</Text>
-      </>}
+      <Image source={ART.login} accessibilityLabel="FORNOS GO" resizeMode="cover" fadeDuration={0} style={{ width, height: tall, backgroundColor: C.light ? '#141417' : undefined }} />
+      <View style={{ width: '100%', maxWidth: 480, alignSelf: 'center', paddingHorizontal: 22, paddingBottom: bottom + 24, marginTop: C.light ? 14 : -8 }}>
+      <Text style={{ color: C.white, fontSize: 26, fontWeight: '800', textAlign: 'center' }}>{signup ? 'Crie sua conta' : 'Entre na sua conta'}</Text>
+      <Text style={{ color: C.muted, fontSize: 15, textAlign: 'center', marginTop: 4, marginBottom: 16 }}>{signup ? 'Uma conta só, para pedir e para dirigir.' : 'Moto, carro e entrega na sua cidade.'}</Text>
       {signup && <>
-        <Text style={s.muted}>Uma conta só, para pedir corridas e também para dirigir.</Text>
-        <Input placeholder="Nome completo" value={f.name} onChangeText={set('name')} />
-        <Input placeholder="Telefone com DDD" keyboardType="phone-pad" value={f.phone} onChangeText={set('phone')} />
+        <Field icon="account-outline" placeholder="Nome completo" value={f.name} onChangeText={set('name')} />
+        <Field icon="phone-outline" placeholder="Telefone com DDD" keyboardType="phone-pad" value={f.phone} onChangeText={set('phone')} />
         <Birth value={f.birth} onChange={set('birth')} />
       </>}
-      <Input placeholder="E-mail" autoCapitalize="none" keyboardType="email-address" value={f.email} onChangeText={set('email')} />
-      <Input placeholder="Senha" secureTextEntry value={f.password} onChangeText={set('password')} />
-      <Btn title={busy ? 'Aguarde…' : signup ? 'Criar conta' : 'Entrar'} secondary={google} disabled={busy} onPress={submit} />
-      {!signup && <Text accessibilityRole="button" onPress={forgot} style={{ color: C.white, textAlign: 'center', textDecorationLine: 'underline', paddingVertical: 12 }}>Esqueci minha senha</Text>}
-      <Btn title={signup ? 'Já tenho conta' : 'Criar conta'} secondary onPress={() => setSignup(!signup)} />
-    </>
+      <Field icon="email-outline" placeholder="E-mail" autoCapitalize="none" keyboardType="email-address" value={f.email} onChangeText={set('email')} />
+      <Field icon="lock-outline" placeholder="Senha" secureTextEntry={!see} autoCapitalize="none" value={f.password} onChangeText={set('password')}
+        right={<TouchableOpacity accessibilityRole="button" accessibilityLabel={see ? 'Esconder a senha' : 'Mostrar a senha'} onPress={() => setSee(!see)} style={{ padding: 14 }}><Icon name={see ? 'eye-off-outline' : 'eye-outline'} color={C.muted} /></TouchableOpacity>} />
+      {!signup && <Text accessibilityRole="button" onPress={forgot} style={{ color: C.ink, fontWeight: '700', textAlign: 'right', paddingVertical: 10 }}>Esqueci minha senha</Text>}
+      <Btn title={busy ? 'Aguarde…' : signup ? 'Criar conta' : 'Entrar'} disabled={busy} onPress={submit} />
+      {google && <>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, marginVertical: 10 }}><View style={{ flex: 1, height: 1, backgroundColor: C.secondLine }} /><Text style={{ color: C.muted }}>ou</Text><View style={{ flex: 1, height: 1, backgroundColor: C.secondLine }} /></View>
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel="Continuar com o Google" disabled={busy} onPress={() => run(() => online(signInWithGoogle))} style={{ flexDirection: 'row', gap: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: '#fff', borderRadius: 16, borderWidth: 1, borderColor: '#d8d8de', padding: 15, opacity: busy ? 0.5 : 1 }}>
+          <Icon name="google" color="#4285f4" /><Text style={{ color: '#1f1f1f', fontWeight: '800' }}>Continuar com o Google</Text></TouchableOpacity>
+      </>}
+      <Text accessibilityRole="button" onPress={() => setSignup(!signup)} style={{ color: C.white, textAlign: 'center', paddingVertical: 18, fontSize: 15 }}>{signup ? 'Já tem conta? ' : 'Não tem conta? '}<Text style={{ color: C.ink, fontWeight: '800' }}>{signup ? 'Entrar' : 'Criar conta'}</Text></Text>
+      </View>
+    </ScrollView>
   );
 }
 

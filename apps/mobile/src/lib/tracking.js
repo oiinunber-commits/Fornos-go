@@ -37,7 +37,7 @@ async function offerRides(l) {
   const r = waiting[0];
   waiting.forEach((x) => rings.set(x.id, (rings.get(x.id) || 0) + 1));
   ringing = true;
-  await ring(waiting.length > 1 ? `${waiting.length} corridas perto de você` : `Nova corrida: ${money(r.estimated_fare)} em ${r.payment_method === 'pix' ? 'Pix' : 'dinheiro'}`,
+  await ring(waiting.length > 1 ? `${waiting.length} corridas perto de você` : `${r.category === 'delivery' ? 'Nova entrega' : 'Nova corrida'}: ${money(r.estimated_fare)} em ${r.payment_method === 'pix' ? 'Pix' : 'dinheiro'}`,
     `A ${String(r.km_to_pickup).replace('.', ',')} km · ${r.origin_text.split(',')[0]} → ${r.destination_text.split(',')[0]}`);
 }
 

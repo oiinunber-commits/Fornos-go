@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, Image, Text, TouchableOpacity, View } from 'react-native';
-import * as DocumentPicker from 'expo-document-picker';
+import { ActivityIndicator, Alert, Image, Text, View } from 'react-native';
+import { TouchableOpacity } from '../Toque';
+import { getPhoto, SELFIE } from '../lib/foto';
 import { photoUrl, rpc, supabase, uploadDocument } from '../lib/supabase';
 import { Btn, C, Icon, Input, s, Sheet, useAction } from '../ui';
 
@@ -25,10 +26,8 @@ export default function Details({ userId, first, onClose }) {
   useEffect(() => { load(); }, []);
   const set = (k) => (v) => setF((x) => ({ ...x, [k]: v }));
   const pick = () => run(async () => {
-    const r = await DocumentPicker.getDocumentAsync({ type: ['image/jpeg', 'image/png'], copyToCacheDirectory: true });
-    if (r.canceled) return;
-    if (r.assets[0].size > 5 * 1024 * 1024) throw new Error('A foto deve ter até 5 MB');
-    const path = await uploadDocument(userId, 'cliente', r.assets[0]);
+    const file = await getPhoto(SELFIE); if (!file) return;
+    const path = await uploadDocument(userId, 'cliente', file);
     await rpc('set_client_photo', { p_path: path }); setPhoto(await photoUrl(path));
   });
   const save = () => run(async () => {
@@ -39,7 +38,7 @@ export default function Details({ userId, first, onClose }) {
     <Sheet title={first ? 'Complete seu cadastro' : 'Meus dados'} onClose={onClose}>
       {failed ? <Btn title="Sem conexão. Tentar de novo" onPress={load} /> : !f ? <ActivityIndicator color={C.white} style={{ margin: 30 }} /> : <>
         {first && <Text style={s.muted}>Leva um minuto e deixa a corrida mais segura. Nada aqui é obrigatório.</Text>}
-        <TouchableOpacity accessibilityRole="button" accessibilityLabel="Escolher foto" disabled={busy} onPress={pick} style={{ flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 10 }}>
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel="Tirar ou escolher foto" disabled={busy} onPress={pick} style={{ flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 10 }}>
           <View style={{ width: 72, height: 72, borderRadius: 36, borderWidth: 2, borderColor: C.ink, backgroundColor: C.tint, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>{photo ? <Image source={{ uri: photo }} style={{ width: 72, height: 72 }} /> : <Icon name="camera-plus" size={28} />}</View>
           <View style={{ flex: 1 }}><Text style={{ color: C.white, fontWeight: '800', fontSize: 16 }}>{photo ? 'Trocar foto' : 'Colocar sua foto'}</Text><Text style={{ color: C.muted, marginTop: 2 }}>Só o motorista da sua corrida vê, para te reconhecer.</Text></View>
         </TouchableOpacity>

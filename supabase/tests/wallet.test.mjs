@@ -163,7 +163,8 @@ test('troco, outra pessoa, novo destino, mensagens, não apareceu, 1 estrela, pi
   const c = (await as(d, `select * from ride_contact($1)`, [r.id]))[0]; assert.equal(c.name, 'Dona Maria'); assert.equal(c.phone, '91988887777');
   await as(p, `select send_quick_message($1,'Estou descendo')`, [r.id]); await assert.rejects(as(p, `select send_quick_message($1,'xingamento')`, [r.id]), /inválida/);
   await as(d, `select send_quick_message($1,'Chego em 2 minutos')`, [r.id]); assert.deepEqual((await as(p, `select body from ride_messages where sender_id<>$1`, [p])).map((m) => m.body), ['Chego em 2 minutos']);
-  const x = await h.user(); await assert.rejects(as(x, `select send_quick_message($1,'Estou descendo')`, [r.id]), /não encontrada/);
+  await as(p, `select send_message($1,'  oi,   tô no portão azul ')`, [r.id]); assert.equal((await as(d, `select body from ride_messages order by id desc limit 1`))[0].body, 'oi, tô no portão azul'); await assert.rejects(as(p, `select send_message($1,'  ')`, [r.id]), /300 letras/); await sql(`delete from ride_messages where body like 'oi,%'`);
+  const x = await h.user(); await assert.rejects(as(x, `select send_quick_message($1,'Estou descendo')`, [r.id]), /não encontrada/); await assert.rejects(as(x, `select send_message($1,'oi')`, [r.id]), /só durante/);
   assert.equal((await as(d, `select body from ride_messages where ride_id=$1`, [r.id])).length, 2); assert.equal((await as(x, `select body from ride_messages`)).length, 0);
   const v = Number((await as(p, `select ask_new_destination($1,'Rua C',-3.02,-47.38) v`, [r.id]))[0].v); assert.ok(v > Number(r.estimated_fare));
   await assert.rejects(as(p, `select answer_new_destination($1,true)`, [r.id]), /não encontrada/); await as(d, `select answer_new_destination($1,true)`, [r.id]);
@@ -189,4 +190,25 @@ test('conta única: cliente vira motorista pendente, só fica online aprovado e 
   const r = await h.ride(u); assert.equal(r.status, 'requested'); await h.review(adm, u); await as(u, `select set_driver_online(true)`); await sql(`insert into wallet_entries(driver_id,kind,amount) values($1,'adjust',100)`, [u]);
   assert.equal((await as(u, `select id from available_rides(-2.9957,-47.3527)`)).some((x) => x.id === r.id), false); await assert.rejects(h.accept(u, r.id), /própria corrida/); await h.cancel(u, r.id);
   const q = await h.user(), r2 = await h.ride(q); await h.accept(u, r2.id); await assert.rejects(h.ride(u), /dirigindo/); await h.cancel(q, r2.id);
+});
+
+test('entrega: vai de moto, aparece como entrega, só o motorista da vez vê quem recebe', async () => {
+  const p = await h.user(), d = await h.driver(adm), x = await h.driver(adm); await sql(`update platform_settings set cash_requires_credit=false`);
+  const [q] = await as(p, `select fare from quote_ride('moto',-2.99,-47.35,-3.0,-47.36)`);
+  const send = (item, name, fone, payer) => as(p, `select * from request_delivery('Rua A','Rua B','cash',-2.99,-47.35,-3.0,-47.36,$1,$2,$3,$4,$5)`, [q.fare, item, name, fone, payer]).then((r) => r[0]);
+  await assert.rejects(send('', 'Maria', '91988887777', 'sender'), /entregue/); await assert.rejects(send('Chave', 'Maria', '12', 'sender'), /DDD/); await assert.rejects(send('Chave', 'Maria', '91988887777', 'eu'), /quem paga/);
+  assert.equal((await sql(`select count(*)::int n from rides where passenger_id=$1`, [p]))[0].n, 0);
+  const r = await send('Chave', 'Maria', '(91) 98888-7777', 'receiver'); assert.equal(r.category, 'moto');
+  assert.equal((await as(d, `select id,category from available_rides(-2.99,-47.35)`)).find((y) => y.id === r.id).category, 'delivery');
+  const see = async (u) => (await as(u, `select * from ride_deliveries where ride_id=$1`, [r.id])).length;
+  assert.deepEqual([await see(p), await see(d), await see(x)], [1, 0, 0]); await h.accept(d, r.id); assert.deepEqual([await see(p), await see(d), await see(x)], [1, 1, 0]);
+  await assert.rejects(as(p, `insert into ride_deliveries values($1,'a','b','c','sender')`, [r.id]), /permission denied/);
+  for (const to of ['arrived', 'in_progress', 'completed']) await h.go(d, r.id, to); assert.deepEqual([await see(p), await see(d)], [1, 0]);
+});
+
+test('preço: o início cobre os primeiros km e depois soma por km', async () => {
+  const p = await h.user(), q = async (km) => Number((await as(p, `select fare from quote_ride('moto',-2.99,-47.35,$1,-47.35,$2)`, [-2.99 - km / 130, km]))[0].fare);
+  await sql(`update platform_settings set moto_base=5.5, per_km=1.9, moto_free_km=1.9, surge_on=false`);
+  assert.deepEqual([await q(1), await q(2.3), await q(3.7), await q(5)], [5.5, 6.26, 8.92, 11.39]);
+  await sql(`update platform_settings set moto_free_km=0`);
 });

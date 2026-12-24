@@ -12,6 +12,7 @@ export const PONTOS_PARAGOMINAS = [
   { icon: 'tree', name: 'Lago Verde', detail: 'Paragominas', lat: -2.998372, lng: -47.346493, outros: ['lago'] },
   { icon: 'town-hall', name: 'Prefeitura', detail: 'Rua Vitória da Conquista, 708', lat: -3.000275, lng: -47.358049, outros: ['prefeitura municipal'] },
   { icon: 'basketball', name: 'Ginásio (Praça Cleodoval)', detail: 'Célio Miranda', lat: -3.003119, lng: -47.35365, outros: ['ginasio', 'praca cleodoval', 'poliesportivo'] },
+  { icon: 'home-group', name: 'Nagibão (Praça do Nagibão)', detail: 'Bairro Nagibão', lat: -3.03166, lng: -47.46081, outros: ['nagibao', 'praca do nagibao', 'bairro nagibao'] },
   { icon: 'airplane', name: 'Aeroporto', detail: 'Rua do Aeroporto', lat: -3.018099, lng: -47.321288, outros: ['aeroporto de paragominas'] },
 ].map((p) => ({ ...p, text: `${p.name}, ${p.detail}` }));
 const perto = (near) => near && Math.abs(near.lat + 2.9956) < 0.27 && Math.abs(near.lng + 47.3549) < 0.27;

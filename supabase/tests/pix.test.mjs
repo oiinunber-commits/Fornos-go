@@ -143,7 +143,7 @@ test('Pix: valor divergente não é aceito; webhook perdido é recuperado pelo w
 });
 test('Carteira: recarga por Pix credita uma vez; estorno retira; limites', async () => {
   const d = await driver(adm), p = await user(); const b = await bal(d);
-  assert.equal((await topup(d, 5)).code, 409); assert.equal((await topup(d, 501)).code, 409); assert.equal((await topup(p, 20)).code, 409);
+  assert.equal((await topup(d, 4)).code, 409); assert.equal((await topup(d, 501)).code, 409); assert.equal((await topup(p, 20)).code, 409);
   const cs = await Promise.all(Array.from({ length: 5 }, () => topup(d, 20))); assert.equal(new Set(cs.map((c) => c.id)).size, 1);
   const c = cs[0]; assert.equal(c.amount, 20); assert.equal(await bal(d), b);
   remote(c.id).status = 'approved'; await Promise.all(Array.from({ length: 6 }, () => hook(remote(c.id).id)));

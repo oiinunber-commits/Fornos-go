@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, Linking, Modal, Switch, Text, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Alert, Linking, Modal, Switch, Text, View } from 'react-native';
+import { TouchableOpacity } from '../Toque';
 import * as Clipboard from 'expo-clipboard';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { adminDeleteAccount, rpc, supabase } from '../lib/supabase';
@@ -200,7 +201,7 @@ function Rides({ d, load, top }) {
   );
 }
 
-const FIELDS = [['moto_base', 'Preço inicial da moto (R$)'], ['per_km', 'Preço por km da moto (R$)'], ['car_base', 'Preço inicial do carro (R$)'], ['car_per_km', 'Preço por km do carro (R$)'], ['surge_percent', 'Acréscimo de chuva ou pico (%)'], ['commission_percent', 'Sua taxa (%)'], ['cancel_fee', 'Taxa de cancelamento (R$, 0 = desligada, até 10)'],
+const FIELDS = [['moto_base', 'Preço inicial da moto (R$)'], ['per_km', 'Preço por km da moto (R$)'], ['moto_free_km', 'Km já incluídos no início da moto'], ['car_base', 'Preço inicial do carro (R$)'], ['car_per_km', 'Preço por km do carro (R$)'], ['car_free_km', 'Km já incluídos no início do carro'], ['surge_percent', 'Acréscimo de chuva ou pico (%)'], ['commission_percent', 'Sua taxa (%)'], ['cancel_fee', 'Taxa de cancelamento (R$, 0 = desligada, até 10)'],
   ['route_factor', 'Ajuste da distância (1,30 = +30%)'], ['max_ride_km', 'Distância máxima da corrida (km)'], ['driver_radius_km', 'Distância para chamar motorista (km)'],
   ['min_topup', 'Recarga mínima (R$)'], ['min_payout', 'Saque mínimo (R$)']];
 const FLAGS = [['surge_on', 'Chuva ou horário de pico: cobrar o acréscimo agora'], ['cash_requires_credit', 'Exigir crédito do motorista para receber corridas'], ['pix_direct', 'Pix da corrida vai direto para o motorista']];

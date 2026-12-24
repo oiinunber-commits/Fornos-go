@@ -3,7 +3,7 @@
     "name": "FORNOS GO",
     "slug": "fornos-go",
     "scheme": "fornosgo",
-    "version": "1.14.0",
+    "version": "1.15.0",
     "orientation": "portrait",
     "userInterfaceStyle": "dark",
     "backgroundColor": "#09090a",
@@ -13,10 +13,10 @@
     ],
     "android": {
       "package": "br.com.fornosgo.app",
-      "versionCode": 28,
+      "versionCode": 29,
       "adaptiveIcon": {
         "foregroundImage": "./assets/icon-foreground.png",
-        "backgroundColor": "#101010"
+        "backgroundColor": "#080809"
       },
       "permissions": [
         "POST_NOTIFICATIONS"
@@ -24,12 +24,28 @@
       "blockedPermissions": [
         "android.permission.ACCESS_BACKGROUND_LOCATION",
         "android.permission.SYSTEM_ALERT_WINDOW",
-        "android.permission.READ_EXTERNAL_STORAGE",
-        "android.permission.WRITE_EXTERNAL_STORAGE"
+        "android.permission.RECORD_AUDIO",
+        "android.permission.READ_EXTERNAL_STORAGE"
       ],
       "allowBackup": false
     },
     "plugins": [
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": false,
+          "cameraPermission": "Usar a câmera para a sua foto e os seus documentos.",
+          "microphonePermission": false
+        }
+      ],
+      [
+        "expo-audio",
+        {
+          "microphonePermission": false,
+          "recordAudioAndroid": false,
+          "enableBackgroundPlayback": false
+        }
+      ],
       [
         "expo-location",
         {

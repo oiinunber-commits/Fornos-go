@@ -13,6 +13,7 @@ import Auth, { Complete } from './src/screens/Auth';
 import Passenger from './src/screens/Passenger';
 import Driver from './src/screens/Driver';
 import Admin from './src/screens/Admin';
+import Welcome from './src/screens/Welcome';
 import Follow from './src/screens/Follow';
 import { Mode } from './src/screens/Shared';
 
@@ -36,7 +37,11 @@ function Root() {
     const old = await AsyncStorage.getItem('perfil-' + userId).catch(() => null);
     old ? setProfile((p) => p || JSON.parse(old)) : setFailed(true);
   };
-  useEffect(() => { setProfile(null); setMode(null); if (userId) { load(); AsyncStorage.getItem('modo-' + userId).then((m) => setMode((x) => x || m)).catch(() => {}); } }, [userId]);
+  useEffect(() => { setProfile(null); setMode(null); if (userId) { load(); (async () => {
+    const wants = Platform.OS !== 'web' && (await AsyncStorage.getItem('quer-dirigir')) === '1';
+    if (wants) { await AsyncStorage.setItem('quer-dirigir', ''); await AsyncStorage.setItem('modo-' + userId, 'driver'); }
+    const m = await AsyncStorage.getItem('modo-' + userId); setMode((x) => x || m);
+  })().catch(() => {}); } }, [userId]);
   const changeMode = async (to) => {
     // o Safari para o GPS com a tela apagada: o passageiro ficaria esperando um motorista sumido
     if (Platform.OS === 'web' && to === 'driver') return Alert.alert('Motorista só no Android', 'Para dirigir, o celular precisa enviar a posição com a tela apagada, e o iPhone não permite isso nesta versão. Entre com esta mesma conta em um Android.');
@@ -54,13 +59,21 @@ function Root() {
     if (profile?.role === 'driver') { await rpc('set_driver_online', { p_online: false }).catch(() => {}); await stopTracking().catch(() => {}); }
     await supabase.auth.signOut({ scope: 'local' });
   };
+  // primeira vez: boas-vindas. Quem escolhe dirigir já entra no cadastro de motorista depois de criar a conta
+  const [first, setFirst] = useState(null), [start, setStart] = useState(false);
+  useEffect(() => { AsyncStorage.getItem('boas-vindas').then((v) => setFirst(!v), () => setFirst(false)); }, []);
+  const choose = (what) => {
+    if (what === 'driver' && Platform.OS === 'web') return Alert.alert('Motorista só no Android', 'No iPhone dá para pedir corridas. Para dirigir, instale o aplicativo em um celular Android.');
+    AsyncStorage.multiSet([['boas-vindas', '1'], ['quer-dirigir', what === 'driver' ? '1' : '']]).catch(() => {});
+    setStart(what !== 'login'); setFirst(false);
+  };
   const support = async () => {
     const { data } = await supabase.from('platform_settings').select('support_whatsapp').single();
     if (data?.support_whatsapp) Linking.openURL('https://wa.me/' + data.support_whatsapp);
   };
   const logo = <Wide source={ART.logo} ratio={4.58} margin={18} accessibilityLabel="FORNOS GO" style={{ marginBottom: 8 }} />;
-  if (opening || session === undefined || (session && !profile && !failed)) return <Connecting />;
-  if (!session) return <Page title={logo} top={top}><Auth /></Page>;
+  if (opening || first === null || session === undefined || (session && !profile && !failed)) return <Connecting />;
+  if (!session) return first ? <Welcome onChoose={choose} /> : <Auth start={start} />;
   if (failed) return <Page title={logo} top={top}><Text style={s.muted}>Sem conexão com o servidor.</Text><Btn title="Tentar de novo" onPress={load} /><Btn title="Sair" secondary onPress={signOut} /></Page>;
   if (profile.is_blocked) return <Page title={logo} top={top}>
     <Text style={s.heading}>Conta bloqueada. Fale com o suporte.</Text><Btn title="Falar no WhatsApp" onPress={support} /><Btn title="Sair" secondary onPress={signOut} /></Page>;

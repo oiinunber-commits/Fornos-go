@@ -5,8 +5,8 @@ import { Appearance } from 'react-native';
 export const C = {};
 export const s = {};
 /** Escolhas da pessoa neste celular. `city` vazia: usa o GPS. */
-export const prefs = { mode: 'dark', accent: 'red', city: null };
-export const ACCENTS = [['red', 'Vermelho', '#ea1b2f'], ['blue', 'Azul', '#1f6feb'], ['green', 'Verde', '#12833f'], ['orange', 'Laranja', '#c84a08'], ['purple', 'Roxo', '#7c3aed'], ['pink', 'Rosa', '#d01f78']];
+export const prefs = { mode: 'dark', city: null, sound: true };
+const RED = '#ea1b2f';
 
 const DARK = { bg: '#09090a', panel: '#151517', white: '#fff', muted: '#a9a9ae', green: '#25c982', danger: '#ea1b2f', circle: '#262626', chip: '#292929', second: '#1d1d20', secondLine: '#3b3b40', edge: '#232326', idle: '#8a8a8a', hint: '#888', amber: '#ffbf73', gold: '#ffc928', pale: '#ff7480', off: '#444' };
 const LIGHT = { bg: '#f3f3f6', panel: '#ffffff', white: '#141417', muted: '#5c5c64', green: '#0b7a49', danger: '#d3142a', circle: '#e9e9ee', chip: '#e4e4ea', second: '#e9e9ee', secondLine: '#cfcfd6', edge: '#dcdce2', idle: '#6b6b73', hint: '#74747c', amber: '#8f4d00', gold: '#a86a00', pale: '#c4162a', off: '#b9b9c0' };
@@ -15,13 +15,12 @@ const LAST = 'aparencia';
 const mix = (a, b, k) => '#' + [1, 3, 5].map((i) => Math.round(parseInt(a.slice(i, i + 2), 16) * k + parseInt(b.slice(i, i + 2), 16) * (1 - k)).toString(16).padStart(2, '0')).join('');
 
 function paint() {
-  const light = prefs.mode === 'light', accent = (ACCENTS.find((a) => a[0] === prefs.accent) || ACCENTS[0])[2];
-  // `white` é a cor do texto; `on` é o texto em cima da cor escolhida, sempre branco
+  const light = prefs.mode === 'light', accent = RED;
+  // `white` é a cor do texto; `on` é o texto em cima do vermelho, sempre branco
   Object.assign(C, light ? LIGHT : DARK, { light, red: accent, on: '#fff' },
     light ? { line: mix(accent, '#e2e2e8', 0.12), tint: mix(accent, '#ffffff', 0.08), mine: mix(accent, '#ffffff', 0.16) }
       : { line: mix(accent, '#151517', 0.18), tint: mix(accent, '#0c0c0e', 0.09), mine: mix(accent, '#151517', 0.18) });
-  // na cor escura, o azul e o roxo escuros somem no fundo: ícones usam um tom mais claro
-  C.ink = light ? accent : { blue: '#5b9bff', green: '#3fc777', orange: '#ff7a33', purple: '#a783ff', pink: '#ff6bb0' }[prefs.accent] || accent;
+  C.ink = accent;
   Object.assign(s, {
     container: { flex: 1, backgroundColor: C.bg },
     body: { padding: 18, paddingTop: 20, paddingBottom: 45 },
@@ -51,7 +50,8 @@ export function setPrefs(change) {
 }
 export async function loadPrefs() {
   const old = JSON.parse(await AsyncStorage.getItem(LAST).catch(() => null) || 'null');
-  if (old) { Object.assign(prefs, old); paint(); listeners.forEach((fn) => fn()); }
+  if (old) { delete old.accent; Object.assign(prefs, old); // versões antigas guardavam uma cor
+    paint(); listeners.forEach((fn) => fn()); }
 }
 
 export const HOME_CITY = { name: 'Paragominas', lat: -2.9967, lng: -47.3528 };
