@@ -4,7 +4,7 @@ import { TouchableOpacity } from './Toque';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import RideMap, { useLastPosition } from './RideMap';
 import { useRoute } from './lib/route';
-import { ART, C, Icon } from './ui';
+import { C, Icon } from './ui';
 
 /** Mapa em tela cheia com um painel embaixo. `own`: o conteúdo cuida da própria rolagem (botão fixo embaixo). */
 export default function MapScreen({ map, onCenter, children, own, face, toPickup = 'até o passageiro' }) {
@@ -20,7 +20,6 @@ export default function MapScreen({ map, onCenter, children, own, face, toPickup
   return (
     <View style={{ flex: 1, justifyContent: 'flex-end' }}>
       <RideMap data={{ ...map, home, route: route?.line, top: top + 6, bottom: Math.round(Math.max(0, sheet - 8)) }} recenter={recenter} onCenter={onCenter} onHand={setHeld} />
-      {!route && !map.picking && <Image source={ART.logoDark} accessibilityLabel="FORNOS GO" resizeMode="contain" pointerEvents="none" style={{ position: 'absolute', top: top + 32, left: 14, width: 158, height: 35 }} />}
       {!route && !map.picking && !!face && <TouchableOpacity accessibilityRole="button" accessibilityLabel="Abrir o menu" onPress={face.onPress} style={{ position: 'absolute', top: top + 24, right: 14, width: 48, height: 48, borderRadius: 24, borderWidth: 2, borderColor: C.red, backgroundColor: '#1a1a1d', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
         {face.uri ? <Image source={{ uri: face.uri }} style={{ width: 48, height: 48 }} /> : <Text style={{ color: '#fff', fontSize: 20, fontWeight: '900' }}>{(face.name || '?').trim().charAt(0).toUpperCase()}</Text>}
       </TouchableOpacity>}
