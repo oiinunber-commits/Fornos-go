@@ -10,14 +10,15 @@ if (!WEB) Notifications.setNotificationHandler({
 });
 
 // O Android não deixa mudar o som de um canal já criado: se trocar o som, troque o nome.
-const CALL = 'chamada-v2', INFO = 'aviso-v1';
+const CALL = 'chamada-v3', INFO = 'aviso-v2';
 
 export async function setupNotifications() {
   if (Platform.OS !== 'android') return;
   const base = { importance: Notifications.AndroidImportance.MAX, lockscreenVisibility: Notifications.AndroidNotificationVisibility.PUBLIC };
-  await Notifications.deleteNotificationChannelAsync('chamada-v1').catch(() => {}); // toque antigo
-  await Notifications.setNotificationChannelAsync(CALL, { ...base, name: 'Chamada de corrida', sound: 'corrida2.wav', vibrationPattern: [0, 600, 250, 600, 250, 600, 250, 900] });
-  await Notifications.setNotificationChannelAsync(INFO, { ...base, name: 'Avisos da corrida', sound: 'aviso.wav', vibrationPattern: [0, 350, 150, 350] });
+  // toques antigos
+  for (const old of ['chamada-v1', 'chamada-v2', 'aviso-v1']) await Notifications.deleteNotificationChannelAsync(old).catch(() => {});
+  await Notifications.setNotificationChannelAsync(CALL, { ...base, name: 'Chamada de corrida', sound: 'corrida3.wav', vibrationPattern: [0, 600, 250, 600, 250, 600, 250, 900] });
+  await Notifications.setNotificationChannelAsync(INFO, { ...base, name: 'Avisos da corrida', sound: 'aviso2.wav', vibrationPattern: [0, 350, 150, 350] });
   await Notifications.requestPermissionsAsync();
 }
 const send = (channelId, sound, identifier, title, body) => Notifications.scheduleNotificationAsync({
@@ -31,7 +32,7 @@ function beep() {
     setTimeout(() => ctx.close(), 1500);
   } catch { /* som bloqueado pelo navegador */ }
 }
-export const notify = (title, body, id = 'aviso') => WEB ? beep() : send(INFO, 'aviso.wav', id, title, body);
+export const notify = (title, body, id = 'aviso') => WEB ? beep() : send(INFO, 'aviso2.wav', id, title, body);
 /** Mesmo identificador: toca de novo sem empilhar notificações. */
-export const ring = (title, body) => send(CALL, 'corrida2.wav', 'chamada', title, body);
+export const ring = (title, body) => send(CALL, 'corrida3.wav', 'chamada', title, body);
 export const stopRing = () => Notifications.dismissNotificationAsync('chamada').catch(() => {});

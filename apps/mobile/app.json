@@ -3,7 +3,7 @@
     "name": "FORNOS GO",
     "slug": "fornos-go",
     "scheme": "fornosgo",
-    "version": "1.16.0",
+    "version": "1.16.1",
     "orientation": "portrait",
     "userInterfaceStyle": "dark",
     "backgroundColor": "#09090a",
@@ -13,7 +13,7 @@
     ],
     "android": {
       "package": "br.com.fornosgo.app",
-      "versionCode": 30,
+      "versionCode": 31,
       "adaptiveIcon": {
         "foregroundImage": "./assets/icon-foreground.png",
         "backgroundColor": "#080809"
@@ -57,10 +57,10 @@
         "expo-notifications",
         {
           "color": "#e52332",
-          "defaultChannel": "aviso-v1",
+          "defaultChannel": "aviso-v2",
           "sounds": [
-            "./assets/sons/corrida2.wav",
-            "./assets/sons/aviso.wav"
+            "./assets/sons/corrida3.wav",
+            "./assets/sons/aviso2.wav"
           ]
         }
       ]
