@@ -11,6 +11,10 @@ import { setupNotifications } from '../lib/notify';
 import { almostThere, followRide, metersText, stopFollowing, tellNear, tellNews } from '../lib/acompanha';
 import PixBox from '../PixBox';
 import DirectPix from '../DirectPix';
+import Cancel from './Cancel';
+import Delivery from './Delivery';
+import Safety from './Safety';
+import Schedule, { Marked } from './Schedule';
 import Searching from './Searching';
 import MapScreen from '../MapScreen';
 import SearchScreen, { short } from '../SearchScreen';
@@ -109,7 +113,7 @@ function NewRide({ userId, name, me, city, recents, favorites, target, center, s
   const [category, setCategory] = useState('moto'), [pack, setPack] = useState(NO_PACK), [payment, setPayment] = useState('pix');
   const [prices, setPrices] = useState(null), [change, setChange] = useState(0), [other, setOther] = useState(null), [quote, setQuote] = useState(null), [error, setError] = useState(''), [retry, setRetry] = useState(0);
   const [nearby, setNearby] = useState([]), [busy, run] = useAction();
-  const [toRate, setToRate] = useState(null);
+  const [toRate, setToRate] = useState(null), [agenda, setAgenda] = useState(false), [sending, setSending] = useState(false), [canBook, setCanBook] = useState(false), [booked, setBooked] = useState(0);
   useEffect(() => { if (lastDone) rpc('ride_to_rate').then((r) => setToRate(r[0] || null), () => {}); }, [lastDone]);
   const here = me && { lat: me[0], lng: me[1] };
 
@@ -211,23 +215,28 @@ function NewRide({ userId, name, me, city, recents, favorites, target, center, s
           onMap={['casa', 'trab'].includes(search) ? undefined : () => { setPicking(search); setSearch(null); }} onClose={() => setSearch(null)} />}
       </Modal>
       <ScrollView style={{ flexGrow: 0, flexShrink: 1 }} keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 16, paddingBottom: to ? 6 : 14 }}>
+      {sending && <Delivery {...{ from, to, near: from || here || city, recents, favorites, quote, error, payment, setPayment, pack, setPack, choose, busy }} onRequest={request} onClose={() => { setSending(false); if (!to) setCategory('moto'); }} />}
+      {agenda && <Schedule {...{ from, to, near: from || here || city, recents, favorites, quote, category, setCategory, payment, setPayment, pack, setPack, choose }} onClose={() => setAgenda(false)} onDone={() => { setAgenda(false); setTo(null); setBooked((n) => n + 1); }} />}
       {!!toRate && !to && <Rate by="passenger" ride={toRate} onDone={() => setToRate(null)} />}
       {!to && !toRate && <View style={{ marginBottom: 12 }}>
-        <Text numberOfLines={1} style={{ color: C.white, fontSize: 23, fontWeight: '800' }}>{name ? `Olá, ${name} 👋` : 'Olá 👋'}</Text>
-        <Text style={{ color: C.muted, fontSize: 15, marginTop: 2 }}>Para onde vamos hoje?</Text></View>}
+        <Text numberOfLines={1} style={{ color: C.muted, fontSize: 15 }}>{name ? `Olá, ${name}` : 'Olá'}</Text>
+        <Text style={{ color: C.white, fontSize: 26, fontWeight: '700', letterSpacing: -0.6 }}>Para onde a gente vai?</Text></View>}
+      {!!to && !failed && <Text style={{ color: C.white, fontSize: 23, fontWeight: '700', letterSpacing: -0.5, marginBottom: 10 }}>{parcel ? 'Envie pela órbita.' : 'Escolha sua nave.'}</Text>}
       <TouchableOpacity accessibilityRole="button" style={box} onPress={() => setSearch('from')}>
-        <Icon name="circle-slice-8" color={C.green} />
+        <Icon name="circle-slice-8" color={C.white} />
         <View style={{ flex: 1 }}><Text style={{ color: C.muted, fontSize: 12 }}>Partida</Text>
           <Text numberOfLines={1} style={{ color: C.white, fontWeight: '700' }}>{from ? short(from)[0] : me ? 'Localizando…' : 'Escolha onde buscar você'}</Text>
           {!to && !!from && !!short(from)[1] && <Text numberOfLines={1} style={{ color: C.muted, fontSize: 12 }}>{short(from)[1]}</Text>}</View>
         <Icon name="pencil" size={18} color={C.muted} />
       </TouchableOpacity>
       <TouchableOpacity accessibilityRole="button" style={[box, !to && { borderWidth: 1.5, borderColor: C.ink }]} onPress={() => setSearch('to')}>
-        {to ? <Icon name="flag-checkered" color={C.danger} /> : <View style={{ width: 38, height: 38, borderRadius: 19, backgroundColor: C.mine, alignItems: 'center', justifyContent: 'center', marginLeft: -4 }}><Icon name="magnify" color={C.ink} /></View>}
+        {to ? <Icon name="star-four-points" color={C.gold} /> : <View style={{ width: 38, height: 38, borderRadius: 19, backgroundColor: C.mine, alignItems: 'center', justifyContent: 'center', marginLeft: -4 }}><Icon name="magnify" color={C.ink} /></View>}
         <View style={{ flex: 1 }}><Text numberOfLines={2} style={{ color: C.white, fontWeight: '800', fontSize: to ? 15 : 19 }}>{to ? short(to)[0] : 'Para onde?'}</Text>
           {!!to && !!short(to)[1] && <Text numberOfLines={1} style={{ color: C.muted, fontSize: 12 }}>{short(to)[1]}</Text>}</View>
         {to ? <TouchableOpacity accessibilityLabel="Limpar destino" onPress={() => setTo(null)}><Icon name="close" color={C.muted} /></TouchableOpacity> : <TouchableOpacity accessibilityRole="button" accessibilityLabel="Escolher no mapa" onPress={() => setPicking('to')} style={{ width: 40, height: 40, borderRadius: 13, borderWidth: 1, borderColor: C.line, alignItems: 'center', justifyContent: 'center' }}><Icon name="map-marker-radius" color={C.ink} /></TouchableOpacity>}
       </TouchableOpacity>
+      {!to && <Marked onReady={setCanBook} again={booked} />}
+      {!to && canBook && <TouchableOpacity accessibilityRole="button" accessibilityLabel="Agendar corrida" onPress={() => setAgenda(true)} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, justifyContent: 'center', backgroundColor: C.second, borderWidth: 1, borderColor: C.secondLine, borderRadius: 24, paddingVertical: 11, marginBottom: 8 }}><Icon name="calendar-clock-outline" size={20} /><Text style={{ color: C.white, fontWeight: '700', fontSize: 15 }}>Agendar corrida</Text></TouchableOpacity>}
       {failed && !!to && <View style={[s.card, { marginTop: 0, borderColor: C.danger }]}><Text style={[s.price, { fontSize: 19, marginVertical: 0 }]}>Nenhum motorista disponível</Text>
         <Text style={[s.muted, { marginBottom: 0 }]}>Ninguém aceitou em 1 minuto. Você não pagou nada. Tente novamente ou troque moto por carro.</Text>
         <Btn title="Tentar novamente" disabled={busy || !quote} onPress={request} /></View>}
@@ -241,7 +250,7 @@ function NewRide({ userId, name, me, city, recents, favorites, target, center, s
       </View>}
       <View style={{ flexDirection: to ? 'column' : 'row', gap: 8 }}>
         {[['moto', 'Moto', '1 pessoa'], ['car', 'Carro', 'até 4 pessoas'], ['delivery', 'Entrega', 'até 10 kg']].filter(([v]) => !to || (v === 'delivery') === parcel).map(([v, label, seats]) => { const on = category === v; return (
-          <TouchableOpacity key={v} accessibilityRole="button" accessibilityState={{ selected: on }} onPress={() => setCategory(v)}
+          <TouchableOpacity key={v} accessibilityRole="button" accessibilityState={{ selected: on }} onPress={() => { setCategory(v); if (v === 'delivery' && !to) setSending(true); }}
             style={[{ backgroundColor: on ? C.tint : C.panel, borderRadius: 18, borderWidth: 2, borderColor: on ? C.ink : C.edge }, to ? { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8, paddingHorizontal: 12 } : { flex: 1, paddingVertical: 9, paddingHorizontal: 5 }]}>
             {!!to && <Image source={ART[v]} resizeMode="contain" style={{ width: 96, height: 55 }} />}
             {to ? <>
@@ -291,7 +300,7 @@ function NewRide({ userId, name, me, city, recents, favorites, target, center, s
       </ScrollView>
       {!!to && <View style={{ paddingHorizontal: 16, paddingTop: 4, paddingBottom: 8, borderTopWidth: 1, borderColor: C.edge }}>
         {error ? <><Text style={s.bold}>{error}</Text><Btn title="Calcular de novo" secondary onPress={() => setRetry((n) => n + 1)} /></>
-          : <Btn title={busy ? 'Pedindo…' : quote ? `Pedir ${{ moto: 'moto', car: 'carro', delivery: 'entrega' }[category]} · ${money(quote[category].fare)}` : from ? 'Calculando…' : 'Escolha a partida'} disabled={busy || !quote} onPress={request} />}
+          : <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>{canBook && <TouchableOpacity accessibilityRole="button" accessibilityLabel="Agendar para depois" onPress={() => setAgenda(true)} style={{ width: 52, height: 52, borderRadius: 26, borderWidth: 1, borderColor: C.secondLine, backgroundColor: C.second, alignItems: 'center', justifyContent: 'center' }}><Icon name="calendar-clock-outline" /></TouchableOpacity>}<View style={{ flex: 1 }}><Btn title={busy ? 'Pedindo…' : quote ? `Pedir ${{ moto: 'moto', car: 'carro', delivery: 'entrega' }[category]} · ${money(quote[category].fare)}` : from ? 'Calculando…' : 'Escolha a partida'} disabled={busy || !quote} onPress={request} /></View></View>}
       </View>}
     </>
   );
@@ -319,7 +328,7 @@ function Favorites({ favorites, recents, me, onStar, onGo, onForget }) {
 
 function ActiveRide({ ride, reload, setMap }) {
   const [contact, setContact] = useState(null), [pix, setPix] = useState(null), [payment, setPayment] = useState(null), [direct, setDirect] = useState(null);
-  const [photo, setPhoto] = useState(null), [moving, setMoving] = useState(false), [leaving, setLeaving] = useState(false);
+  const [photo, setPhoto] = useState(null), [moving, setMoving] = useState(false), [leaving, setLeaving] = useState(false), [safe, setSafe] = useState(false);
   useEffect(() => { if (contact?.photo_path) photoUrl(contact.photo_path).then(setPhoto, () => {}); }, [contact?.photo_path]);
   const [, tick] = useState(0); useEffect(() => { const t = setInterval(() => tick((n) => n + 1), 1000); return () => clearInterval(t); }, []);
   const [fee, setFee] = useState(0); useEffect(() => { supabase.from('platform_settings').select('*').single().then(({ data }) => setFee(Number(data?.cancel_fee || 0))); }, []);
@@ -328,6 +337,7 @@ function ActiveRide({ ride, reload, setMap }) {
   const opened = useRef(Date.now()), waited = Math.floor((Date.now() - opened.current) / 1000), closing = useRef(false);
   const [said, setSaid] = useState(null); // última mensagem do motorista, em destaque no alto
   const [live, setLive] = useState(null), [nearby, setNearby] = useState(null);
+  const far = useRef(0); useEffect(() => { far.current = 0; }, [ride.status]); // maior distância vista, para a barrinha andar
   const pack = ride.ride_deliveries, iPay = pack?.payer !== 'receiver';
   const [busy, run] = useAction();
   // placa, telefone e chave Pix ficam no celular: sem sinal, o passageiro ainda tem tudo na mão
@@ -363,8 +373,8 @@ function ActiveRide({ ride, reload, setMap }) {
     closing.current = true; giveUp().catch(() => { setTimeout(() => { closing.current = false; }, 5000); });
   }, [ride.status, waited]);
   const drop = (why) => run(async () => { await rpc('cancel_ride', { p_ride: ride.id, p_reason: why }); setLeaving(false); await reload(); });
-  // com o motorista a caminho, pergunta o motivo; sem motorista, cancela direto
-  const cancel = () => (ride.status === 'requested' ? Alert.alert('Cancelar corrida?', 'Você não paga nada.', [{ text: 'Voltar' }, { text: 'Cancelar corrida', style: 'destructive', onPress: () => drop('Cancelada pelo passageiro') }]) : setLeaving(true));
+  const cancel = () => setLeaving(true);
+  const leave = leaving && <Cancel who={ride.status === 'requested' ? 'waiting' : 'passenger'} arrived={ride.status === 'arrived'} fee={charged ? fee : 0} pack={!!pack} busy={busy} onConfirm={(t) => drop('Passageiro: ' + t)} onClose={() => setLeaving(false)} />;
   useEffect(() => {
     if (ride.status === 'requested') return setMap({ searching: true, pickup: [ride.pickup_lat, ride.pickup_lng], nearby: near });
     setMap({ pickup: [ride.pickup_lat, ride.pickup_lng], dest: [ride.destination_lat, ride.destination_lng],
@@ -397,17 +407,17 @@ function ActiveRide({ ride, reload, setMap }) {
   const showPix = pix && !paid && (!payment || payment.id === pix.id) && new Date(pix.expires_at) > new Date();
 
   if (ride.status === 'requested') return <Searching {...{ ride, near, waited }} arrive={near?.length ? minutesFor(kmBetween({ lat: ride.pickup_lat, lng: ride.pickup_lng }, near[0])) : null}
-    onCancel={<><Btn title={pack ? 'Cancelar entrega' : 'Cancelar corrida'} secondary disabled={busy} onPress={cancel} /><Text style={[s.note, { textAlign: 'center', marginTop: 4 }]}>Cancelar agora é grátis.</Text></>} />;
+    onCancel={<><Btn title={pack ? 'Cancelar entrega' : 'Cancelar corrida'} secondary disabled={busy} onPress={cancel} /><Text style={[s.note, { textAlign: 'center', marginTop: 4 }]}>Cancelar agora é grátis.</Text>{leave}</>} />;
 
   return (
     <>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
         <View style={{ flex: 1 }}>
-          <Text style={[s.price, { marginVertical: 2 }]}>{pack && ride.status === 'in_progress' ? 'Entrega a caminho' : STATUS[ride.status]}</Text>
-          {ride.status === 'accepted' && !!dist && <Text style={{ color: C.green, fontWeight: '800', fontSize: 16 }}>Chega em cerca de {minutesFor(away)} min · a {dist}</Text>}
-          {ride.status === 'in_progress' && !!dist && <Text style={{ color: C.green, fontWeight: '800', fontSize: 16 }}>Faltam cerca de {minutesFor(away)} min · {dist}</Text>}
+          <Text style={{ color: C.muted, fontSize: 15 }}>{ride.status === 'in_progress' ? (pack ? 'Entrega a caminho' : 'Em viagem, a caminho do destino') : ride.status === 'accepted' ? 'Sua estrela está vindo' : STATUS[ride.status]}</Text>
+          <Text numberOfLines={1} adjustsFontSizeToFit style={{ color: C.white, fontSize: 28, fontWeight: '700', letterSpacing: -0.6 }}>{ride.status === 'arrived' ? 'Pode embarcar' : dist ? `Chega em ${minutesFor(away)} min` : 'Localizando…'}</Text>
+          {!!dist && ride.status !== 'arrived' && <><View style={{ height: 5, borderRadius: 3, backgroundColor: C.chip, marginTop: 8, overflow: 'hidden' }}><View style={{ width: `${Math.max(6, Math.min(100, 100 - (away / Math.max(away, far.current = Math.max(far.current, away))) * 100))}%`, height: 5, borderRadius: 3, backgroundColor: C.white }} /></View><Text style={{ color: C.muted, marginTop: 4 }}>{ride.status === 'accepted' ? 'Motorista a caminho, faltam ' : 'Faltam '}{dist}</Text></>}
         </View>
-        {<Icon name={pack ? 'package-variant-closed' : ride.category === 'moto' ? 'motorbike' : 'car'} size={40} color={C.ink} />}
+        <View style={{ borderLeftWidth: 1, borderColor: C.secondLine, paddingLeft: 14, alignItems: 'center' }}><Icon name={pack ? 'package-variant-closed' : ride.category === 'moto' ? 'motorbike' : 'car-side'} size={32} /><Text style={{ color: C.white, fontSize: 18, fontWeight: '800', marginTop: 2 }}>{money(ride.estimated_fare)}</Text></View>
       </View>
       {!!said && !!contact && ['accepted', 'arrived'].includes(ride.status) && <View accessibilityLiveRegion="polite" style={[s.card, { flexDirection: 'row', alignItems: 'center', gap: 12, borderColor: C.ink, borderWidth: 1.5, marginTop: 10 }]}>
         <Icon name="message-text" color={C.ink} />
@@ -431,10 +441,10 @@ function ActiveRide({ ride, reload, setMap }) {
         <QuickChat compact ride={ride} contact={contact} photo={photo} from="Mensagem do motorista" title="Avisar o motorista" onLast={setSaid} options={ride.status === 'in_progress' ? [] : ['Estou descendo', 'Estou na frente', 'Estou de camisa clara', 'Estou de camisa escura', 'Me espera 2 minutos', 'Não estou te achando']} />
         <View style={[s.card, { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }]}><Text style={{ color: C.white, flex: 1 }}>{contact.vehicle_model}</Text>
           <Text style={{ color: '#111', backgroundColor: '#fff', borderWidth: 1, borderColor: '#8a8a8a', borderRadius: 6, paddingHorizontal: 10, paddingVertical: 4, fontWeight: '900', fontSize: 18, letterSpacing: 1.5 }}>{contact.plate}</Text></View>
-        {ride.status !== 'in_progress' && <View style={[s.card, { flexDirection: 'row', alignItems: 'center', gap: 12, borderColor: C.green }]}><Text style={{ color: C.white, flex: 1 }}>{pack ? 'Confira a placa, entregue o pacote e fale este código ao motorista:' : 'Confira a placa e fale este código ao motorista para começar:'}</Text>
-          <Text style={{ color: C.green, fontWeight: '900', fontSize: 30, letterSpacing: 3 }}>{rideCode(ride.id)}</Text></View>}
-        <View style={s.row}><View style={{ flex: 1 }}><Btn title={pack ? 'Avisar quem recebe' : 'Compartilhar corrida'} secondary onPress={() => run(share)} /></View><View style={{ flex: 1 }}><Btn title="Ajuda" secondary onPress={() => run(help)} /></View></View>
-        <TouchableOpacity accessibilityRole="button" onPress={() => Linking.openURL('tel:190')} style={{ flexDirection: 'row', gap: 10, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: C.danger, borderRadius: 16, paddingVertical: 11, marginVertical: 6 }}><Icon name="phone-alert" color={C.danger} /><Text style={{ color: C.white, fontWeight: '800' }}>Emergência: ligar 190</Text></TouchableOpacity>
+        {ride.status !== 'in_progress' && <View style={[s.card, { alignItems: 'center', borderColor: '#8d93a3' }]}><Text style={{ color: C.white, textAlign: 'center' }}>{pack ? 'Confira a placa, entregue o pacote e fale este código ao motorista:' : 'Confira a placa e fale este código ao motorista para começar:'}</Text>
+          <View accessible accessibilityLabel={`Seu código ${rideCode(ride.id)}`} style={{ flexDirection: 'row', gap: 10, marginTop: 10 }}>{[...rideCode(ride.id)].map((n, i) => <View key={i} style={{ width: 50, height: 58, borderRadius: 16, borderWidth: 1, borderColor: '#e6ebf7', backgroundColor: '#000', alignItems: 'center', justifyContent: 'center', boxShadow: '0 0 12px #b9c8ee66' }}><Text style={{ color: C.white, fontSize: 28, fontWeight: '800' }}>{n}</Text></View>)}</View></View>}
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel="Segurança" onPress={() => setSafe(true)} style={{ flexDirection: 'row', gap: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: C.second, borderWidth: 1, borderColor: '#8d93a3', borderRadius: 30, paddingVertical: 14, marginVertical: 6, boxShadow: '0 0 12px #b9c8ee33' }}><Icon name="shield-check-outline" /><Text style={{ color: C.white, fontWeight: '800' }}>Segurança: compartilhar, 190 e ajuda</Text></TouchableOpacity>
+        {safe && <Safety pack={!!pack} busy={busy} onShare={() => run(share)} onHelp={() => run(help)} onClose={() => setSafe(false)} />}
         {!!contact.phone && <Btn title="Ligar para o motorista" secondary onPress={() => Linking.openURL('tel:' + contact.phone)} />}
       </>}
       {!!contact && 'new_dest_fare' in ride && (ride.new_dest_fare != null
@@ -454,11 +464,7 @@ function ActiveRide({ ride, reload, setMap }) {
           </>
         : <Btn title={busy ? 'Gerando…' : 'Pagar com Pix'} disabled={busy} onPress={() => run(async () => setPix(await createPix({ ride_id: ride.id })))} />)}
       {ride.status !== 'in_progress' && <Btn title="Cancelar corrida" secondary disabled={busy} onPress={cancel} />}
-      {leaving && <Sheet title="Por que vai cancelar?" onClose={() => setLeaving(false)}>
-        <Text style={s.muted}>{ride.status === 'arrived' ? 'O motorista já chegou e gastou combustível para vir.' : 'O motorista já está vindo e gasta combustível.'} {charged ? `Cancelar agora custa ${money(fee)}, cobrados na sua próxima corrida. O valor vai para ele. Se o motorista pediu para cancelar ou o veículo é outro, é grátis.` : 'Cancelar agora é grátis.'} Quem cancela 3 vezes assim em 2 horas fica um tempo sem poder pedir.</Text>
-        {['O motorista está demorando', 'O motorista pediu para cancelar', 'Coloquei o endereço errado', 'O veículo ou a placa é outro', 'Desisti da corrida'].map((t) => <PlaceRow key={t} icon="close-circle-outline" color={C.danger} title={t} onPress={busy ? undefined : () => drop('Passageiro: ' + t)} />)}
-        <Btn title="Continuar com a corrida" onPress={() => setLeaving(false)} />
-      </Sheet>}
+      {leave}
     </>
   );
 }

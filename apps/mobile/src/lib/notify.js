@@ -10,15 +10,15 @@ if (!WEB) Notifications.setNotificationHandler({
 });
 
 // O Android não deixa mudar o som de um canal já criado: se trocar o som, troque o nome.
-const CALL = 'chamada-v3', INFO = 'aviso-v2';
+const CALL = 'chamada-v4', INFO = 'aviso-v3';
 
 export async function setupNotifications() {
   if (Platform.OS !== 'android') return;
   const base = { importance: Notifications.AndroidImportance.MAX, lockscreenVisibility: Notifications.AndroidNotificationVisibility.PUBLIC };
   // toques antigos
-  for (const old of ['chamada-v1', 'chamada-v2', 'aviso-v1']) await Notifications.deleteNotificationChannelAsync(old).catch(() => {});
-  await Notifications.setNotificationChannelAsync(CALL, { ...base, name: 'Chamada de corrida', sound: 'corrida3.wav', vibrationPattern: [0, 600, 250, 600, 250, 600, 250, 900] });
-  await Notifications.setNotificationChannelAsync(INFO, { ...base, name: 'Avisos da corrida', sound: 'aviso2.wav', vibrationPattern: [0, 350, 150, 350] });
+  for (const old of ['chamada-v1', 'chamada-v2', 'chamada-v3', 'aviso-v1', 'aviso-v2']) await Notifications.deleteNotificationChannelAsync(old).catch(() => {});
+  await Notifications.setNotificationChannelAsync(CALL, { ...base, name: 'Chamada de corrida', sound: 'corrida4.wav', vibrationPattern: [0, 600, 250, 600, 250, 600, 250, 900] });
+  await Notifications.setNotificationChannelAsync(INFO, { ...base, name: 'Avisos da corrida', sound: 'aviso3.wav', vibrationPattern: [0, 350, 150, 350] });
   await Notifications.requestPermissionsAsync();
 }
 const send = (channelId, sound, identifier, title, body) => Notifications.scheduleNotificationAsync({
@@ -32,7 +32,10 @@ function beep() {
     setTimeout(() => ctx.close(), 1500);
   } catch { /* som bloqueado pelo navegador */ }
 }
-export const notify = (title, body, id = 'aviso') => WEB ? beep() : send(INFO, 'aviso2.wav', id, title, body);
+export const notify = (title, body, id = 'aviso') => WEB ? beep() : send(INFO, 'aviso3.wav', id, title, body);
 /** Mesmo identificador: toca de novo sem empilhar notificações. */
-export const ring = (title, body) => send(CALL, 'corrida3.wav', 'chamada', title, body);
+export const ring = (title, body) => send(CALL, 'corrida4.wav', 'chamada', title, body);
 export const stopRing = () => Notifications.dismissNotificationAsync('chamada').catch(() => {});
+/** Lembrete da corrida marcada: fica no celular e toca mesmo com o app fechado. */
+export const remindAt = (id, date, title, body) => { if (!WEB) Notifications.scheduleNotificationAsync({ identifier: 'agenda-' + id, content: { title, body, sound: 'aviso3.wav' }, trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date, channelId: INFO } }).catch(() => {}); };
+export const forgetReminder = (id) => { if (!WEB) Notifications.cancelScheduledNotificationAsync('agenda-' + id).catch(() => {}); };

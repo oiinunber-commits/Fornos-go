@@ -5,13 +5,15 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { getPhoto, SELFIE } from '../lib/foto';
 import * as Location from 'expo-location';
 import { photoUrl, rpc, supabase, uploadDocument } from '../lib/supabase';
-import { minutesFor } from '../lib/places';
 import { nomeCerto, startOf } from '../lib/pontos';
 import { pixCode } from '../lib/pix';
 import QrCode from '../QrCode';
 import MapScreen from '../MapScreen';
 import { useMyPosition } from '../RideMap';
 import { Activity, Menu, QuickChat, Rate, Tabs } from './Shared';
+import Cancel from './Cancel';
+import Offer from './Offer';
+import { DriverStar, StarButton, Title } from '../Space';
 import Insurance from './Insurance';
 import Wallet from './Wallet';
 import { giveConsent, hasConsent, ignoreRide, silence, startTracking, stopTracking } from '../lib/tracking';
@@ -122,36 +124,6 @@ function Photo({ driver, busy, pick }) {
     right={url && <Image source={{ uri: url }} style={{ width: 48, height: 48, borderRadius: 24 }} />} />;
 }
 
-const VALID = 60; // o pedido do cliente dura 60 segundos
-/** Corrida nova: quanto paga, onde é e quanto tempo falta para aceitar. */
-function Offer({ ride: r, busy, onAccept, onIgnore }) {
-  const [, tick] = useState(0); useEffect(() => { const t = setInterval(() => tick((n) => n + 1), 1000); return () => clearInterval(t); }, []);
-  const left = Math.min(VALID, Math.max(0, VALID - Math.floor((Date.now() - new Date(r.created_at)) / 1000))), pack = r.category === 'delivery';
-  const km = (n) => `${String(n).replace('.', ',')} km`, dot = (icon, color) => <Icon name={icon} color={color} size={24} />;
-  return (
-    <View style={{ marginBottom: 6 }}>
-      <View style={{ backgroundColor: C.panel, borderColor: C.red, borderWidth: 2, borderRadius: 20, padding: 14 }}>
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 7, backgroundColor: C.mine, borderRadius: 8, paddingVertical: 5, paddingHorizontal: 10 }}><Icon name={pack ? 'package-variant-closed' : 'circle-medium'} size={18} color={C.ink} /><Text style={{ color: C.white, fontWeight: '800' }}>{pack ? 'Nova entrega' : 'Nova corrida'}</Text></View>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}><Icon name="clock-outline" size={20} color={left <= 15 ? C.ink : C.muted} /><Text style={{ color: left <= 15 ? C.ink : C.white, fontSize: 17, fontWeight: '700', fontVariant: ['tabular-nums'] }}>00:{String(left).padStart(2, '0')}</Text></View>
-        </View>
-        <View style={{ flexDirection: 'row', gap: 12 }}>
-          <View style={{ alignItems: 'center' }}>{dot('circle-slice-8', C.green)}<View style={{ width: 2, flex: 1, minHeight: 10, backgroundColor: C.secondLine }} />{dot('map-marker', C.ink)}</View>
-          <View style={{ flex: 1, gap: 12 }}><Text numberOfLines={2} style={{ color: C.white, fontSize: 18, fontWeight: '800' }}>{nomeCerto(r.origin_text, startOf(r))}</Text><Text numberOfLines={2} style={{ color: C.white, fontSize: 18, fontWeight: '800' }}>{nomeCerto(r.destination_text, startOf(r))}</Text></View>
-        </View>
-        <View style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', borderTopWidth: 1, borderColor: C.edge, marginTop: 14, paddingTop: 12 }}>
-          <View><Text style={{ color: C.white, fontSize: 26, fontWeight: '900' }}>{money(r.estimated_fare)}</Text><Text style={{ color: C.muted }}>{r.payment_method === 'pix' ? 'Pix' : 'Dinheiro'}, viagem de {km(r.distance_km)}</Text></View>
-          {r.km_to_pickup != null && <View style={{ alignItems: 'flex-end' }}><Text style={{ color: C.white, fontSize: 18, fontWeight: '800' }}>{minutesFor(Number(r.km_to_pickup))} min</Text><Text style={{ color: C.muted }}>a {km(r.km_to_pickup)} de você</Text></View>}
-        </View>
-      </View>
-      <View style={{ flexDirection: 'row', gap: 10, marginTop: 4 }}>
-        <View style={{ flex: 2 }}><Btn big title={pack ? 'Aceitar entrega' : 'Aceitar corrida'} disabled={busy} onPress={onAccept} /></View>
-        <View style={{ flex: 1 }}><Btn big title="Ignorar" secondary disabled={busy} onPress={onIgnore} /></View>
-      </View>
-    </View>
-  );
-}
-
 function Available({ userId, driver, reload, onWallet, lastDone, today }) {
   const [toRate, setToRate] = useState(null);
   useEffect(() => { if (lastDone) rpc('ride_to_rate').then((r) => setToRate(r[0] || null), () => {}); }, [lastDone]);
@@ -180,6 +152,8 @@ function Available({ userId, driver, reload, onWallet, lastDone, today }) {
       'O AEL coleta sua localização enquanto você está online ou em corrida, mesmo com o app fechado ou a tela apagada, para mostrar corridas próximas e deixar o passageiro acompanhar sua chegada. Uma notificação fica visível o tempo todo. A coleta para quando você fica offline.',
       [{ text: 'Agora não' }, { text: 'Concordo', onPress: async () => { await giveConsent(); goOnline(); } }]);
   };
+  const [rate, setRate] = useState(null); // a taxa que está valendo, a mesma do painel do administrador
+  useEffect(() => { supabase.from('platform_settings').select('commission_percent').single().then(({ data }) => data && setRate(Number(data.commission_percent)), () => {}); }, []);
   const accept = (id) => run(async () => {
     try { await rpc('accept_ride', { p_ride: id }); await silence(); } catch (e) { setList((l) => l.filter((r) => r.id !== id)); throw e; }
     await reload();
@@ -189,14 +163,12 @@ function Available({ userId, driver, reload, onWallet, lastDone, today }) {
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 12 }}>
         <View style={{ width: 26, height: 26, borderRadius: 13, alignItems: 'center', justifyContent: 'center', backgroundColor: driver.is_online ? C.green + '33' : C.circle }}><View style={{ width: 12, height: 12, borderRadius: 6, backgroundColor: driver.is_online ? C.green : C.idle }} /></View>
         <Text numberOfLines={1} adjustsFontSizeToFit style={{ flex: 1, color: driver.is_online ? C.green : C.white, fontSize: 19, fontWeight: '800' }}>{driver.is_online ? 'Você está online' : 'Você está offline'}</Text>
-        {driver.is_online && <TouchableOpacity accessibilityRole="switch" accessibilityLabel="Ficar offline" accessibilityState={{ checked: true, disabled: busy }} disabled={busy} onPress={toggle}
-          style={{ flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: '#14532f', borderRadius: 24, padding: 4, paddingLeft: 14, opacity: busy ? 0.5 : 1 }}>
-          <Text style={{ color: '#fff', fontWeight: '700' }}>Online</Text>
-          <View style={{ width: 54, height: 34, borderRadius: 17, backgroundColor: '#25c962', alignItems: 'flex-end', padding: 3 }}><View style={{ width: 28, height: 28, borderRadius: 14, backgroundColor: '#fff' }} /></View>
-        </TouchableOpacity>}
       </View>
-      {!driver.is_online && <Btn big title="Ficar online" disabled={busy} onPress={toggle} />}
-      {list.filter((r) => !ignored.includes(r.id)).map((r) => <Offer key={r.id} ride={r} busy={busy} onAccept={() => accept(r.id)} onIgnore={() => { setIgnored((x) => [...x, r.id]); ignoreRide(r.id); }} />)}
+      <View style={{ alignItems: 'center', marginBottom: 16 }}>
+        <Title size={26}>{driver.is_online ? 'Sua estrela está acesa.' : 'Acenda sua estrela.'}</Title><View style={{ marginTop: 2, marginBottom: -28 }}><DriverStar on={driver.is_online} w={300} /></View>
+        <StarButton live title={driver.is_online ? 'Ficar\noffline' : 'Ficar\nonline'} label={driver.is_online ? 'Ficar offline' : 'Ficar online'} size={driver.is_online ? 112 : 132} disabled={busy} onPress={toggle} />
+        <Text style={{ color: C.white, fontSize: 15, marginTop: 12 }}>{driver.is_online ? 'Esperando corridas' : rate != null ? `Taxa de só ${String(rate).replace('.', ',')}%, sem mensalidade` : ' '}</Text></View>
+      {list.filter((r) => !ignored.includes(r.id)).slice(0, 1).map((r) => <Offer key={r.id} ride={r} more={list.filter((o) => !ignored.includes(o.id)).length - 1} today={today.reduce((a, t) => a + Number(t.driver_net), 0)} busy={busy} onAccept={() => accept(r.id)} onIgnore={() => { setIgnored((x) => [...x, r.id]); ignoreRide(r.id); }} />)}
       <View style={[s.card, { flexDirection: 'row', padding: 0 }]}>
         {[['steering', 'Hoje', `${today.length} ${today.length === 1 ? 'corrida' : 'corridas'}`, C.muted, C.circle], ['wallet', 'Ganhos de hoje', money(today.reduce((a, r) => a + Number(r.driver_net), 0)), C.ink, C.mine]].map(([icon, label, value, color, back], i) => (
           <View key={label} style={[{ flex: 1, padding: 14 }, i === 1 && { borderLeftWidth: 1, borderColor: C.edge }]}>
@@ -205,7 +177,6 @@ function Available({ userId, driver, reload, onWallet, lastDone, today }) {
             <Text numberOfLines={1} adjustsFontSizeToFit style={{ color: C.white, fontSize: 22, fontWeight: '900', marginTop: 2 }}>{value}</Text>
           </View>))}
       </View>
-      {driver.is_online && !list.some((r) => !ignored.includes(r.id)) && <Text style={s.muted}>Nenhuma corrida no momento.</Text>}
       <Text style={s.muted}>{driver.is_online ? 'O celular toca quando aparecer uma corrida perto, mesmo com a tela apagada.' : 'Fique online para receber corridas.'}</Text>
       {low && <PlaceRow icon="wallet" color={C.amber} title={Number(wallet.cash_limit) > 0 ? 'Crédito acabando' : 'Sem crédito'} detail={Number(wallet.cash_limit) > 0 ? `Só cobre corridas de até ${money(wallet.cash_limit)}. Toque para recarregar.` : 'Recarregue para receber corridas. Toque aqui.'} onPress={onWallet} />}
       {pix?.direct && !pix.pix_key && <PlaceRow icon="cash-fast" color={C.amber} title="Falta sua chave Pix" detail="Sem ela você não recebe corridas em Pix. Toque para cadastrar." onPress={onWallet} />}
@@ -239,11 +210,8 @@ function Trip({ ride, name, reload, setMap }) {
   };
   const goingToPickup = ride.status !== 'in_progress';
   useEffect(() => { setMap({ pickup: [ride.pickup_lat, ride.pickup_lng], dest: [ride.destination_lat, ride.destination_lng], focus: goingToPickup ? 'a' : 'b' }); }, [ride.id, ride.status, ride.destination_lat, ride.destination_lng]);
-  const cancel = () => Alert.alert('Cancelar corrida?', 'O passageiro será avisado e precisará pedir outra.', [
-    { text: 'Voltar' },
-    { text: 'Cancelar corrida', style: 'destructive', onPress: () => run(async () => {
-      await rpc('cancel_ride', { p_ride: ride.id, p_reason: 'Cancelada pelo motorista' }); await reload(); }) },
-  ]);
+  const [leaving, setLeaving] = useState(false), cancel = () => setLeaving(true);
+  const drop = (why) => run(async () => { await rpc('cancel_ride', { p_ride: ride.id, p_reason: 'Motorista: ' + why }); setLeaving(false); await reload(); });
   return (
     <>
       <Text style={[s.price, { marginTop: 0 }]}>{pack ? { accepted: 'Busque o pacote', arrived: 'Pegue o pacote', in_progress: 'Entregue o pacote' }[ride.status] : STATUS_DRIVER[ride.status]}</Text>
@@ -274,6 +242,7 @@ function Trip({ ride, name, reload, setMap }) {
       <Btn big={byHand && ride.status === 'in_progress'} title={busy ? 'Aguarde…' : label} disabled={busy} onPress={advance} />
       {ride.status === 'arrived' && !!ride.arrived_at && <Btn title="Passageiro não apareceu" secondary disabled={busy} onPress={() => run(async () => { await rpc('passenger_no_show', { p_ride: ride.id }); await reload(); })} />}
       {goingToPickup && <Btn title="Cancelar corrida" secondary disabled={busy} onPress={cancel} />}
+      {leaving && <Cancel who="driver" pack={!!pack} busy={busy} onConfirm={drop} onClose={() => setLeaving(false)} />}
     </>
   );
 }

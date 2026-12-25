@@ -40,7 +40,7 @@ jobs:
           fi
           cd android && ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=armeabi-v7a,arm64-v8a "${args[@]}"
       - name: Conferir e publicar
-        env: { GH_TOKEN: '${{ github.token }}' }
+        env: { GH_TOKEN: '${{ github.token }}', RAMO: '${{ github.ref_name }}' }
         run: |
           apk=android/app/build/outputs/apk/release/app-release.apk
           tools=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
@@ -49,7 +49,8 @@ jobs:
           kind=teste; [ "$HAS_KEYSTORE" = true ] && kind=assinado
           cp "$apk" "fornos-go-$kind.apk"
           gh release create "apk-${{ github.run_number }}" "fornos-go-$kind.apk" --prerelease --target "$GITHUB_SHA" \
-            --title "FORNOS GO APK ${{ github.run_number }} ($kind)" --notes "Baixe o arquivo .apk abaixo no celular Android e abra para instalar."
+            --title "APK ${{ github.run_number }} ($RAMO, $kind)" --notes "Baixe o arquivo .apk abaixo no celular Android e abra para instalar."
+          [ "$RAMO" = main ] || exit 0 # versão de prova: não mexe no link que os clientes usam
           # link fixo do QR Code dos cartazes: sempre a versão mais nova
           cp "$apk" fornos-go.apk
           gh release view app >/dev/null 2>&1 || gh release create app --title "Baixar FORNOS GO" --notes "Versão mais nova do aplicativo para Android."

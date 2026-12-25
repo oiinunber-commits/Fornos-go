@@ -8,7 +8,7 @@ import { C, s } from './theme';
 
 export { C, s };
 const LOGOS = [require('../assets/logo.png'), require('../assets/logo-claro.png')];
-export const ART = { star: require('../assets/estrela.png'), route: require('../assets/rota.webp'), moto: require('../assets/moto.png'), car: require('../assets/carro.png'), delivery: require('../assets/pacote.png'), opening: require('../assets/abertura.jpg'), login: require('../assets/login.webp'), person: require('../assets/passageira.webp'), rider: require('../assets/motociclista.webp'), get logoDark() { return LOGOS[0]; }, get logo() { return C.light ? LOGOS[1] : LOGOS[0]; }, night: require('../assets/noite.png'), sign: require('../assets/letreiro.png'), start: require('../assets/fundo-inicio.webp') };
+export const ART = { radar: require('../assets/radar.webp'), dim: require('../assets/apagada.webp'), lit: require('../assets/acesa.webp'), energy: require('../assets/energia.webp'), sky: require('../assets/ceu.webp'), galaxy: require('../assets/galaxia.webp'), box: require('../assets/caixa.webp'), meet: require('../assets/encontro.webp'), shield: require('../assets/escudo.webp'), ring: require('../assets/orbita.webp'), planet: require('../assets/planeta.webp'), sun: require('../assets/sol.png'), star: require('../assets/estrela.png'), route: require('../assets/rota.webp'), moto: require('../assets/moto.png'), car: require('../assets/carro.png'), delivery: require('../assets/pacote.png'), opening: require('../assets/abertura.jpg'), get logoDark() { return LOGOS[0]; }, get logo() { return C.light ? LOGOS[1] : LOGOS[0]; }, start: require('../assets/fundo-inicio.webp') };
 /** "EVANDERSOM SILVA" vira "Evandersom". */
 export const firstName = (n) => { const w = (n || '').trim().split(/\s+/)[0]; return w && w.charAt(0).toUpperCase() + w.slice(1).toLowerCase(); };
 export const money = (n) => 'R$ ' + Number(n || 0).toFixed(2).replace('.', ',');
@@ -39,10 +39,10 @@ export function PlaceRow({ icon, title, detail, onPress, right, color = C.white 
 export const Bar = () => <StatusBar style={C.light ? 'dark' : 'light'} />;
 export function Page({ title, children, top }) {
   return (
-    <ScrollView style={{ flex: 1, backgroundColor: C.bg }} contentContainerStyle={{ padding: 18, paddingTop: top + 14, paddingBottom: 30 }} keyboardShouldPersistTaps="handled">
+    <View style={{ flex: 1, backgroundColor: C.bg }}><Image source={ART.sky} resizeMode="cover" fadeDuration={0} style={{ position: 'absolute', width: '100%', height: '100%' }} /><ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: 18, paddingTop: top + 14, paddingBottom: 30 }} keyboardShouldPersistTaps="handled">
       <Bar />
       {typeof title === 'string' ? <Text style={[s.heading, { marginTop: 0, fontSize: 26 }]}>{title}</Text> : title}{children}
-    </ScrollView>
+    </ScrollView></View>
   );
 }
 /** Imagem na largura da tela. Medida em números: com largura em %, o Android usa o tamanho original do arquivo. */

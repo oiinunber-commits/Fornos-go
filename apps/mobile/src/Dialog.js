@@ -28,7 +28,7 @@ export default function Dialogs() {
           <Text style={{ color: C.white, fontSize: 21, fontWeight: '800', textAlign: 'center' }}>{title}</Text>
           {!!text && <Text style={{ color: C.muted, fontSize: 16, lineHeight: 23, textAlign: 'center', marginTop: 8 }}>{text}</Text>}
           <View style={{ marginTop: 20, gap: 10 }}>{[...buttons].reverse().map((b) => { const on = b === main, Tap = on ? TouchableOpacity : Base; return (
-            <Tap key={b.text} accessibilityRole="button" onPress={() => press(b)} style={{ backgroundColor: on ? C.red : C.second, borderWidth: 1, borderColor: on ? C.red : C.secondLine, borderRadius: 16, paddingVertical: 15, alignItems: 'center' }}>
+            <Tap key={b.text} accessibilityRole="button" onPress={() => press(b)} style={{ backgroundColor: on ? C.red : C.second, borderWidth: 1, borderColor: on ? C.red : C.secondLine, borderRadius: 30, paddingVertical: 15, alignItems: 'center' }}>
               <Text style={{ color: on ? C.on : C.white, fontSize: 16, fontWeight: '800', textAlign: 'center' }}>{b.text || 'OK'}</Text></Tap>); })}</View>
         </View>
       </View>

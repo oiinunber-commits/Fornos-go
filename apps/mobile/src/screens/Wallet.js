@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { ActivityIndicator, Alert, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { createPix, rpc, supabase } from '../lib/supabase';
+import { Orbit, Title } from '../Space';
 import Week from './Week';
 import PixBox from '../PixBox';
 import { Btn, C, Choice, Icon, Input, money, Page, parseMoney, s, useAction, usePolling, when } from '../ui';
@@ -44,7 +45,7 @@ export default function Wallet() {
   return (
     <Page title="Ganhos" top={top}>
       <Week />
-      <View style={s.card}>
+      <View style={[s.card, { backgroundColor: '#000', borderColor: '#747a89' }]}>
         <Text style={s.muted}>{pixKey?.direct ? 'Seu crédito' : 'Seu saldo'}</Text>
         <Text style={[s.price, { fontSize: 36, marginVertical: 0, color: bal < 0 ? C.danger : C.white }]}>{money(bal)}</Text>
         {w.cash_limit != null && <Text style={[s.muted, { marginTop: 8 }]}>{Number(w.cash_limit) > 0
@@ -53,6 +54,7 @@ export default function Wallet() {
           <View style={{ flex: 1 }}><Btn title={mode === 'in' ? 'Fechar recarga' : 'Recarregar com Pix'} secondary={mode === 'out'} onPress={() => open('in')} /></View>
           {!pixKey?.direct && <View style={{ flex: 1 }}><Btn title="Sacar" secondary={mode !== 'out'} disabled={waiting || bal < Number(w.min_payout)} onPress={() => open('out')} /></View>}
         </View>
+        {mode === 'in' && !pix && <View style={{ alignItems: 'center', marginTop: 14, marginHorizontal: -16 }}><Title size={27}>Recarregue sua luz.</Title><Orbit art="energy" w={300} /></View>}
         {mode === 'in' && (pix ? <PixBox pix={pix} /> : <>
           <View style={s.row}>{[...new Set([Number(w.min_topup), 20, 50])].map((v) => <View key={v} style={{ flex: 1 }}><Btn title={money(v).replace(',00', '')} secondary disabled={busy} onPress={() => topup(v)} /></View>)}</View>
           <Input placeholder={`Outro valor (mínimo ${money(w.min_topup)})`} keyboardType="decimal-pad" value={amount} onChangeText={setAmount} />
