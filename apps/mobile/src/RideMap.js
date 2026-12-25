@@ -6,6 +6,7 @@ import * as Location from 'expo-location';
 import { WebView } from './MapView';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { MAP_CSS, MAP_JS } from './lib/maplibre';
+import { DOURADA, PRATA } from './lib/pecas';
 import { MAP_STYLE } from './lib/mapStyle';
 import { rpc } from './lib/supabase';
 
@@ -20,12 +21,12 @@ const page = () => `<!doctype html><html><head><meta name="viewport" content="wi
 .pin{width:40px;height:54px}.pin b{position:absolute;left:0;top:0;width:40px;height:40px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);box-shadow:0 2px 8px #000a}
 .pin i{position:absolute;left:12px;top:12px;width:16px;height:16px;border-radius:50%;background:#fff}
 .a b{background:#faf1e4}.a i{background:#000}.b b{background:#ffc928}
-.star.branca{filter:drop-shadow(0 0 8px #dfe8ff)!important}.star{filter:drop-shadow(0 0 9px #ffc928aa)}.v svg,.star svg{display:block}.pulse::before{content:'';position:absolute;left:50%;bottom:0;width:26px;height:26px;margin:0 0 -13px -13px;border-radius:50%;background:#25c98266;animation:p 1.8s ease-out infinite}@keyframes p{from{transform:scale(.6);opacity:1}to{transform:scale(5);opacity:0}}.n{opacity:.95}
-#pick{display:none;position:absolute;left:50%;z-index:5;pointer-events:none;width:0;height:0}#pick svg{position:absolute;left:-29px;top:-29px;width:58px;height:58px;filter:drop-shadow(0 0 10px #dfe8ff);transition:transform .18s}#pick::before{content:'';position:absolute;left:-9px;top:-4px;width:18px;height:8px;border-radius:50%;background:#dfe8ff55;opacity:0;transition:opacity .18s}#pick.up svg{transform:translateY(-22px) scale(1.12)}#pick.up::before{opacity:1}
-.sinal{width:0;height:0}.sinal svg{position:absolute;left:-30px;top:-30px;width:60px;height:60px;filter:drop-shadow(0 0 14px #ffc928);animation:bate 2s ease-in-out infinite}.sinal i{position:absolute;left:-150px;top:-150px;width:300px;height:300px;box-sizing:border-box;border-radius:50%;border:2px solid #ffd766;box-shadow:0 0 18px #ffc92855,inset 0 0 18px #ffc92833;opacity:0;animation:onda 4.2s linear infinite}.sinal i:nth-child(2){animation-delay:1.4s}.sinal i:nth-child(3){animation-delay:2.8s}@keyframes onda{0%{transform:scale(.08);opacity:0}15%{opacity:.95}100%{transform:scale(1.15);opacity:0}}@keyframes bate{50%{transform:scale(1.16)}}
+.star img{width:74px;height:74px;display:block}.v svg,.star svg{display:block}.pulse::before{content:'';position:absolute;left:50%;bottom:0;width:26px;height:26px;margin:0 0 -13px -13px;border-radius:50%;background:#25c98266;animation:p 1.8s ease-out infinite}@keyframes p{from{transform:scale(.6);opacity:1}to{transform:scale(5);opacity:0}}.n{opacity:.95}
+#pick{display:none;position:absolute;left:50%;z-index:5;pointer-events:none;width:0;height:0}#pick img{position:absolute;left:-48px;top:-48px;width:96px;height:96px;filter:drop-shadow(0 0 7px #dfe8ff99);transition:transform .18s}#pick::before{content:'';position:absolute;left:-9px;top:-4px;width:18px;height:8px;border-radius:50%;background:#dfe8ff55;opacity:0;transition:opacity .18s}#pick.up img{transform:translateY(-22px) scale(1.12)}#pick.up::before{opacity:1}
+.sinal{width:0;height:0}.sinal img{position:absolute;left:-55px;top:-55px;width:110px;height:110px;animation:bate 2s ease-in-out infinite}.sinal i{position:absolute;left:-150px;top:-150px;width:300px;height:300px;box-sizing:border-box;border-radius:50%;border:2px solid #ffd766;box-shadow:0 0 18px #ffc92855,inset 0 0 18px #ffc92833;opacity:0;animation:onda 4.2s linear infinite}.sinal i:nth-child(2){animation-delay:1.4s}.sinal i:nth-child(3){animation-delay:2.8s}@keyframes onda{0%{transform:scale(.08);opacity:0}15%{opacity:.95}100%{transform:scale(1.15);opacity:0}}@keyframes bate{50%{transform:scale(1.16)}}
 #m::after{content:'';position:absolute;left:0;right:0;top:0;height:130px;background:linear-gradient(#0a0a0bd9,#0a0a0b00);pointer-events:none}
 .maplibregl-ctrl-top-left{z-index:3}.maplibregl-ctrl-attrib{font-size:8px!important;opacity:.55;background:#0008!important;color:#ccc!important}.maplibregl-ctrl-attrib a{color:#ccc!important}.maplibregl-ctrl-attrib-button{filter:invert(1);background-color:transparent!important;transform:scale(.8)}.maplibregl-ctrl-top-left{top:var(--t,30px)!important}</style></head>
-<body><div id="m"></div><div id="pick"><svg viewBox="0 0 48 48"><path d="M24 1 28 20 47 24 28 28 24 47 20 28 1 24 20 20z" fill="#faf1e4" stroke="#000" stroke-width="1.4"/><circle cx="24" cy="24" r="3.4" fill="#000"/></svg></div><script>${MAP_JS}</script><script>
+<body><div id="m"></div><div id="pick"><img src="${PRATA}"></div><script>${MAP_JS}</script><script>
 var send=function(o){window.ReactNativeWebView.postMessage(JSON.stringify(o))},map,k={},near=[],nearId='',lineId='',sent='',last={},fitted='',free=false,pad={top:60,bottom:60,left:0,right:0};
 try{
 map=new maplibregl.Map({container:'m',style:${JSON.stringify(MAP_STYLE)},center:[-51.9,-14.2],zoom:3.2,maxZoom:19,attributionControl:false,dragRotate:false,pitchWithRotate:false,fadeDuration:0,renderWorldCopies:false,maxTileCacheSize:60,pixelRatio:Math.min(window.devicePixelRatio||1,2)});
@@ -57,10 +58,11 @@ window.show=function(d){if(!map)return;var first=!last.seen,was=last.picking;las
  document.documentElement.style.setProperty('--t',d.top+'px');
  if(pad.top!==d.top||pad.bottom!==d.bottom){pad={top:d.top,bottom:d.bottom,left:0,right:0};map.setPadding(pad);fitted=''}
  var pk=document.getElementById('pick');pk.style.display=d.picking||d.aim?'block':'none';pk.style.top=(d.top+(innerHeight-d.top-d.bottom)/2)+'px';
- put('u',d.me,function(){return el('','me')});
+ var on=d.aim?d.pickup:d.searching?d.pickup:null; // a estrela em cima da pessoa: some a bolinha
+ put('u',on&&d.me&&Math.abs(on[0]-d.me[0])<3e-4&&Math.abs(on[1]-d.me[1])<3e-4?null:d.me,function(){return el('','me')});
  var kind=d.searching?'s':'p';if(k.a&&k.a.kind!==kind)put('a',null);
- put('a',d.picking||d.aim?null:d.pickup,function(){return d.searching?el('<i></i><i></i><i></i><svg viewBox="0 0 48 48"><path d="M24 1 28 20 47 24 28 28 24 47 20 28 1 24 20 20z" fill="#ffc928" stroke="#000" stroke-width="1.4"/><circle cx="24" cy="24" r="3.4" fill="#fff"/></svg>','sinal'):el('<svg viewBox="0 0 48 48" width="42" height="42"><path d="M24 1 28 20 47 24 28 28 24 47 20 28 1 24 20 20z" fill="#faf1e4" stroke="#000" stroke-width="1.5"/><circle cx="24" cy="24" r="3.5" fill="#000"/></svg>','star branca')},'center');if(k.a)k.a.kind=kind;
- put('b',d.picking?null:d.dest,function(){return el('<svg viewBox="0 0 48 48" width="48" height="48"><path d="M24 1 28 20 47 24 28 28 24 47 20 28 1 24 20 20z" fill="#ffc928" stroke="#000" stroke-width="1.5"/><circle cx="24" cy="24" r="3.5" fill="#fff"/></svg>','star')},'center');
+ put('a',d.picking||d.aim?null:d.pickup,function(){return d.searching?el('<i></i><i></i><i></i><img src="${DOURADA}">','sinal'):el('<img src="${PRATA}">','star branca')},'center');if(k.a)k.a.kind=kind;
+ put('b',d.picking?null:d.dest,function(){return el('<img src="${DOURADA}">','star')},'center');
  if(!d.driver)put('v',null);else if(!k.v)put('v',d.driver,function(){return el('<div>'+VEH[d.vehicle==='car'?'car':'moto']+'</div>','v')});else drive(d.driver);
  draw();var ni=JSON.stringify(d.nearby||[]);if(ni!==nearId){nearId=ni;near.forEach(function(x){x.remove()});near=(d.nearby||[]).map(function(n){return new maplibregl.Marker({element:el(VEH[n.category==='car'?'car':'moto'],'n')}).setLngLat([n.lng,n.lat]).addTo(map)})}
  if(d.picking){if(!was&&d.center)map.jumpTo({center:ll(d.center),zoom:16.5});if(!was){sent='';setTimeout(center,300)}fitted='pick';return}
