@@ -1,12 +1,12 @@
 {
   "expo": {
-    "name": "FORNOS GO",
+    "name": "AEL",
     "slug": "fornos-go",
     "scheme": "fornosgo",
     "version": "1.17.1",
     "orientation": "portrait",
     "userInterfaceStyle": "dark",
-    "backgroundColor": "#09090a",
+    "backgroundColor": "#050507",
     "icon": "./assets/icon.png",
     "platforms": [
       "android"
@@ -16,16 +16,16 @@
       "versionCode": 33,
       "adaptiveIcon": {
         "foregroundImage": "./assets/icon-foreground.png",
-        "backgroundColor": "#080809"
+        "backgroundColor": "#050507"
       },
       "permissions": [
-        "POST_NOTIFICATIONS"
+        "POST_NOTIFICATIONS",
+        "READ_MEDIA_IMAGES"
       ],
       "blockedPermissions": [
         "android.permission.ACCESS_BACKGROUND_LOCATION",
         "android.permission.SYSTEM_ALERT_WINDOW",
-        "android.permission.RECORD_AUDIO",
-        "android.permission.READ_EXTERNAL_STORAGE"
+        "android.permission.RECORD_AUDIO"
       ],
       "allowBackup": false
     },
@@ -33,8 +33,8 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": false,
-          "cameraPermission": "Usar a câmera para a sua foto e os seus documentos.",
+          "photosPermission": "O AEL usa a galeria para escolher sua foto e enviar documentos.",
+          "cameraPermission": "O AEL usa a câmera para a sua foto e os seus documentos.",
           "microphonePermission": false
         }
       ],
@@ -56,7 +56,7 @@
       [
         "expo-notifications",
         {
-          "color": "#e52332",
+          "color": "#f5c518",
           "defaultChannel": "aviso-v2",
           "sounds": [
             "./assets/sons/corrida3.wav",
