@@ -102,13 +102,47 @@ export async function adminDeleteAccount(id) {
   if (files?.length) { const { error } = await supabase.storage.from('driver-documents').remove(files); if (error) throw new Error('Não foi possível apagar os documentos. Tente de novo'); }
   await rpc('admin_delete_account', { p_user: id });
 }
+
+function base64ToBuffer(b64) {
+  const raw = String(b64).replace(/^data:[^;]+;base64,/, '').replace(/[^A-Za-z0-9+/=]/g, '');
+  const clean = raw + '='.repeat((4 - (raw.length % 4)) % 4);
+  const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
+  const pad = clean.endsWith('==') ? 2 : clean.endsWith('=') ? 1 : 0;
+  const bytes = new Uint8Array((clean.length * 3) / 4 - pad);
+  let p = 0;
+  for (let i = 0; i < clean.length; i += 4) {
+    const a = chars.indexOf(clean[i]);
+    const b = chars.indexOf(clean[i + 1]);
+    const c = chars.indexOf(clean[i + 2]);
+    const d = chars.indexOf(clean[i + 3]);
+    bytes[p++] = (a << 2) | (b >> 4);
+    if (c !== -1) bytes[p++] = ((b & 15) << 4) | (c >> 2);
+    if (d !== -1) bytes[p++] = ((c & 3) << 6) | d;
+  }
+  return bytes.buffer;
+}
+
+function readUriAsBuffer(uri) {
+  if (Platform.OS === 'web') return fetch(uri).then((r) => r.arrayBuffer());
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.onload = () => resolve(xhr.response);
+    xhr.onerror = () => reject(new Error('Não foi possível ler o arquivo no celular'));
+    xhr.responseType = 'arraybuffer';
+    xhr.open('GET', uri, true);
+    xhr.send(null);
+  });
+}
+
 export async function uploadDocument(userId, kind, file) {
-  const ext = { 'image/jpeg': 'jpg', 'image/png': 'png', 'application/pdf': 'pdf' }[file.mimeType];
+  const mime = file.mimeType === 'image/jpg' ? 'image/jpeg' : (file.mimeType || 'image/jpeg');
+  const ext = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/heic': 'heic', 'application/pdf': 'pdf' }[mime];
   if (!ext) throw new Error('Envie uma foto JPG/PNG ou um PDF');
   const path = `${userId}/${kind}-${Date.now()}.${ext}`;
-  const bytes = await (await fetch(file.uri)).arrayBuffer();
+  const bytes = file.base64 ? base64ToBuffer(file.base64) : await readUriAsBuffer(file.uri);
+  if (!bytes || bytes.byteLength === 0) throw new Error('A foto veio vazia. Tente escolher outra imagem.');
   const { error } = await supabase.storage.from('driver-documents')
-    .upload(path, bytes, { contentType: file.mimeType });
+    .upload(path, bytes, { contentType: mime, upsert: true });
   if (error) throw new Error('Falha ao enviar o documento: ' + error.message);
   return path;
 }
