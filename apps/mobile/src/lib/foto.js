@@ -10,7 +10,7 @@ async function camera(front) {
   }
   return ImagePicker.launchCameraAsync({
     mediaTypes: ['images'],
-    quality: 0.5,
+    quality: 0.3,
     base64: true,
     cameraType: front ? ImagePicker.CameraType.front : ImagePicker.CameraType.back,
   });
@@ -25,7 +25,7 @@ async function gallery() {
   }
   return ImagePicker.launchImageLibraryAsync({
     mediaTypes: ['images'],
-    quality: 0.5,
+    quality: 0.3,
     base64: true,
   });
 }
@@ -39,7 +39,10 @@ export const getPhoto = ({ title, text, doc }) => new Promise((resolve, reject) 
       const a = !r.canceled && r.assets?.[0];
       if (!a) return resolve(null);
       if ((a.fileSize ?? a.size ?? 0) > MAX) throw new Error('O arquivo deve ter até 10 MB');
-      const mimeType = a.mimeType === 'image/jpg' ? 'image/jpeg' : (a.mimeType || 'image/jpeg');
+      let mimeType = a.mimeType === 'image/jpg' ? 'image/jpeg' : a.mimeType;
+      if (!mimeType) {
+        mimeType = a.base64?.startsWith('iVBOR') ? 'image/png' : 'image/jpeg';
+      }
       resolve({ uri: a.uri, mimeType, base64: a.base64 || null });
     }).catch(reject);
   };
