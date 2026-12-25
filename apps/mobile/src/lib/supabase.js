@@ -3,6 +3,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as WebBrowser from 'expo-web-browser';
 import { createClient } from '@supabase/supabase-js';
 import { setProbe, watchedFetch } from './net';
+import { contaGoogle } from './googleNativo';
 
 const url = process.env.EXPO_PUBLIC_SUPABASE_URL;
 const key = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY;
@@ -34,8 +35,18 @@ export async function googleEnabled() {
   return !!(await r.json()).external?.google;
 }
 
-/** Abre o Google no navegador e volta para o app já conectado. Falso se a pessoa desistiu. */
+/** Entra com o Google dentro do app. Se o celular não deixar, usa o navegador. Falso se a pessoa desistiu. */
 export async function signInWithGoogle() {
+  try {
+    const token = await contaGoogle();
+    if (!token) return false;
+    const { error } = await supabase.auth.signInWithIdToken({ provider: 'google', token });
+    if (!error) return true;
+  } catch { /* sem Google Play ou app sem a chave certa: segue pelo navegador */ }
+  return googleNoNavegador();
+}
+
+async function googleNoNavegador() {
   const back = 'fornosgo://login', fail = 'Não foi possível entrar com o Google. Tente de novo';
   const { data, error } = await supabase.auth.signInWithOAuth({ provider: 'google',
     options: { redirectTo: back, skipBrowserRedirect: true, queryParams: { prompt: 'select_account' } } });

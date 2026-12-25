@@ -16,7 +16,7 @@ jobs:
       # valores públicos por natureza; nenhuma chave secreta entra no app
       EXPO_PUBLIC_SUPABASE_URL: https://gohrwjkaxjlqsqfahshn.supabase.co
       EXPO_PUBLIC_SUPABASE_ANON_KEY: sb_publishable_cn02i28UUA5EiTdHbZueeQ_4aVGfYc5
-      HAS_KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' }}
+      HAS_KEYSTORE: ${{ secrets.CHAVE_APP != '' }}
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -27,16 +27,16 @@ jobs:
       - run: npx expo prebuild --platform android --no-install
       - name: Compilar
         env:
-          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
-          STORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          CHAVE_APP: ${{ secrets.CHAVE_APP }} # senha:arquivo em base64, num segredo só
         run: |
           args=()
           if [ "$HAS_KEYSTORE" = true ]; then
-            echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
-            args+=("-Pandroid.injected.signing.store.file=$RUNNER_TEMP/release.jks" "-Pandroid.injected.signing.store.password=$STORE_PASSWORD"
-                   "-Pandroid.injected.signing.key.alias=$KEY_ALIAS" "-Pandroid.injected.signing.key.password=$KEY_PASSWORD")
+            chave=$(printf %s "$CHAVE_APP" | tr -d '[:space:]')
+            senha=${chave%%:*}; echo "::add-mask::$senha"
+            printf %s "${chave#*:}" | base64 -d > "$RUNNER_TEMP/release.p12"
+            keytool -list -keystore "$RUNNER_TEMP/release.p12" -storepass "$senha" >/dev/null
+            args+=("-Pandroid.injected.signing.store.file=$RUNNER_TEMP/release.p12" "-Pandroid.injected.signing.store.password=$senha"
+                   "-Pandroid.injected.signing.key.alias=fornosgo" "-Pandroid.injected.signing.key.password=$senha")
           fi
           cd android && ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=armeabi-v7a,arm64-v8a "${args[@]}"
       - name: Conferir e publicar

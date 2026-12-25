@@ -60,12 +60,12 @@ function Root() {
     if (profile?.role === 'driver') { await rpc('set_driver_online', { p_online: false }).catch(() => {}); await stopTracking().catch(() => {}); }
     await supabase.auth.signOut({ scope: 'local' });
   };
-  // primeira vez: boas-vindas. Quem escolhe dirigir já entra no cadastro de motorista depois de criar a conta
-  const [first, setFirst] = useState(null), [start, setStart] = useState(false);
-  useEffect(() => { AsyncStorage.getItem('boas-vindas').then((v) => setFirst(!v), () => setFirst(false)); }, []);
+  // sem conta aberta, começa sempre pelas boas-vindas. Quem escolhe dirigir já entra no cadastro de motorista depois de criar a conta
+  const [first, setFirst] = useState(true), [start, setStart] = useState(false);
+  useEffect(() => { if (userId) setFirst(true); }, [userId]); // ao sair da conta, volta para as boas-vindas
   const choose = (what) => {
     if (what === 'driver' && Platform.OS === 'web') return Alert.alert('Motorista só no Android', 'No iPhone dá para pedir corridas. Para dirigir, instale o aplicativo em um celular Android.');
-    AsyncStorage.multiSet([['boas-vindas', '1'], ['quer-dirigir', what === 'driver' ? '1' : '']]).catch(() => {});
+    AsyncStorage.setItem('quer-dirigir', what === 'driver' ? '1' : '').catch(() => {});
     setStart(what !== 'login'); setFirst(false);
   };
   const support = async () => {
@@ -73,8 +73,8 @@ function Root() {
     if (data?.support_whatsapp) Linking.openURL('https://wa.me/' + data.support_whatsapp);
   };
   const logo = <Wide source={ART.logo} ratio={4.58} margin={18} accessibilityLabel="FORNOS GO" style={{ marginBottom: 8 }} />;
-  if (opening || first === null || session === undefined || (session && !profile && !failed)) return <Connecting />;
-  if (!session) return first ? <Welcome onChoose={choose} /> : <Auth start={start} />;
+  if (opening || session === undefined || (session && !profile && !failed)) return <Connecting />;
+  if (!session) return first ? <Welcome onChoose={choose} /> : <Auth start={start} onBack={() => setFirst(true)} />;
   if (failed) return <Page title={logo} top={top}><Text style={s.muted}>Sem conexão com o servidor.</Text><Btn title="Tentar de novo" onPress={load} /><Btn title="Sair" secondary onPress={signOut} /></Page>;
   if (profile.is_blocked) return <Page title={logo} top={top}>
     <Text style={s.heading}>Conta bloqueada. Fale com o suporte.</Text><Btn title="Falar no WhatsApp" onPress={support} /><Btn title="Sair" secondary onPress={signOut} /></Page>;

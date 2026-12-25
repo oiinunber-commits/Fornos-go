@@ -8,7 +8,7 @@ import { C, s } from './theme';
 
 export { C, s };
 const LOGOS = [require('../assets/logo.png'), require('../assets/logo-claro.png')];
-export const ART = { moto: require('../assets/moto.png'), car: require('../assets/carro.png'), delivery: require('../assets/pacote.png'), opening: require('../assets/abertura.jpg'), login: require('../assets/login.webp'), person: require('../assets/passageira.webp'), rider: require('../assets/motociclista.webp'), get logoDark() { return LOGOS[0]; }, get logo() { return C.light ? LOGOS[1] : LOGOS[0]; }, night: require('../assets/noite.png') };
+export const ART = { moto: require('../assets/moto.png'), car: require('../assets/carro.png'), delivery: require('../assets/pacote.png'), opening: require('../assets/abertura.jpg'), login: require('../assets/login.webp'), person: require('../assets/passageira.webp'), rider: require('../assets/motociclista.webp'), get logoDark() { return LOGOS[0]; }, get logo() { return C.light ? LOGOS[1] : LOGOS[0]; }, night: require('../assets/noite.png'), sign: require('../assets/letreiro.png'), start: require('../assets/fundo-inicio.webp') };
 /** "EVANDERSOM SILVA" vira "Evandersom". */
 export const firstName = (n) => { const w = (n || '').trim().split(/\s+/)[0]; return w && w.charAt(0).toUpperCase() + w.slice(1).toLowerCase(); };
 export const money = (n) => 'R$ ' + Number(n || 0).toFixed(2).replace('.', ',');
