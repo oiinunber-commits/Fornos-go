@@ -28,8 +28,16 @@ export default function Details({ userId, first, onClose }) {
   const set = (k) => (v) => setF((x) => ({ ...x, [k]: v }));
   const pick = () => run(async () => {
     const file = await getPhoto(SELFIE); if (!file) return;
-    const path = await uploadDocument(userId, 'cliente', file);
-    await rpc('set_client_photo', { p_path: path }); setPhoto(await photoUrl(path));
+    const prev = photo;
+    setPhoto(file.base64 ? `data:${file.mimeType};base64,${file.base64}` : file.uri);
+    try {
+      const path = await uploadDocument(userId, 'cliente', file);
+      await rpc('set_client_photo', { p_path: path });
+      setPhoto(await photoUrl(path));
+    } catch (e) {
+      setPhoto(prev);
+      throw e;
+    }
   });
   const save = () => run(async () => {
     await rpc('save_my_details', { p_birth: f.birth ? readBirth(f.birth) : null, p_address: f.address, p_emergency_name: f.name, p_emergency_phone: f.phone });
@@ -40,8 +48,10 @@ export default function Details({ userId, first, onClose }) {
       {failed ? <Btn title="Sem conexão. Tentar de novo" onPress={load} /> : !f ? <ActivityIndicator color={C.white} style={{ margin: 30 }} /> : <>
         {first && <Text style={s.muted}>Leva um minuto e deixa a corrida mais segura. Nada aqui é obrigatório.</Text>}
         <TouchableOpacity accessibilityRole="button" accessibilityLabel="Tirar ou escolher foto" disabled={busy} onPress={pick} style={{ flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 10 }}>
-          <View style={{ width: 72, height: 72, borderRadius: 36, borderWidth: 2, borderColor: C.ink, backgroundColor: C.tint, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>{photo ? <Image source={{ uri: photo }} style={{ width: 72, height: 72 }} /> : <Icon name="camera-plus" size={28} />}</View>
-          <View style={{ flex: 1 }}><Text style={{ color: C.white, fontWeight: '800', fontSize: 16 }}>{photo ? 'Trocar foto' : 'Colocar sua foto'}</Text><Text style={{ color: C.muted, marginTop: 2 }}>Só o motorista da sua corrida vê, para te reconhecer.</Text></View>
+          <View style={{ width: 72, height: 72, borderRadius: 36, borderWidth: 2, borderColor: C.ink, backgroundColor: C.tint, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
+            {photo ? <Image source={{ uri: photo }} onError={() => setPhoto(null)} style={{ width: 72, height: 72 }} /> : <Icon name="camera-plus" size={28} />}
+          </View>
+          <View style={{ flex: 1 }}><Text style={{ color: C.white, fontWeight: '800', fontSize: 16 }}>{busy ? 'Enviando foto…' : photo ? 'Trocar foto' : 'Colocar sua foto'}</Text><Text style={{ color: C.muted, marginTop: 2 }}>Só o motorista da sua corrida vê, para te reconhecer.</Text></View>
         </TouchableOpacity>
         {saved.birth_date ? <Text style={[s.muted, { marginTop: 6 }]}>Nascimento: {show(saved.birth_date)}</Text> : <Birth value={f.birth} onChange={set('birth')} />}
         <Input placeholder="Seu endereço (rua, número e bairro)" maxLength={200} value={f.address} onChangeText={set('address')} />
