@@ -12,12 +12,11 @@ import Details, { myDetails } from './Details';
 import Settings from './Settings';
 import { getPhoto, SELFIE } from '../lib/foto';
 import { Logo, Orbit, Row, Sky, Title } from '../Space';
-import { ART, Bar, Btn, C, Chips, Icon, Input, keep, money, Page, PlaceRow, rideCode, s, Sheet, STATUS, useAction, usePolling, when, Wide } from '../ui';
-
+import { ART, Bar, Btn, C, Chips, Icon, Input, keep, money, Page, rideCode, s, Sheet, STATUS, useAction, usePolling, when } from '../ui';
 
 const PROBLEMS = {
   passenger: ['O motorista não veio', 'Cobraram valor diferente', 'Problema no pagamento', 'Esqueci algo no veículo', 'Dirigiu com perigo', 'Fui maltratado', 'O carro ou a moto era outro'],
-  driver: ['O passageiro não apareceu', 'O passageiro não pagou', 'Problema no Pix', 'Endereço errado', 'Fui maltratado', 'Sujou ou danificou o veículo'],
+  driver: ['O passageiro não veio', 'O passageiro não pagou', 'Problema no Pix', 'Endereço errado', 'Fui maltratado', 'Sujou ou danificou o veículo'],
 };
 const place = (t, ride) => nomeCerto(t, startOf(ride)).split(',').slice(0, 2).join(',');
 
@@ -80,7 +79,6 @@ export function Activity({ rides, driver, onRepeat, favorites = [], onStar, onHi
               <View style={{ flexDirection: 'row', gap: 10 }}><Icon name="circle-slice-8" color={C.white} size={18} /><Text style={[s.bold, { flex: 1 }]}>{place(r.origin_text, r)}</Text></View>
               <View style={{ flexDirection: 'row', gap: 10 }}><Icon name="star-four-points" color={C.gold} size={18} /><Text style={[s.bold, { flex: 1 }]}>{place(r.destination_text, r)}</Text></View>
               {driver && r.driver_net != null && <Text style={[s.muted, { marginBottom: 0 }]}>Sua parte {money(r.driver_net)}</Text>}
-              {/* o motorista só vê o código depois: antes ele precisa ouvir do passageiro */}
               {(over || !driver) && <Text style={[s.muted, { marginTop: 4, marginBottom: 4 }]}>{over ? 'Código da corrida' : 'Fale ao motorista o código'} <Text style={{ color: C.white, fontWeight: '900', letterSpacing: 1.5 }}>{rideCode(r.id)}</Text></Text>}
               {onRepeat && over && r.destination_lat != null && <Btn title="Ir de novo" secondary onPress={() => onRepeat({ lat: r.destination_lat, lng: r.destination_lng, text: r.destination_text })} />}
               {over && <View style={{ flexDirection: 'row' }}>
@@ -107,11 +105,18 @@ export function Menu({ profile, onProfile, onSignOut }) {
   const [edit, setEdit] = useState(false), [f, setF] = useState({ full_name: profile.full_name, phone: profile.phone || '' });
   const [support, setSupport] = useState(null), [busy, run] = useAction(), [settings, setSettings] = useState(false), [details, setDetails] = useState(false), [photo, setPhoto] = useState(null);
   const client = mode?.now === 'passenger', { width } = useWindowDimensions();
-  // a mesma foto que o motorista ou o passageiro vê na corrida
   const pickPhoto = () => run(async () => {
     const file = await getPhoto(SELFIE); if (!file) return;
-    const path = await uploadDocument(profile.id, client ? 'cliente' : 'foto', file);
-    await rpc(client ? 'set_client_photo' : 'set_driver_photo', { p_path: path }); setPhoto(await photoUrl(path));
+    const prev = photo;
+    setPhoto(file.base64 ? `data:${file.mimeType};base64,${file.base64}` : file.uri);
+    try {
+      const path = await uploadDocument(profile.id, client ? 'cliente' : 'foto', file);
+      await rpc(client ? 'set_client_photo' : 'set_driver_photo', { p_path: path });
+      setPhoto(await photoUrl(path));
+    } catch (e) {
+      setPhoto(prev);
+      throw e;
+    }
   });
   const canPhoto = client || (mode?.now === 'driver' && profile.role === 'driver');
   useEffect(() => { if (mode?.now === 'driver') supabase.from('drivers').select('photo_path').eq('user_id', profile.id).maybeSingle().then(({ data }) => data?.photo_path && photoUrl(data.photo_path).then(setPhoto), () => {}); }, []);
@@ -129,11 +134,15 @@ export function Menu({ profile, onProfile, onSignOut }) {
     <Page title={<View style={{ marginHorizontal: -18, alignItems: 'center' }}><Logo /><View style={{ marginTop: -6 }}><Orbit art="galaxy" w={Math.min(width, 480) * 0.92} /></View></View>} top={top}>
       <View style={{ alignItems: 'center', marginTop: -26, marginBottom: 14 }}>
         <TouchableOpacity accessibilityRole="button" accessibilityLabel={photo ? 'Trocar sua foto' : 'Colocar sua foto'} disabled={busy || !canPhoto} onPress={pickPhoto}>
-          <View style={{ width: 104, height: 104, borderRadius: 52, borderWidth: 3, borderColor: '#e6ebf7', boxShadow: '0 0 24px 2px #b9c8ee77', backgroundColor: '#08090a', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>{photo ? <Image source={{ uri: photo }} accessibilityLabel="Sua foto" style={{ width: 104, height: 104 }} /> : <Icon name="account-outline" size={58} />}</View>
-          {canPhoto && <View style={{ position: 'absolute', right: -2, bottom: -2, width: 36, height: 36, borderRadius: 18, backgroundColor: C.gold, borderWidth: 3, borderColor: '#000', alignItems: 'center', justifyContent: 'center' }}><Icon name={busy ? 'timer-sand' : 'camera'} size={17} color="#000" /></View>}</TouchableOpacity>
+          <View style={{ width: 104, height: 104, borderRadius: 52, borderWidth: 3, borderColor: '#e6ebf7', boxShadow: '0 0 24px 2px #b9c8ee77', backgroundColor: '#08090a', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
+            {photo ? <Image source={{ uri: photo }} onError={() => setPhoto(null)} accessibilityLabel="Sua foto" style={{ width: 104, height: 104 }} /> : <Icon name="account-outline" size={58} />}
+          </View>
+          {canPhoto && <View style={{ position: 'absolute', right: -2, bottom: -2, width: 36, height: 36, borderRadius: 18, backgroundColor: C.gold, borderWidth: 3, borderColor: '#000', alignItems: 'center', justifyContent: 'center' }}><Icon name={busy ? 'timer-sand' : 'camera'} size={17} color="#000" /></View>}
+        </TouchableOpacity>
         <TouchableOpacity accessibilityRole="button" accessibilityLabel="Editar nome e telefone" onPress={() => setEdit(!edit)} style={{ alignItems: 'center', marginTop: 10 }}>
           <Text numberOfLines={1} adjustsFontSizeToFit style={{ color: C.white, fontSize: 32, fontWeight: '700', letterSpacing: -0.6 }}>{profile.full_name || 'Seu nome'}</Text>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}><Text style={{ color: C.muted, fontSize: 15 }}>{profile.phone || profile.email}</Text><Icon name={edit ? 'close' : 'pencil'} size={15} color={C.muted} /></View></TouchableOpacity>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}><Text style={{ color: C.muted, fontSize: 15 }}>{profile.phone || profile.email}</Text><Icon name={edit ? 'close' : 'pencil'} size={15} color={C.muted} /></View>
+        </TouchableOpacity>
       </View>
       {edit && <View style={s.card}>
           <Input placeholder="Nome completo" value={f.full_name} onChangeText={(v) => setF({ ...f, full_name: v })} />
@@ -144,13 +153,13 @@ export function Menu({ profile, onProfile, onSignOut }) {
         <View style={{ flex: 1 }}><Text style={{ color: C.white, fontSize: 17, fontWeight: '800' }}>Tem moto ou carro?</Text><Text style={{ color: C.muted, marginTop: 2 }}>Rode com o AEL e receba direto do cliente.</Text></View>
         <Image source={ART.car} resizeMode="contain" style={{ width: 112, height: 58 }} />
       </View>}
-        {!!mode && <Row icon={mode.now === 'driver' ? 'seat-passenger' : 'steering'} color={C.ink} title={mode.now === 'driver' ? 'Mudar para modo cliente' : profile.role === 'driver' ? 'Mudar para modo motorista' : 'Quero trabalhar como motorista'}
-          detail={mode.now === 'driver' ? 'Você fica offline e pede corridas' : profile.role === 'driver' ? 'Receber corridas' : 'Envie os documentos do veículo e a CNH'} onPress={() => run(() => mode.change(mode.now === 'driver' ? 'passenger' : 'driver'))} />}
-        {!!support && <Row icon="whatsapp" color={C.green} title="Suporte" detail="Falar no WhatsApp" onPress={() => Linking.openURL('https://wa.me/' + support)} />}
-        {client && <Row icon="map-marker" title="Meus dados" detail="Endereço e contato de emergência" onPress={() => setDetails(true)} />}
-        <Row icon="tune-variant" title="Configurações" detail={client ? 'Cidade e som dos botões' : 'Som dos botões'} onPress={() => setSettings(true)} />
-        <Row icon="cog" title="Permissões do aplicativo" detail="Localização e notificações" onPress={() => Linking.openSettings()} />
-        <View style={{ alignSelf: 'center', minWidth: 150 }}><Btn title="Sair" secondary disabled={busy} onPress={() => run(onSignOut)} /></View>
+      {!!mode && <Row icon={mode.now === 'driver' ? 'seat-passenger' : 'steering'} color={C.ink} title={mode.now === 'driver' ? 'Mudar para modo cliente' : profile.role === 'driver' ? 'Mudar para modo motorista' : 'Quero trabalhar como motorista'}
+        detail={mode.now === 'driver' ? 'Você fica offline e pede corridas' : profile.role === 'driver' ? 'Receber corridas' : 'Envie os documentos do veículo e a CNH'} onPress={() => run(() => mode.change(mode.now === 'driver' ? 'passenger' : 'driver'))} />}
+      {!!support && <Row icon="whatsapp" color={C.green} title="Suporte" detail="Falar no WhatsApp" onPress={() => Linking.openURL('https://wa.me/' + support)} />}
+      {client && <Row icon="map-marker" title="Meus dados" detail="Endereço e contato de emergência" onPress={() => setDetails(true)} />}
+      <Row icon="tune-variant" title="Configurações" detail={client ? 'Cidade e som dos botões' : 'Som dos botões'} onPress={() => setSettings(true)} />
+      <Row icon="cog" title="Permissões do aplicativo" detail="Localização e notificações" onPress={() => Linking.openSettings()} />
+      <View style={{ alignSelf: 'center', minWidth: 150 }}><Btn title="Sair" secondary disabled={busy} onPress={() => run(onSignOut)} /></View>
       {profile.role !== 'admin' && <Text accessibilityRole="button" onPress={erase} style={{ color: C.muted, textDecorationLine: 'underline', textAlign: 'center', paddingVertical: 14 }}>{busy ? 'Aguarde…' : 'Excluir minha conta'}</Text>}
       {settings && <Settings city={client} onClose={() => setSettings(false)} />}
       {details && <Details userId={profile.id} onClose={() => setDetails(false)} />}
