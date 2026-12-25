@@ -54,7 +54,7 @@ export function Activity({ rides, driver, onRepeat, favorites = [], onStar, onHi
     <>
       <Page title={driver ? 'Suas corridas' : 'Atividade'} top={top}>
         {driver && <View style={s.card}>
-          <Text style={s.muted}>Sua parte nas últimas {done.length} corridas concluídas</Text>
+          <Text style={s.muted}>{done.length === 1 ? 'Sua parte na última corrida concluída' : `Sua parte nas últimas ${done.length} corridas concluídas`}</Text>
           <Text style={s.price}>{money(done.reduce((a, r) => a + Number(r.driver_net), 0))}</Text>
         </View>}
         {!!rides?.length && <Chips value={only} onChange={setOnly} options={[['all', 'Todas'], ['completed', 'Concluídas'], ['cancelled', 'Canceladas']]} />}
@@ -171,22 +171,21 @@ export function Rate({ ride, by, onDone }) {
 export function Finished({ ride, onClose }) {
   const { top, bottom } = useSafeAreaInsets(), [rate, setRate] = useState(null);
   useEffect(() => { rpc('ride_to_rate').then((r) => setRate(r[0]?.id === ride.id ? r[0] : null), () => {}); }, []);
-  const line = (icon, label, value) => (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 9 }}><Icon name={icon} color={C.ink} size={24} />
-      <View><Text style={{ color: C.muted, fontSize: 12 }}>{label}</Text><Text style={{ color: C.white, fontSize: 16, fontWeight: '800' }}>{value}</Text></View></View>);
+  const stop = (icon, color, label, text) => (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}><Icon name={icon} color={color} />
+      <View style={{ flex: 1 }}><Text style={{ color: C.muted, fontSize: 12 }}>{label}</Text><Text numberOfLines={1} style={{ color: C.white, fontSize: 16, fontWeight: '700' }}>{place(text, ride).split(',')[0]}</Text></View></View>);
   return (
     <Modal visible animationType="fade" onRequestClose={onClose} statusBarTranslucent navigationBarTranslucent>
       <View style={{ flex: 1, backgroundColor: C.bg }}>
         <Bar />
-        {!C.light && <Wide source={ART.night} ratio={2.16} style={{ position: 'absolute', top: top + 70, opacity: 0.8 }} />}
-        <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 20, paddingTop: top + 48, paddingBottom: bottom + 24 }}>
-          <View style={{ alignSelf: 'center', width: 118, height: 118, borderRadius: 59, borderWidth: 6, borderColor: C.ink, backgroundColor: C.tint, alignItems: 'center', justifyContent: 'center' }}><Icon name="check-bold" size={62} /></View>
-          <Text style={{ color: C.white, fontSize: 26, fontWeight: '900', textAlign: 'center', marginTop: 20 }}>Corrida concluída!</Text>
-          <Text style={{ color: C.white, fontSize: 15, textAlign: 'center', marginTop: 4, marginBottom: 16 }}>Obrigado por usar o FORNOS <Text style={{ color: C.danger, fontWeight: '800' }}>GO</Text></Text>
-          <View style={s.card}>
-            {line('cash', 'Valor da corrida', money(ride.final_fare ?? ride.estimated_fare))}
-            {line(ride.payment_method === 'pix' ? 'qrcode' : 'wallet', 'Pagamento', ride.payment_method === 'pix' ? 'Pix' : 'Dinheiro')}
-            {ride.distance_km != null && line('map-marker-distance', 'Distância', `${Number(ride.distance_km).toFixed(1).replace('.', ',')} km`)}
+        <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 18, paddingTop: top + 26, paddingBottom: bottom + 24 }}>
+          <View style={{ alignSelf: 'center', width: 112, height: 112, borderRadius: 56, backgroundColor: '#25c96230', alignItems: 'center', justifyContent: 'center' }}><View style={{ width: 88, height: 88, borderRadius: 44, backgroundColor: '#1fae55', alignItems: 'center', justifyContent: 'center' }}><Icon name="check-bold" size={48} color="#fff" /></View></View>
+          <Text style={{ color: C.white, fontSize: 28, fontWeight: '900', textAlign: 'center', marginTop: 14 }}>{ride.ride_deliveries ? 'Entrega concluída!' : 'Corrida concluída!'}</Text>
+          <Text style={{ color: C.muted, fontSize: 15, textAlign: 'center', marginTop: 4, marginBottom: 16 }}>Obrigado por usar o FORNOS GO</Text>
+          <View style={[s.card, { padding: 18, gap: 12 }]}>
+            <View style={{ alignItems: 'center', marginBottom: 4 }}><Text style={{ color: C.muted }}>Valor</Text><Text style={{ color: C.white, fontSize: 44, fontWeight: '900' }}>{money(ride.final_fare ?? ride.estimated_fare)}</Text>
+              <Text style={{ color: C.muted }}>{ride.payment_method === 'pix' ? 'Pix' : 'Dinheiro'}{ride.distance_km != null ? `, ${Number(ride.distance_km).toFixed(1).replace('.', ',')} km` : ''}</Text></View>
+            {stop('circle-slice-8', C.green, 'Origem', ride.origin_text)}{stop('map-marker', C.ink, 'Destino', ride.destination_text)}
           </View>
           {!!rate && <Rate by="passenger" ride={rate} onDone={onClose} />}
           <Btn title="Fechar" secondary onPress={onClose} />
@@ -197,7 +196,7 @@ export function Finished({ ride, onClose }) {
 }
 
 /** Mensagens de um toque durante a corrida. Avisa com som quando chega uma. */
-export function QuickChat({ ride, options, title, from, onLast, contact, photo, driving }) {
+export function QuickChat({ ride, options, title, from, onLast, contact, photo, driving, compact }) {
   const [open, setOpen] = useState(false), [read, setRead] = useState(0);
   const [list, setList] = useState([]), [me, setMe] = useState(null), [busy, run] = useAction();
   const load = async () => {
@@ -219,8 +218,8 @@ export function QuickChat({ ride, options, title, from, onLast, contact, photo, 
         {news ? <Text style={{ color: '#fff', backgroundColor: C.red, borderRadius: 10, paddingHorizontal: 8, paddingVertical: 3, fontSize: 12, fontWeight: '800', overflow: 'hidden' }}>Nova</Text> : <Icon name="chevron-right" color={C.muted} />}
       </TouchableOpacity>
       {open && <Chat {...{ ride, me, photo, driving }} name={name} phone={contact.phone} detail={driving ? null : `${contact.vehicle_model}, ${contact.plate}`} quick={options} onClose={() => setOpen(false)} />}
-      {!!title && !!options.length && <Text style={[s.bold, { marginTop: 6 }]}>{title}</Text>}
-      {!!options.length && <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginVertical: 4 }}>{options.map((t) => (
+      {!compact && !!title && !!options.length && <Text style={[s.bold, { marginTop: 6 }]}>{title}</Text>}
+      {!compact && !!options.length && <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginVertical: 4 }}>{options.map((t) => (
         <TouchableOpacity key={t} accessibilityRole="button" accessibilityLabel={t} disabled={busy} onPress={() => run(async () => { await rpc('send_quick_message', { p_ride: ride.id, p_body: t }); await load(); })}
           style={{ backgroundColor: C.circle, borderRadius: 14, paddingVertical: 12, paddingHorizontal: 14, opacity: busy ? 0.5 : 1 }}><Text style={{ color: C.white, fontWeight: '600' }}>{t}</Text></TouchableOpacity>))}</View>}
     </View>

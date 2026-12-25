@@ -13,6 +13,7 @@ import Auth, { Complete } from './src/screens/Auth';
 import Passenger from './src/screens/Passenger';
 import Driver from './src/screens/Driver';
 import Admin from './src/screens/Admin';
+import Dialogs from './src/Dialog';
 import Welcome from './src/screens/Welcome';
 import Follow from './src/screens/Follow';
 import { Mode } from './src/screens/Shared';
@@ -100,7 +101,7 @@ export default function App() {
   useEffect(() => { const off = onPrefs(() => redraw((n) => n + 1)); loadPrefs(); return off; }, []);
   return (
     <SafeAreaProvider>
-      <View style={{ flex: 1, backgroundColor: C.bg }}><StatusBar style="light" />{following ? <Follow token={following} /> : <Root />}<Offline /></View>
+      <View style={{ flex: 1, backgroundColor: C.bg }}><StatusBar style="light" />{following ? <Follow token={following} /> : <Root />}<Offline /><Dialogs /></View>
     </SafeAreaProvider>
   );
 }

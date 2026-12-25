@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { ActivityIndicator, Alert, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { createPix, rpc, supabase } from '../lib/supabase';
+import Week from './Week';
 import PixBox from '../PixBox';
 import { Btn, C, Choice, Icon, Input, money, Page, parseMoney, s, useAction, usePolling, when } from '../ui';
 
@@ -42,13 +43,14 @@ export default function Wallet() {
   const saveKey = () => run(async () => { await rpc('set_pix_key', { p_type: keyType, p_key: key }); setEditKey(false); setKey(''); await load(); });
   return (
     <Page title="Ganhos" top={top}>
+      <Week />
       <View style={s.card}>
         <Text style={s.muted}>{pixKey?.direct ? 'Seu crédito' : 'Seu saldo'}</Text>
         <Text style={[s.price, { fontSize: 36, marginVertical: 0, color: bal < 0 ? C.danger : C.white }]}>{money(bal)}</Text>
         {w.cash_limit != null && <Text style={[s.muted, { marginTop: 8 }]}>{Number(w.cash_limit) > 0
           ? `Seu crédito cobre corridas de até ${money(w.cash_limit)}.` : 'Recarregue para receber corridas.'}</Text>}
         <View style={s.row}>
-          <View style={{ flex: 1 }}><Btn title="Recarregar" secondary={mode === 'out'} onPress={() => open('in')} /></View>
+          <View style={{ flex: 1 }}><Btn title={mode === 'in' ? 'Fechar recarga' : 'Recarregar com Pix'} secondary={mode === 'out'} onPress={() => open('in')} /></View>
           {!pixKey?.direct && <View style={{ flex: 1 }}><Btn title="Sacar" secondary={mode !== 'out'} disabled={waiting || bal < Number(w.min_payout)} onPress={() => open('out')} /></View>}
         </View>
         {mode === 'in' && (pix ? <PixBox pix={pix} /> : <>

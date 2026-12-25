@@ -11,6 +11,7 @@ import { setupNotifications } from '../lib/notify';
 import { almostThere, followRide, metersText, stopFollowing, tellNear, tellNews } from '../lib/acompanha';
 import PixBox from '../PixBox';
 import DirectPix from '../DirectPix';
+import Searching from './Searching';
 import MapScreen from '../MapScreen';
 import SearchScreen, { short } from '../SearchScreen';
 import { useMyPosition } from '../RideMap';
@@ -370,7 +371,6 @@ function ActiveRide({ ride, reload, setMap }) {
       driver: live && [live.lat, live.lng], vehicle: ride.category, focus: ride.status === 'in_progress' ? 'b' : 'a' });
   }, [live?.lat, live?.lng, ride.status, ride.destination_lat, ride.destination_lng, JSON.stringify(near)]);
   const dist = away == null ? '' : away < 1 ? `${Math.max(10, Math.round(away * 100) * 10)} m` : `${away.toFixed(1).replace('.', ',')} km`;
-  const veh = ride.category === 'moto' ? ['moto', 'motos', 'nenhuma moto'] : ['carro', 'carros', 'nenhum carro'];
   const score = contact && (contact.rating ? `★ ${Number(contact.rating).toFixed(1).replace('.', ',')}` : 'novo') + (contact.trips ? ` · ${contact.trips} ${contact.trips === 1 ? 'corrida' : 'corridas'}` : '');
   const move = async (p) => {
     const from = { lat: ride.pickup_lat, lng: ride.pickup_lng }, r = await calcularRota(from, p), km = r.estimada ? null : r.distanciaKm;
@@ -396,6 +396,9 @@ function ActiveRide({ ride, reload, setMap }) {
   // o QR só vale enquanto for o da cobrança aberta
   const showPix = pix && !paid && (!payment || payment.id === pix.id) && new Date(pix.expires_at) > new Date();
 
+  if (ride.status === 'requested') return <Searching {...{ ride, near, waited }} arrive={near?.length ? minutesFor(kmBetween({ lat: ride.pickup_lat, lng: ride.pickup_lng }, near[0])) : null}
+    onCancel={<><Btn title={pack ? 'Cancelar entrega' : 'Cancelar corrida'} secondary disabled={busy} onPress={cancel} /><Text style={[s.note, { textAlign: 'center', marginTop: 4 }]}>Cancelar agora é grátis.</Text></>} />;
+
   return (
     <>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
@@ -404,10 +407,8 @@ function ActiveRide({ ride, reload, setMap }) {
           {ride.status === 'accepted' && !!dist && <Text style={{ color: C.green, fontWeight: '800', fontSize: 16 }}>Chega em cerca de {minutesFor(away)} min · a {dist}</Text>}
           {ride.status === 'in_progress' && !!dist && <Text style={{ color: C.green, fontWeight: '800', fontSize: 16 }}>Faltam cerca de {minutesFor(away)} min · {dist}</Text>}
         </View>
-        {ride.status === 'requested' ? <ActivityIndicator size="large" color={C.ink} /> : <Icon name={pack ? 'package-variant-closed' : ride.category === 'moto' ? 'motorbike' : 'car'} size={40} color={C.ink} />}
+        {<Icon name={pack ? 'package-variant-closed' : ride.category === 'moto' ? 'motorbike' : 'car'} size={40} color={C.ink} />}
       </View>
-      {ride.status === 'requested' && !!near && <Text style={s.muted}>{near.length ? `Chamando ${near.length} ${near.length === 1 ? veh[0] : veh[1]} perto de você. Chega em ~${minutesFor(kmBetween({ lat: ride.pickup_lat, lng: ride.pickup_lng }, near[0]))} min.`
-        : `No momento, ${veh[2]} por perto. Avisamos quem ficar online.`} Procurando até {String(ring).replace('.', ',')} km · faltam {Math.max(0, 60 - waited)} s</Text>}
       {!!said && !!contact && ['accepted', 'arrived'].includes(ride.status) && <View accessibilityLiveRegion="polite" style={[s.card, { flexDirection: 'row', alignItems: 'center', gap: 12, borderColor: C.ink, borderWidth: 1.5, marginTop: 10 }]}>
         <Icon name="message-text" color={C.ink} />
         <View style={{ flex: 1 }}><Text style={{ color: C.muted }}>{contact.name.split(' ')[0]} avisou</Text><Text style={{ color: C.white, fontWeight: '800', fontSize: 17, marginTop: 1 }}>{said}</Text></View>
@@ -427,6 +428,7 @@ function ActiveRide({ ride, reload, setMap }) {
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 8 }}>
           {photo ? <Image source={{ uri: photo }} accessibilityLabel="Foto do motorista" style={{ width: 64, height: 64, borderRadius: 32, backgroundColor: C.panel }} /> : <View style={{ width: 64, height: 64, borderRadius: 32, backgroundColor: C.circle, alignItems: 'center', justifyContent: 'center' }}><Icon name="account" size={34} /></View>}
           <View style={{ flex: 1 }}><Text style={{ color: C.white, fontWeight: '800', fontSize: 17 }}>{contact.name || 'Motorista'}</Text><Text style={{ color: C.muted }}>{score}</Text>{!!contact.praise?.length && <Text style={{ color: C.gold, marginTop: 2 }}>{contact.praise.join(' · ')}</Text>}</View></View>
+        <QuickChat compact ride={ride} contact={contact} photo={photo} from="Mensagem do motorista" title="Avisar o motorista" onLast={setSaid} options={ride.status === 'in_progress' ? [] : ['Estou descendo', 'Estou na frente', 'Estou de camisa clara', 'Estou de camisa escura', 'Me espera 2 minutos', 'Não estou te achando']} />
         <View style={[s.card, { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }]}><Text style={{ color: C.white, flex: 1 }}>{contact.vehicle_model}</Text>
           <Text style={{ color: '#111', backgroundColor: '#fff', borderWidth: 1, borderColor: '#8a8a8a', borderRadius: 6, paddingHorizontal: 10, paddingVertical: 4, fontWeight: '900', fontSize: 18, letterSpacing: 1.5 }}>{contact.plate}</Text></View>
         {ride.status !== 'in_progress' && <View style={[s.card, { flexDirection: 'row', alignItems: 'center', gap: 12, borderColor: C.green }]}><Text style={{ color: C.white, flex: 1 }}>{pack ? 'Confira a placa, entregue o pacote e fale este código ao motorista:' : 'Confira a placa e fale este código ao motorista para começar:'}</Text>
@@ -435,7 +437,6 @@ function ActiveRide({ ride, reload, setMap }) {
         <TouchableOpacity accessibilityRole="button" onPress={() => Linking.openURL('tel:190')} style={{ flexDirection: 'row', gap: 10, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: C.danger, borderRadius: 16, paddingVertical: 11, marginVertical: 6 }}><Icon name="phone-alert" color={C.danger} /><Text style={{ color: C.white, fontWeight: '800' }}>Emergência: ligar 190</Text></TouchableOpacity>
         {!!contact.phone && <Btn title="Ligar para o motorista" secondary onPress={() => Linking.openURL('tel:' + contact.phone)} />}
       </>}
-      {!!contact && <QuickChat ride={ride} contact={contact} photo={photo} from="Mensagem do motorista" title="Avisar o motorista" onLast={setSaid} options={ride.status === 'in_progress' ? [] : ['Estou descendo', 'Estou na frente', 'Estou de camisa clara', 'Estou de camisa escura', 'Me espera 2 minutos', 'Não estou te achando']} />}
       {!!contact && 'new_dest_fare' in ride && (ride.new_dest_fare != null
         ? <View style={s.card}><Text style={s.bold}>Novo destino: {ride.new_dest_text.split(',')[0]}, {money(ride.new_dest_fare)}</Text><Text style={s.muted}>Esperando o motorista aceitar. Até lá, vale o destino antigo.</Text>
           <Btn title="Desistir da mudança" secondary disabled={busy} onPress={() => run(async () => { await rpc('answer_new_destination', { p_ride: ride.id, p_ok: false }); await reload(); })} /></View>
