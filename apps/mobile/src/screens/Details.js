@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, Image, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, Image, View } from 'react-native';
+import { Text } from '../Texto';
 import { TouchableOpacity } from '../Toque';
 import { getPhoto, SELFIE } from '../lib/foto';
 import { photoUrl, rpc, supabase, uploadDocument } from '../lib/supabase';

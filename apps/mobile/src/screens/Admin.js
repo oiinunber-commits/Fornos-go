@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, Linking, Modal, Switch, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, Linking, Modal, Switch, View } from 'react-native';
+import { Text } from '../Texto';
 import { TouchableOpacity } from '../Toque';
 import * as Clipboard from 'expo-clipboard';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';

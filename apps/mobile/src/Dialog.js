@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { Alert, Modal, Text, TouchableOpacity as Base, View } from 'react-native';
+import { Alert, Modal, TouchableOpacity as Base, View } from 'react-native';
+import { Text } from './Texto';
 import { TouchableOpacity } from './Toque';
 import { C, Icon } from './ui';
 

@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
-import { Alert, Image, Linking, Modal, ScrollView, Text, useWindowDimensions, View } from 'react-native';
+import { Alert, Image, Linking, Modal, ScrollView, useWindowDimensions, View } from 'react-native';
+import { Text } from '../Texto';
 import { TouchableOpacity } from '../Toque';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { deleteAccount, photoUrl, rpc, supabase, uploadDocument } from '../lib/supabase';

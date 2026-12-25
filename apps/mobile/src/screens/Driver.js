@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, Image, Linking, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, Image, Linking, View } from 'react-native';
+import { Text } from '../Texto';
 import { TouchableOpacity } from '../Toque';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { getPhoto, SELFIE } from '../lib/foto';

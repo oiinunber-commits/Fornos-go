@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { Modal, ScrollView, Text, useWindowDimensions, View } from 'react-native';
+import { Modal, ScrollView, useWindowDimensions, View } from 'react-native';
+import { Text } from '../Texto';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import SearchScreen from '../SearchScreen';
 import { Back, Logo, Orbit, Row, Sky, StarButton, Title } from '../Space';

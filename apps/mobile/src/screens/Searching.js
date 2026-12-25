@@ -1,36 +1,28 @@
 import React, { useEffect, useRef } from 'react';
-import { Animated, Easing, Image, Platform, Text, View } from 'react-native';
-import { Title } from '../Space';
-import { ART, C, Icon, money } from '../ui';
+import { Animated, View } from 'react-native';
+import { Text } from '../Texto';
+import { C, Icon, money } from '../ui';
 
 const TOTAL = 60;
-/** Procurando motorista: o radar pulsa em volta do veículo e a barra mostra quanto falta. */
+/** Procurando: a estrela pulsa no mapa e as frases acompanham a busca de verdade, que abre de 1,5 para 3 e 5 km. */
 export default function Searching({ ride, near, waited, arrive, onCancel }) {
-  const go = useRef(new Animated.Value(0)).current, pack = ride.ride_deliveries;
-  useEffect(() => { const a = Animated.loop(Animated.timing(go, { toValue: 1, duration: 2600, easing: Easing.linear, useNativeDriver: Platform.OS !== 'web' })); a.start(); return () => a.stop(); }, []);
-  const left = Math.max(0, TOTAL - waited), n = near?.length || 0, one = ride.category === 'car' ? 'carro' : 'moto';
-  const stop = (icon, color, text) => <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}><Icon name={icon} color={color} /><Text numberOfLines={1} style={{ flex: 1, color: C.white, fontSize: 16, fontWeight: '700' }}>{text.split(',')[0]}</Text></View>;
+  const pack = ride.ride_deliveries, n = near?.length || 0, one = ride.category === 'car' ? 'carro' : 'moto', fade = useRef(new Animated.Value(1)).current;
+  const title = waited < 4 ? 'Enviando seu sinal' : waited < 15 ? 'Procurando sua estrela' : waited < 35 ? 'Ampliando a órbita para 3 km' : 'Ampliando a órbita para 5 km';
+  const tips = [pack ? 'Assim que aceitarem, você vê quem vai buscar o pacote.' : 'Assim que aceitarem, você vê a foto e a placa.', `O preço já está combinado: ${money(ride.estimated_fare)}.`, 'Quem acender a estrela agora recebe seu pedido na hora.'];
+  const text = n ? (Math.floor(waited / 6) % 2 ? tips[Math.floor(waited / 12) % 2] : `Chamando ${n} ${one}${n > 1 ? 's' : ''}. ${one === 'carro' ? 'O' : 'A'} mais perto está a ~${arrive} min.`) : tips[Math.floor(waited / 6) % 3];
+  useEffect(() => { fade.setValue(0); Animated.timing(fade, { toValue: 1, duration: 450, useNativeDriver: false }).start(); }, [title, text]);
+  const stop = (icon, color, t) => <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}><Icon name={icon} color={color} size={18} /><Text numberOfLines={1} style={{ flex: 1, color: C.white, fontSize: 15, fontWeight: '600' }}>{t.split(',')[0]}</Text></View>;
   return (
     <View>
-      <View style={{ height: 236, marginHorizontal: -16, marginTop: -16, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
-        <Image source={ART.radar} fadeDuration={0} style={{ width: 236, height: 236 }} />
-        {[0, 1, 2].map((i) => { const wave = Animated.modulo(Animated.add(go, i / 3), 1); return (
-          <Animated.View key={i} style={{ position: 'absolute', width: 230, height: 230, borderRadius: 115, borderWidth: 1.5, borderColor: '#ffdf8a', opacity: wave.interpolate({ inputRange: [0, 0.3, 1], outputRange: [0, 0.8, 0] }), transform: [{ scale: wave.interpolate({ inputRange: [0, 1], outputRange: [0.1, 1.2] }) }] }} />); })}
+      <Animated.View accessibilityLiveRegion="polite" style={{ opacity: fade, minHeight: 74, justifyContent: 'center' }}>
+        <Text numberOfLines={1} adjustsFontSizeToFit style={{ color: C.white, fontSize: 21, fontWeight: '700', letterSpacing: -0.5, textAlign: 'center' }}>{title}</Text>
+        <Text style={{ color: C.muted, fontSize: 15, lineHeight: 21, textAlign: 'center', marginTop: 4 }}>{text}</Text>
+      </Animated.View>
+      <View accessibilityLabel="Busca em andamento" style={{ height: 4, borderRadius: 2, backgroundColor: C.chip, overflow: 'hidden', marginTop: 10, marginBottom: 14 }}><View style={{ width: `${Math.min(100, (waited / TOTAL) * 100)}%`, height: 4, borderRadius: 2, backgroundColor: C.gold }} /></View>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, backgroundColor: C.panel, borderRadius: 24, borderWidth: 1, borderColor: C.secondLine, padding: 14, marginBottom: 6 }}>
+        <View style={{ flex: 1, gap: 8 }}>{stop('circle-slice-8', C.white, ride.origin_text)}{stop('star-four-points', C.gold, ride.destination_text)}</View>
+        <View style={{ borderLeftWidth: 1, borderColor: C.edge, paddingLeft: 14, alignItems: 'flex-end' }}><Text style={{ color: C.white, fontSize: 20, fontWeight: '800' }}>{money(ride.estimated_fare)}</Text><Text style={{ color: C.muted, fontSize: 13, marginTop: 2 }}>{ride.payment_method === 'pix' ? 'Pix' : ride.change_for ? `Troco p/ ${money(ride.change_for)}` : 'Dinheiro'}</Text></View>
       </View>
-      <Title size={27} note={pack ? 'Procurando entregador' : 'Procurando motorista'}>Procurando sua estrela.</Title>
-      <Text style={{ color: C.muted, fontSize: 15, lineHeight: 21, textAlign: 'center', marginTop: 4 }}>{near == null ? ' ' : n ? `Chamando ${n} ${one}${n > 1 ? 's' : ''} perto de você. Chega em ~${arrive} min.` : `${one === 'moto' ? 'Nenhuma moto online' : 'Nenhum carro online'} agora. Se alguém entrar, recebe o seu pedido na hora.`}</Text>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 16, marginBottom: 14 }}>
-        <View style={{ flex: 1, height: 8, borderRadius: 4, backgroundColor: C.chip, overflow: 'hidden' }}><View style={{ width: `${(left / TOTAL) * 100}%`, height: 8, borderRadius: 4, backgroundColor: C.red }} /></View>
-        <Text accessibilityLabel={`Faltam ${left} segundos`} style={{ color: C.white, fontWeight: '800', minWidth: 46, textAlign: 'right' }}>00:{String(left).padStart(2, '0')}</Text>
-      </View>
-      <View style={{ backgroundColor: C.panel, borderRadius: 20, borderWidth: 1, borderColor: C.line, padding: 16, gap: 12 }}>
-        {stop('circle-slice-8', C.white, ride.origin_text)}{stop('star-four-points', C.gold, ride.destination_text)}
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', borderTopWidth: 1, borderColor: C.edge, paddingTop: 12 }}>
-          <Text style={{ color: C.white, fontSize: 24, fontWeight: '900' }}>{money(ride.estimated_fare)}</Text>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 7, backgroundColor: C.chip, borderRadius: 12, paddingVertical: 7, paddingHorizontal: 12 }}><Icon name={ride.payment_method === 'pix' ? 'qrcode' : 'cash'} size={18} color={C.green} /><Text style={{ color: C.white, fontWeight: '700' }}>{ride.payment_method === 'pix' ? 'Pix' : ride.change_for ? `Troco p/ ${money(ride.change_for)}` : 'Dinheiro'}</Text></View>
-        </View>
-      </View>
-      {!!pack && <Text style={{ color: C.muted, marginTop: 10, textAlign: 'center' }}>{pack.item}, para {pack.receiver_name}</Text>}
       {onCancel}
     </View>
   );

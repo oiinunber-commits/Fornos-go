@@ -1,5 +1,6 @@
 import React, { useEffect, useRef } from 'react';
-import { Animated, Easing, Image, Platform, Text, View } from 'react-native';
+import { Animated, Easing, Image, Platform, View } from 'react-native';
+import { Text } from './Texto';
 import { TouchableOpacity } from './Toque';
 import { ART, C, Icon } from './ui';
 

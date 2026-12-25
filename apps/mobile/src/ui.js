@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Alert, Animated, Easing, Image, KeyboardAvoidingView, Modal, PanResponder, Platform, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
+import { Alert, Animated, Easing, Image, KeyboardAvoidingView, Modal, PanResponder, Platform, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Text, TextInput } from './Texto';
 import { TouchableOpacity } from './Toque';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
@@ -8,7 +9,7 @@ import { C, s } from './theme';
 
 export { C, s };
 const LOGOS = [require('../assets/logo.png'), require('../assets/logo-claro.png')];
-export const ART = { radar: require('../assets/radar.webp'), dim: require('../assets/apagada.webp'), lit: require('../assets/acesa.webp'), energy: require('../assets/energia.webp'), sky: require('../assets/ceu.webp'), galaxy: require('../assets/galaxia.webp'), box: require('../assets/caixa.webp'), meet: require('../assets/encontro.webp'), shield: require('../assets/escudo.webp'), ring: require('../assets/orbita.webp'), planet: require('../assets/planeta.webp'), sun: require('../assets/sol.png'), star: require('../assets/estrela.png'), route: require('../assets/rota.webp'), moto: require('../assets/moto.png'), car: require('../assets/carro.png'), delivery: require('../assets/pacote.png'), opening: require('../assets/abertura.jpg'), get logoDark() { return LOGOS[0]; }, get logo() { return C.light ? LOGOS[1] : LOGOS[0]; }, start: require('../assets/fundo-inicio.webp') };
+export const ART = { dim: require('../assets/apagada.webp'), lit: require('../assets/acesa.webp'), energy: require('../assets/energia.webp'), sky: require('../assets/ceu.webp'), galaxy: require('../assets/galaxia.webp'), box: require('../assets/caixa.webp'), meet: require('../assets/encontro.webp'), shield: require('../assets/escudo.webp'), ring: require('../assets/orbita.webp'), planet: require('../assets/planeta.webp'), sun: require('../assets/sol.png'), star: require('../assets/estrela.png'), route: require('../assets/rota.webp'), moto: require('../assets/moto.png'), car: require('../assets/carro.png'), delivery: require('../assets/pacote.png'), opening: require('../assets/abertura.jpg'), get logoDark() { return LOGOS[0]; }, get logo() { return C.light ? LOGOS[1] : LOGOS[0]; }, start: require('../assets/fundo-inicio.webp') };
 /** "EVANDERSOM SILVA" vira "Evandersom". */
 export const firstName = (n) => { const w = (n || '').trim().split(/\s+/)[0]; return w && w.charAt(0).toUpperCase() + w.slice(1).toLowerCase(); };
 export const money = (n) => 'R$ ' + Number(n || 0).toFixed(2).replace('.', ',');

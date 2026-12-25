@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { ActivityIndicator, Alert, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, View } from 'react-native';
+import { Text } from '../Texto';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { createPix, rpc, supabase } from '../lib/supabase';
 import { Orbit, Title } from '../Space';

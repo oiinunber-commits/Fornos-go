@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { Alert, BackHandler, Image, Linking, Modal, Platform, ScrollView, Text, TextInput, useWindowDimensions, View } from 'react-native';
+import { Alert, BackHandler, Image, Linking, Modal, Platform, ScrollView, useWindowDimensions, View } from 'react-native';
+import { Text, TextInput } from '../Texto';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { TouchableOpacity } from '../Toque';
 import { googleEnabled, rpc, signInWithGoogle, supabase } from '../lib/supabase';

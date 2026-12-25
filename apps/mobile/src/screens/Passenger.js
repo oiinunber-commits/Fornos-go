@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, BackHandler, Image, Linking, Modal, ScrollView, Share, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, BackHandler, Image, Linking, Modal, ScrollView, Share, View } from 'react-native';
+import { Text } from '../Texto';
 import { TouchableOpacity } from '../Toque';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -140,8 +141,17 @@ function NewRide({ userId, name, me, city, recents, favorites, target, center, s
 
   useEffect(() => {
     setMap(picking ? { picking: true, center: pair(picking === 'from' ? from || here || city : to || from || here || city) }
-      : { pickup: pair(from), dest: pair(to), nearby: to ? [] : nearby });
+      : { pickup: pair(from), dest: pair(to), nearby: to ? [] : nearby, ...(!to && from ? { aim: true, aimTitle: 'Buscar aqui', aimText: from.text.split(',')[0] } : {}) });
   }, [picking, from, to, nearby]);
+  // sem destino, a estrela fica no meio do mapa: arrastou e soltou, é ali que o motorista busca
+  const born = useRef(Date.now());
+  useEffect(() => {
+    if (!center?.hand || picking || to || center.at < born.current) return;
+    const { lat, lng } = center; setFrom({ lat, lng, text: 'Procurando endereço…', chosen: true });
+    let alive = true;
+    const t = setTimeout(() => describe({ lat, lng }).then((text) => alive && setFrom((f) => (f?.lat === lat && f.lng === lng ? { ...f, text } : f))), 350);
+    return () => { alive = false; clearTimeout(t); };
+  }, [center]);
   useEffect(() => {
     if (!picking || !center) return;
     setPinText('Procurando endereço…');
@@ -181,7 +191,7 @@ function NewRide({ userId, name, me, city, recents, favorites, target, center, s
     if (parcel && (pack.name.trim().length < 2 || pack.phone.replace(/\D/g, '').length < 10)) throw new Error('Informe o nome e o telefone com DDD de quem vai receber');
     if (!parcel && other && (other.name.trim().length < 2 || other.phone.replace(/\D/g, '').length < 10)) throw new Error('Informe o nome e o telefone com DDD de quem vai');
     try {
-      const place = { p_origin_text: from.text, p_destination_text: to.text, p_payment_method: payment, p_pickup_lat: from.lat, p_pickup_lng: from.lng, p_dest_lat: to.lat, p_dest_lng: to.lng, p_expected_fare: q.fare };
+      const place = { p_origin_text: from.text.startsWith('Procurando') ? 'Ponto no mapa' : from.text, p_destination_text: to.text, p_payment_method: payment, p_pickup_lat: from.lat, p_pickup_lng: from.lng, p_dest_lat: to.lat, p_dest_lng: to.lng, p_expected_fare: q.fare };
       if (parcel) await rpc('request_delivery', { ...place, p_item: pack.item, p_receiver_name: pack.name, p_receiver_phone: pack.phone, p_payer: pack.payer, p_route_km: quote.km, p_change_for: payment === 'cash' && change ? change : null });
       else await rpcPlus('request_ride', { ...place, p_category: category },
         { p_route_km: quote.km, p_change_for: payment === 'cash' && change ? change : null, p_rider_name: other?.name || null, p_rider_phone: other?.phone || null });
@@ -376,10 +386,10 @@ function ActiveRide({ ride, reload, setMap }) {
   const cancel = () => setLeaving(true);
   const leave = leaving && <Cancel who={ride.status === 'requested' ? 'waiting' : 'passenger'} arrived={ride.status === 'arrived'} fee={charged ? fee : 0} pack={!!pack} busy={busy} onConfirm={(t) => drop('Passageiro: ' + t)} onClose={() => setLeaving(false)} />;
   useEffect(() => {
-    if (ride.status === 'requested') return setMap({ searching: true, pickup: [ride.pickup_lat, ride.pickup_lng], nearby: near });
+    if (ride.status === 'requested') return setMap({ searching: true, zoom: waited < 15 ? 15.2 : waited < 35 ? 14.5 : 13.9, pickup: [ride.pickup_lat, ride.pickup_lng], nearby: near });
     setMap({ pickup: [ride.pickup_lat, ride.pickup_lng], dest: [ride.destination_lat, ride.destination_lng],
       driver: live && [live.lat, live.lng], vehicle: ride.category, focus: ride.status === 'in_progress' ? 'b' : 'a' });
-  }, [live?.lat, live?.lng, ride.status, ride.destination_lat, ride.destination_lng, JSON.stringify(near)]);
+  }, [live?.lat, live?.lng, ride.status, ride.destination_lat, ride.destination_lng, JSON.stringify(near), waited < 15, waited < 35]);
   const dist = away == null ? '' : away < 1 ? `${Math.max(10, Math.round(away * 100) * 10)} m` : `${away.toFixed(1).replace('.', ',')} km`;
   const score = contact && (contact.rating ? `★ ${Number(contact.rating).toFixed(1).replace('.', ',')}` : 'novo') + (contact.trips ? ` · ${contact.trips} ${contact.trips === 1 ? 'corrida' : 'corridas'}` : '');
   const move = async (p) => {

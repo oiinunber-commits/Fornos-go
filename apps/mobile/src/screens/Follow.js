@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { Image, Linking, Text, View } from 'react-native';
+import { Image, Linking, View } from 'react-native';
+import { Text } from '../Texto';
 import { supabase } from '../lib/supabase';
 import MapScreen from '../MapScreen';
 import { ART, Btn, C, Icon, keep, s, usePolling } from '../ui';

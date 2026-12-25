@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
+import { Text } from '../Texto';
 import { TouchableOpacity } from '../Toque';
 import { rpc } from '../lib/supabase';
 import { HOME_CITY, prefs, setPrefs } from '../theme';

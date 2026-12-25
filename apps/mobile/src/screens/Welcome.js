@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { BackHandler, Image, PanResponder, ScrollView, Text, useWindowDimensions, View } from 'react-native';
+import { BackHandler, Image, PanResponder, ScrollView, useWindowDimensions, View } from 'react-native';
+import { Text } from '../Texto';
 import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { TouchableOpacity } from '../Toque';

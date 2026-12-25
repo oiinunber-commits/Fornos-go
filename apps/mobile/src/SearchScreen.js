@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Linking, ScrollView, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Linking, ScrollView, View } from 'react-native';
+import { Text, TextInput } from './Texto';
 import { TouchableOpacity } from './Toque';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { searchPlaces } from './lib/places';

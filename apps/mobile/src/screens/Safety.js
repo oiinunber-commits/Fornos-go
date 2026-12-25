@@ -1,5 +1,6 @@
 import React from 'react';
-import { Linking, Modal, ScrollView, Text, useWindowDimensions, View } from 'react-native';
+import { Linking, Modal, ScrollView, useWindowDimensions, View } from 'react-native';
+import { Text } from '../Texto';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Back, Logo, Orbit, Row, Sky, Title } from '../Space';
 import { Bar, Btn, C } from '../ui';

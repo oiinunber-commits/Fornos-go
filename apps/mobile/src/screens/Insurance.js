@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { Alert, Text } from 'react-native';
+import { Alert } from 'react-native';
+import { Text } from '../Texto';
 import * as DocumentPicker from 'expo-document-picker';
 import { rpc, uploadDocument } from '../lib/supabase';
 import { Btn, C, Input, PlaceRow, s, Sheet, useAction } from '../ui';

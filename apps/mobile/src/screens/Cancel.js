@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { Image, Modal, ScrollView, Text, View } from 'react-native';
+import { Image, Modal, ScrollView, View } from 'react-native';
+import { Text } from '../Texto';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { TouchableOpacity } from '../Toque';
 import { ART, Bar, Btn, C, money } from '../ui';

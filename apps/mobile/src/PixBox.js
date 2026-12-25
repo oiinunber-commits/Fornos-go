@@ -1,5 +1,6 @@
 import React from 'react';
-import { Alert, Image, Text } from 'react-native';
+import { Alert, Image } from 'react-native';
+import { Text } from './Texto';
 import * as Clipboard from 'expo-clipboard';
 import { Btn, s } from './ui';
 

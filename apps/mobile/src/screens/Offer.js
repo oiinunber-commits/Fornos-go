@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { Modal, ScrollView, Text, useWindowDimensions, View } from 'react-native';
+import { Modal, ScrollView, useWindowDimensions, View } from 'react-native';
+import { Text } from '../Texto';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { minutesFor } from '../lib/places';
 import { nomeCerto, startOf } from '../lib/pontos';

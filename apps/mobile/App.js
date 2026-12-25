@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { Alert, Image, Linking, Platform, Text, View } from 'react-native';
+import { Alert, Image, Linking, Platform, View } from 'react-native';
+import { Text } from './src/Texto';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { rpc, savedSession, supabase } from './src/lib/supabase';

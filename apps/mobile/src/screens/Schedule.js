@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { Alert, Image, Modal, ScrollView, Text, View } from 'react-native';
+import { Alert, Image, Modal, ScrollView, View } from 'react-native';
+import { Text } from '../Texto';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { TouchableOpacity } from '../Toque';
 import SearchScreen from '../SearchScreen';
