@@ -24,8 +24,8 @@ const Field = ({ icon, right, ...props }) => (
     <Icon name={icon} color={C.muted} /><TextInput placeholderTextColor={C.hint} {...props} style={{ flex: 1, minWidth: 0, color: C.white, fontSize: 16, paddingVertical: 15, paddingHorizontal: 12, outlineStyle: Platform.OS === 'web' ? 'none' : undefined }} />{right}
   </View>);
 
-export default function Auth({ start = false, onBack }) {
-  const [signup, setSignup] = useState(start), [see, setSee] = useState(false);
+export default function Auth({ start = null, onBack }) {
+  const [signup, setSignup] = useState(!!start), [see, setSee] = useState(false);
   const { width, height } = useWindowDimensions(), { top, bottom } = useSafeAreaInsets(), tall = signup ? 150 : Math.min(width * 0.72, height * 0.36);
   const [f, setF] = useState({ name: '', phone: '', birth: '', email: '', password: '' });
   const [busy, run] = useAction(), [google, setGoogle] = useState(false), [wait, setWait] = useState(false);
@@ -65,8 +65,8 @@ export default function Auth({ start = false, onBack }) {
       <Image source={ART.login} accessibilityLabel="FORNOS GO" resizeMode="cover" fadeDuration={0} style={{ width, height: tall, backgroundColor: C.light ? '#141417' : undefined }} />
       <TouchableOpacity accessibilityRole="button" accessibilityLabel="Voltar" onPress={onBack} style={{ position: 'absolute', top: top + 8, left: 12, width: 44, height: 44, borderRadius: 22, backgroundColor: '#000a', alignItems: 'center', justifyContent: 'center' }}><Icon name="arrow-left" color="#fff" /></TouchableOpacity>
       <View style={{ width: '100%', maxWidth: 480, alignSelf: 'center', paddingHorizontal: 22, paddingBottom: bottom + 24, marginTop: C.light ? 14 : -8 }}>
-      <Text style={{ color: C.white, fontSize: 26, fontWeight: '800', textAlign: 'center' }}>{signup ? 'Crie sua conta' : 'Entre na sua conta'}</Text>
-      <Text style={{ color: C.muted, fontSize: 15, textAlign: 'center', marginTop: 4, marginBottom: 16 }}>{signup ? 'Uma conta só, para pedir e para dirigir.' : 'Moto, carro e entrega na sua cidade.'}</Text>
+      <Text style={{ color: C.white, fontSize: 26, fontWeight: '800', textAlign: 'center' }}>{signup ? (start === 'driver' ? 'Conta de motorista' : start === 'passenger' ? 'Conta de cliente' : 'Crie sua conta') : 'Entre na sua conta'}</Text>
+      <Text style={{ color: C.muted, fontSize: 15, textAlign: 'center', marginTop: 4, marginBottom: 16 }}>{signup ? (start === 'driver' ? 'Primeiro crie a conta. Depois mande os dados da moto ou do carro.' : start === 'passenger' ? 'Para pedir moto, carro e entrega.' : 'Uma conta só, para pedir e para dirigir.') : 'Moto, carro e entrega na sua cidade.'}</Text>
       {signup && <>
         <Field icon="account-outline" placeholder="Nome completo" value={f.name} onChangeText={set('name')} />
         <Field icon="phone-outline" placeholder="Telefone com DDD" keyboardType="phone-pad" value={f.phone} onChangeText={set('phone')} />

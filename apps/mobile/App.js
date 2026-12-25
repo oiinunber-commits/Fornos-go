@@ -39,8 +39,8 @@ function Root() {
     old ? setProfile((p) => p || JSON.parse(old)) : setFailed(true);
   };
   useEffect(() => { setProfile(null); setMode(null); if (userId) { load(); (async () => {
-    const wants = Platform.OS !== 'web' && (await AsyncStorage.getItem('quer-dirigir')) === '1';
-    if (wants) { await AsyncStorage.setItem('quer-dirigir', ''); await AsyncStorage.setItem('modo-' + userId, 'driver'); }
+    const wants = await AsyncStorage.getItem('quer-dirigir'); // o que tocou nas boas-vindas
+    if (wants) { await AsyncStorage.setItem('quer-dirigir', ''); await AsyncStorage.setItem('modo-' + userId, wants === '0' || Platform.OS === 'web' ? 'passenger' : 'driver'); }
     const m = await AsyncStorage.getItem('modo-' + userId); setMode((x) => x || m);
   })().catch(() => {}); } }, [userId]);
   const changeMode = async (to) => {
@@ -61,12 +61,12 @@ function Root() {
     await supabase.auth.signOut({ scope: 'local' });
   };
   // sem conta aberta, começa sempre pelas boas-vindas. Quem escolhe dirigir já entra no cadastro de motorista depois de criar a conta
-  const [first, setFirst] = useState(true), [start, setStart] = useState(false);
+  const [first, setFirst] = useState(true), [start, setStart] = useState(null);
   useEffect(() => { if (userId) setFirst(true); }, [userId]); // ao sair da conta, volta para as boas-vindas
   const choose = (what) => {
     if (what === 'driver' && Platform.OS === 'web') return Alert.alert('Motorista só no Android', 'No iPhone dá para pedir corridas. Para dirigir, instale o aplicativo em um celular Android.');
-    AsyncStorage.setItem('quer-dirigir', what === 'driver' ? '1' : '').catch(() => {});
-    setStart(what !== 'login'); setFirst(false);
+    AsyncStorage.setItem('quer-dirigir', what === 'driver' ? '1' : what === 'passenger' ? '0' : '').catch(() => {});
+    setStart(what === 'login' ? null : what); setFirst(false);
   };
   const support = async () => {
     const { data } = await supabase.from('platform_settings').select('support_whatsapp').single();
