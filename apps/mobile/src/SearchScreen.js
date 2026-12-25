@@ -41,7 +41,7 @@ export default function SearchScreen({ field, near, recents, favorites, onPick, 
             detail={[p.km != null && `${p.km < 10 ? p.km.toFixed(1).replace('.', ',') : Math.round(p.km)} km`, p.detail].filter(Boolean).join(' · ')}
             onPress={() => onPick({ lat: p.lat, lng: p.lng, text: [p.title, p.detail].filter(Boolean).join(', ').slice(0, 300) })} />)}
           {!list.length && !loading && <Text style={[s.muted, { marginTop: 16 }]}>{field === 'city' ? `Não achei "${text.trim()}". Escreva o nome da cidade e o estado.` : `Não achei "${text.trim()}" na sua cidade. Tente a rua e o número.`}</Text>}
-          {!loading && field !== 'city' && !!support && <PlaceRow icon="store-plus" title="Não apareceu o lugar?" detail="Avise no WhatsApp e a gente coloca" onPress={() => Linking.openURL(`https://wa.me/${support}?text=${encodeURIComponent(`Falta este lugar no FORNOS GO: ${text.trim()}. Fica na rua: `)}`)} />}
+          {!loading && field !== 'city' && !!support && <PlaceRow icon="store-plus" title="Não apareceu o lugar?" detail="Avise no WhatsApp e a gente coloca" onPress={() => Linking.openURL(`https://wa.me/${support}?text=${encodeURIComponent(`Falta este lugar no AEL: ${text.trim()}. Fica na rua: `)}`)} />}
           {!loading && field === 'to' && !!onMap && <PlaceRow icon="map-marker-radius" title="Mostrar no mapa" detail="Se não achar pelo nome nem pela rua" onPress={onMap} />}
         </> : <>{favorites.map(saved('star'))}{recents.map(saved('history'))}{(field === 'city' ? [] : landmarks(near)).map((p) => saved(p.icon)(p))}</>}
       </ScrollView>

@@ -8,7 +8,7 @@ import { C, s } from './theme';
 
 export { C, s };
 const LOGOS = [require('../assets/logo.png'), require('../assets/logo-claro.png')];
-export const ART = { moto: require('../assets/moto.png'), car: require('../assets/carro.png'), delivery: require('../assets/pacote.png'), opening: require('../assets/abertura.jpg'), login: require('../assets/login.webp'), person: require('../assets/passageira.webp'), rider: require('../assets/motociclista.webp'), get logoDark() { return LOGOS[0]; }, get logo() { return C.light ? LOGOS[1] : LOGOS[0]; }, night: require('../assets/noite.png'), sign: require('../assets/letreiro.png'), start: require('../assets/fundo-inicio.webp') };
+export const ART = { star: require('../assets/estrela.png'), route: require('../assets/rota.webp'), moto: require('../assets/moto.png'), car: require('../assets/carro.png'), delivery: require('../assets/pacote.png'), opening: require('../assets/abertura.jpg'), login: require('../assets/login.webp'), person: require('../assets/passageira.webp'), rider: require('../assets/motociclista.webp'), get logoDark() { return LOGOS[0]; }, get logo() { return C.light ? LOGOS[1] : LOGOS[0]; }, night: require('../assets/noite.png'), sign: require('../assets/letreiro.png'), start: require('../assets/fundo-inicio.webp') };
 /** "EVANDERSOM SILVA" vira "Evandersom". */
 export const firstName = (n) => { const w = (n || '').trim().split(/\s+/)[0]; return w && w.charAt(0).toUpperCase() + w.slice(1).toLowerCase(); };
 export const money = (n) => 'R$ ' + Number(n || 0).toFixed(2).replace('.', ',');
@@ -58,10 +58,10 @@ export function Connecting() {
   useEffect(() => { const spin = Animated.loop(Animated.timing(turn, { toValue: 1, duration: 1000, easing: Easing.linear, useNativeDriver: Platform.OS !== 'web' })); spin.start(); return () => spin.stop(); }, []);
   return (
     <View style={{ flex: 1, backgroundColor: '#020203', overflow: 'hidden' }}>
-      <Image source={ART.opening} accessibilityLabel="FORNOS GO" resizeMode="cover" fadeDuration={0} style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%' }} />
+      <Image source={ART.opening} accessibilityLabel="AEL" resizeMode="cover" fadeDuration={0} style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%' }} />
       <View style={{ position: 'absolute', left: 0, right: 0, top: height * 0.932, alignItems: 'center', gap: 4, paddingHorizontal: 20 }}>
         <View accessibilityLabel="Carregando" style={{ width: 190, height: 5, borderRadius: 3, backgroundColor: '#ffffff24', overflow: 'hidden', marginVertical: 8 }}>
-          <Animated.View style={{ width: 80, height: 5, borderRadius: 3, backgroundColor: '#ff1628', transform: [{ translateX: turn.interpolate({ inputRange: [0, 1], outputRange: [-80, 190] }) }] }} />
+          <Animated.View style={{ width: 80, height: 5, borderRadius: 3, backgroundColor: '#faf1e4', transform: [{ translateX: turn.interpolate({ inputRange: [0, 1], outputRange: [-80, 190] }) }] }} />
         </View>
         {slow && <Text accessibilityLiveRegion="polite" numberOfLines={1} style={{ color: '#fff', fontSize: 13, fontWeight: '600', textAlign: 'center' }}>Ainda conectando… Confira a sua internet</Text>}
       </View>
@@ -94,11 +94,12 @@ export function Sheet({ title, onClose, children }) {
     </Modal>
   );
 }
-export function Btn({ title, onPress, secondary, disabled, big }) {
+export function Btn({ title, onPress, secondary, disabled, big, arrow, glow }) {
   return (
     <TouchableOpacity accessibilityRole="button" onPress={onPress} disabled={disabled}
-      style={[s.btn, big && { padding: 22 }, secondary && s.secondary, disabled && { opacity: 0.5 }]}>
+      style={[s.btn, big && { padding: 22 }, secondary && s.secondary, glow && { boxShadow: '0 0 20px #f6ead677' }, disabled && { opacity: 0.5 }]}>
       <Text style={[s.btnText, { textAlign: 'center' }, secondary && { color: C.white }, big && { fontSize: 20 }]}>{title}</Text>
+      {arrow && <View style={{ position: 'absolute', right: 22 }}><Icon name="arrow-right" size={26} color={secondary ? C.white : C.on} /></View>}
     </TouchableOpacity>
   );
 }

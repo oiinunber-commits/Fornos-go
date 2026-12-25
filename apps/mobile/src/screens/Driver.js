@@ -177,7 +177,7 @@ function Available({ userId, driver, reload, onWallet, lastDone, today }) {
     if (await hasConsent()) return goOnline();
     // aviso destacado exigido pelo Google Play antes da permissão
     Alert.alert('Uso da sua localização',
-      'O FORNOS GO coleta sua localização enquanto você está online ou em corrida, mesmo com o app fechado ou a tela apagada, para mostrar corridas próximas e deixar o passageiro acompanhar sua chegada. Uma notificação fica visível o tempo todo. A coleta para quando você fica offline.',
+      'O AEL coleta sua localização enquanto você está online ou em corrida, mesmo com o app fechado ou a tela apagada, para mostrar corridas próximas e deixar o passageiro acompanhar sua chegada. Uma notificação fica visível o tempo todo. A coleta para quando você fica offline.',
       [{ text: 'Agora não' }, { text: 'Concordo', onPress: async () => { await giveConsent(); goOnline(); } }]);
   };
   const accept = (id) => run(async () => {

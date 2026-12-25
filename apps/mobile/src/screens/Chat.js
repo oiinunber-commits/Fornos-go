@@ -26,14 +26,14 @@ export default function Chat({ ride, me, name, detail, phone, photo, quick, driv
           <TouchableOpacity accessibilityRole="button" accessibilityLabel="Voltar" onPress={onClose} style={{ padding: 6 }}><Icon name="chevron-left" size={32} /></TouchableOpacity>
           <View style={[round, { borderWidth: 2, borderColor: C.ink, backgroundColor: C.circle, overflow: 'hidden' }]}>{photo ? <Image source={{ uri: photo }} style={{ width: 48, height: 48 }} /> : <Icon name="account" size={28} />}</View>
           <View style={{ flex: 1 }}><Text numberOfLines={1} style={{ color: C.white, fontSize: 19, fontWeight: '800' }}>{name}</Text>{!!detail && <Text numberOfLines={1} style={{ color: C.muted, marginTop: 1 }}>{detail}</Text>}</View>
-          {!!phone && <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Ligar para ${name}`} onPress={() => Linking.openURL('tel:' + phone)} style={[round, { backgroundColor: C.red }]}><Icon name="phone" color="#fff" /></TouchableOpacity>}
+          {!!phone && <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Ligar para ${name}`} onPress={() => Linking.openURL('tel:' + phone)} style={[round, { backgroundColor: C.red }]}><Icon name="phone" color={C.on} /></TouchableOpacity>}
         </View>
         <ScrollView ref={end} style={{ flex: 1 }} keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 14, gap: 10, flexGrow: 1 }}>
           {list?.length === 0 && <Text style={{ color: C.muted, textAlign: 'center', marginTop: 40, lineHeight: 21 }}>Mande um oi para {name}.{'\n'}A conversa some quando a corrida termina.</Text>}
           {(list || []).map((m) => { const mine = m.sender_id === me; return (
             <View key={m.id} style={{ alignSelf: mine ? 'flex-end' : 'flex-start', maxWidth: '82%', backgroundColor: mine ? C.red : C.circle, borderRadius: 20, borderBottomRightRadius: mine ? 6 : 20, borderBottomLeftRadius: mine ? 20 : 6, paddingVertical: 10, paddingHorizontal: 15 }}>
-              <Text style={{ color: mine ? '#fff' : C.white, fontSize: 17 }}>{m.body}</Text>
-              <Text style={{ color: mine ? '#ffffffcc' : C.muted, fontSize: 12, alignSelf: 'flex-end', marginTop: 3 }}>{hour(m.created_at)}</Text>
+              <Text style={{ color: mine ? C.on : C.white, fontSize: 17 }}>{m.body}</Text>
+              <Text style={{ color: mine ? '#0009' : C.muted, fontSize: 12, alignSelf: 'flex-end', marginTop: 3 }}>{hour(m.created_at)}</Text>
             </View>); })}
         </ScrollView>
         {driving && <Text style={{ color: C.amber, textAlign: 'center', fontSize: 13, paddingHorizontal: 16, paddingBottom: 4 }}>Pilotando ou dirigindo? Pare antes de digitar.</Text>}
@@ -42,7 +42,7 @@ export default function Chat({ ride, me, name, detail, phone, photo, quick, driv
         </ScrollView></View>}
         <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 10, padding: 10, paddingBottom: bottom + 10, borderTopWidth: 1, borderColor: C.edge }}>
           <TextInput placeholder="Escreva uma mensagem" placeholderTextColor={C.hint} value={text} onChangeText={setText} maxLength={300} multiline style={{ flex: 1, minWidth: 0, minHeight: 50, maxHeight: 120, color: C.white, backgroundColor: C.panel, borderWidth: 1, borderColor: C.secondLine, borderRadius: 25, paddingHorizontal: 18, paddingVertical: 13, fontSize: 16 }} />
-          <TouchableOpacity accessibilityRole="button" accessibilityLabel="Enviar" disabled={busy || !text.trim()} onPress={() => send(text, true)} style={[round, { width: 50, height: 50, borderRadius: 25, backgroundColor: C.red, opacity: busy || !text.trim() ? 0.45 : 1 }]}><Icon name="send" color="#fff" /></TouchableOpacity>
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel="Enviar" disabled={busy || !text.trim()} onPress={() => send(text, true)} style={[round, { width: 50, height: 50, borderRadius: 25, backgroundColor: C.red, opacity: busy || !text.trim() ? 0.45 : 1 }]}><Icon name="send" color={C.on} /></TouchableOpacity>
         </View>
       </KeyboardAvoidingView>
     </Modal>

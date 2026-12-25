@@ -14,7 +14,7 @@ export const mask = (v) => { const n = v.replace(/\D/g, '').slice(0, 8); return 
 export function readBirth(text) {
   const [d, m, y] = text.split('/').map(Number), t = new Date(y, m - 1, d), now = new Date();
   if (!/^\d\d\/\d\d\/\d{4}$/.test(text) || t.getDate() !== d || t.getMonth() !== m - 1 || y < 1901 || t > now) throw new Error('Confira a data de nascimento. Exemplo: 05/08/1990');
-  if (new Date(y + 18, m - 1, d) > now) throw new Error('O FORNOS GO é para maiores de 18 anos. Peça para um responsável chamar a corrida');
+  if (new Date(y + 18, m - 1, d) > now) throw new Error('O AEL é para maiores de 18 anos. Peça para um responsável chamar a corrida');
   return text.split('/').reverse().join('-');
 }
 export const Birth = ({ value, onChange }) => <Input placeholder="Data de nascimento (dia/mês/ano)" accessibilityLabel="Data de nascimento" keyboardType="number-pad" maxLength={10} value={value} onChangeText={(v) => onChange(mask(v))} />;

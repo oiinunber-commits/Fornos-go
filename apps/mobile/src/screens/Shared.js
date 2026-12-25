@@ -122,7 +122,7 @@ export function Menu({ profile, onProfile, onSignOut }) {
         </>}
       </View>
       {!!mode && mode.now !== 'driver' && profile.role !== 'driver' && <View style={[s.card, { flexDirection: 'row', alignItems: 'center', borderColor: C.ink, backgroundColor: C.tint }]}>
-        <View style={{ flex: 1 }}><Text style={{ color: C.white, fontSize: 17, fontWeight: '800' }}>Tem moto ou carro?</Text><Text style={{ color: C.muted, marginTop: 2 }}>Rode com o FORNOS GO e receba direto do cliente.</Text></View>
+        <View style={{ flex: 1 }}><Text style={{ color: C.white, fontSize: 17, fontWeight: '800' }}>Tem moto ou carro?</Text><Text style={{ color: C.muted, marginTop: 2 }}>Rode com o AEL e receba direto do cliente.</Text></View>
         <Image source={ART.car} resizeMode="contain" style={{ width: 112, height: 58 }} />
       </View>}
       <View style={s.card}>
@@ -181,7 +181,7 @@ export function Finished({ ride, onClose }) {
         <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 18, paddingTop: top + 26, paddingBottom: bottom + 24 }}>
           <View style={{ alignSelf: 'center', width: 112, height: 112, borderRadius: 56, backgroundColor: '#25c96230', alignItems: 'center', justifyContent: 'center' }}><View style={{ width: 88, height: 88, borderRadius: 44, backgroundColor: '#1fae55', alignItems: 'center', justifyContent: 'center' }}><Icon name="check-bold" size={48} color="#fff" /></View></View>
           <Text style={{ color: C.white, fontSize: 28, fontWeight: '900', textAlign: 'center', marginTop: 14 }}>{ride.ride_deliveries ? 'Entrega concluída!' : 'Corrida concluída!'}</Text>
-          <Text style={{ color: C.muted, fontSize: 15, textAlign: 'center', marginTop: 4, marginBottom: 16 }}>Obrigado por usar o FORNOS GO</Text>
+          <Text style={{ color: C.muted, fontSize: 15, textAlign: 'center', marginTop: 4, marginBottom: 16 }}>Obrigado por usar o AEL</Text>
           <View style={[s.card, { padding: 18, gap: 12 }]}>
             <View style={{ alignItems: 'center', marginBottom: 4 }}><Text style={{ color: C.muted }}>Valor</Text><Text style={{ color: C.white, fontSize: 44, fontWeight: '900' }}>{money(ride.final_fare ?? ride.estimated_fare)}</Text>
               <Text style={{ color: C.muted }}>{ride.payment_method === 'pix' ? 'Pix' : 'Dinheiro'}{ride.distance_km != null ? `, ${Number(ride.distance_km).toFixed(1).replace('.', ',')} km` : ''}</Text></View>
@@ -213,9 +213,9 @@ export function QuickChat({ ride, options, title, from, onLast, contact, photo, 
   return (
     <View style={{ marginVertical: 6 }}>
       <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Conversar com ${name}`} onPress={() => setOpen(true)} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: C.panel, borderWidth: 1.5, borderColor: news ? C.red : C.secondLine, borderRadius: 16, padding: 12 }}>
-        <View style={{ width: 42, height: 42, borderRadius: 21, backgroundColor: C.red, alignItems: 'center', justifyContent: 'center' }}><Icon name="message-text" color="#fff" /></View>
+        <View style={{ width: 42, height: 42, borderRadius: 21, backgroundColor: C.red, alignItems: 'center', justifyContent: 'center' }}><Icon name="message-text" color={C.on} /></View>
         <View style={{ flex: 1 }}><Text style={{ color: C.white, fontWeight: '800', fontSize: 16 }}>Conversar com {name}</Text><Text numberOfLines={1} style={{ color: news ? C.white : C.muted, marginTop: 1 }}>{list[0] ? `${list[0].sender_id === me ? 'Você: ' : ''}${list[0].body}` : 'Mande um oi ou escreva onde você está'}</Text></View>
-        {news ? <Text style={{ color: '#fff', backgroundColor: C.red, borderRadius: 10, paddingHorizontal: 8, paddingVertical: 3, fontSize: 12, fontWeight: '800', overflow: 'hidden' }}>Nova</Text> : <Icon name="chevron-right" color={C.muted} />}
+        {news ? <Text style={{ color: C.on, backgroundColor: C.red, borderRadius: 10, paddingHorizontal: 8, paddingVertical: 3, fontSize: 12, fontWeight: '800', overflow: 'hidden' }}>Nova</Text> : <Icon name="chevron-right" color={C.muted} />}
       </TouchableOpacity>
       {open && <Chat {...{ ride, me, photo, driving }} name={name} phone={contact.phone} detail={driving ? null : `${contact.vehicle_model}, ${contact.plate}`} quick={options} onClose={() => setOpen(false)} />}
       {!compact && !!title && !!options.length && <Text style={[s.bold, { marginTop: 6 }]}>{title}</Text>}

@@ -25,8 +25,6 @@ export default function Settings({ city, onClose }) {
         {cities.map((c) => option(prefs.city?.name === c.name, 'city', c.name, null, () => setPrefs({ city: { name: c.name, lat: Number(c.lat), lng: Number(c.lng) } })))}
         <Text style={[s.note, { marginTop: 2 }]}>Escolha a cidade se o GPS estiver desligado ou se for pedir corrida para alguém de lá.</Text>
       </>}
-      <Title>Tema</Title>
-      <Choice options={[['dark', 'Preto'], ['light', 'Branco']]} value={prefs.mode} onChange={(mode) => setPrefs({ mode })} />
       <Title>Som dos botões</Title>
       <Choice options={[[true, 'Ligado'], [false, 'Desligado']]} value={prefs.sound} onChange={(sound) => setPrefs({ sound })} />
     </Sheet>
