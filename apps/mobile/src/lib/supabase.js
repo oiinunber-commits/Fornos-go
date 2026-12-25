@@ -102,13 +102,54 @@ export async function adminDeleteAccount(id) {
   if (files?.length) { const { error } = await supabase.storage.from('driver-documents').remove(files); if (error) throw new Error('Não foi possível apagar os documentos. Tente de novo'); }
   await rpc('admin_delete_account', { p_user: id });
 }
+
+function base64ToBytes(b64) {
+  const clean = b64.replace(/[^A-Za-z0-9+/=]/g, '');
+  const bin = globalThis.atob ? globalThis.atob(clean) : null;
+  if (bin !== null) {
+    const out = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    return out;
+  }
+  const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
+  const len = clean.length;
+  const pad = clean.endsWith('==') ? 2 : clean.endsWith('=') ? 1 : 0;
+  const out = new Uint8Array((len * 3) / 4 - pad);
+  let p = 0;
+  for (let i = 0; i < len; i += 4) {
+    const a = chars.indexOf(clean[i]);
+    const b = chars.indexOf(clean[i + 1]);
+    const c = chars.indexOf(clean[i + 2]);
+    const d = chars.indexOf(clean[i + 3]);
+    out[p++] = (a << 2) | (b >> 4);
+    if (c >= 0) out[p++] = ((b & 15) << 4) | (c >> 2);
+    if (d >= 0) out[p++] = ((c & 3) << 6) | d;
+  }
+  return out;
+}
+
 export async function uploadDocument(userId, kind, file) {
-  const ext = { 'image/jpeg': 'jpg', 'image/png': 'png', 'application/pdf': 'pdf' }[file.mimeType];
-  if (!ext) throw new Error('Envie uma foto JPG/PNG ou um PDF');
+  const rawMime = String(file.mimeType || 'image/jpeg').split(';')[0].trim().toLowerCase();
+  const mime = rawMime === 'image/jpg' ? 'image/jpeg' : rawMime;
+  const ext = {
+    'image/jpeg': 'jpg',
+    'image/png': 'png',
+    'image/webp': 'webp',
+    'image/heic': 'heic',
+    'image/heif': 'heif',
+    'application/pdf': 'pdf',
+  }[mime];
+  if (!ext) throw new Error(`Formato não suportado (${mime}). Envie JPG, PNG ou PDF`);
+
   const path = `${userId}/${kind}-${Date.now()}.${ext}`;
-  const bytes = await (await fetch(file.uri)).arrayBuffer();
-  const { error } = await supabase.storage.from('driver-documents')
-    .upload(path, bytes, { contentType: file.mimeType });
+  const bytes = file.base64
+    ? base64ToBytes(file.base64)
+    : await (await fetch(file.uri)).arrayBuffer();
+
+  const { error } = await supabase.storage
+    .from('driver-documents')
+    .upload(path, bytes, { contentType: mime });
+
   if (error) throw new Error('Falha ao enviar o documento: ' + error.message);
   return path;
 }
