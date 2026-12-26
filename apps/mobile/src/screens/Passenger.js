@@ -420,15 +420,40 @@ function Favorites({ favorites, recents, me, onStar, onGo, onForget }) {
   const { top } = useSafeAreaInsets(), [busy, run] = useAction(), [adding, setAdding] = useState(false);
   const toggle = (p) => run(() => onStar(p));
   const others = recents.filter((r) => !favorites.some((f) => f.text === r.text));
-  const act = (icon, label, fn) => <TouchableOpacity accessibilityLabel={label} disabled={busy} onPress={fn} style={{ padding: 8 }}><Icon name={icon} color={C.muted} size={26} /></TouchableOpacity>;
+  const iconFor = (p) => { const x = short(p)[0].toLowerCase();
+    return /casa|lar/.test(x) ? 'home' : /trabalho|empresa|escrit/.test(x) ? 'briefcase' : /upa|hospital|saúde|saude|clínica|clinica/.test(x) ? 'medical-bag' : /mercado|loja|shopping/.test(x) ? 'storefront-outline' : /escola|faculdade/.test(x) ? 'school-outline' : 'map-marker-outline'; };
+  const row = (p, fav) => (
+    <TouchableOpacity key={fav ? p.id : p.text} accessibilityRole="button" onPress={() => onGo(p)}
+      style={{ flexDirection: 'row', alignItems: 'center', gap: 14, backgroundColor: C.panel, borderColor: C.line, borderWidth: 1, borderRadius: 24, padding: 16, marginVertical: 6, elevation: 2, shadowColor: '#33401d', shadowOpacity: 0.08, shadowRadius: 8, shadowOffset: { width: 0, height: 3 } }}>
+      <View style={{ width: 58, height: 58, borderRadius: 29, backgroundColor: C.circle, alignItems: 'center', justifyContent: 'center' }}>
+        <Icon name={fav ? iconFor(p) : 'history'} size={29} color={C.ink} />
+      </View>
+      <View style={{ flex: 1 }}>
+        <Text numberOfLines={1} style={{ color: C.white, fontSize: 19, fontWeight: '900' }}>{short(p)[0]}</Text>
+        {!!short(p)[1] && <Text numberOfLines={2} style={{ color: C.muted, fontSize: 14, marginTop: 3 }}>{short(p)[1]}</Text>}
+      </View>
+      {fav
+        ? <TouchableOpacity accessibilityRole="button" accessibilityLabel="Remover favorito" disabled={busy} onPress={() => toggle(p)} style={{ padding: 6 }}><Icon name="star" size={30} color="#556B2F" /></TouchableOpacity>
+        : <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel="Salvar favorito" disabled={busy} onPress={() => toggle(p)} style={{ width: 40, height: 40, borderRadius: 20, borderWidth: 1.5, borderColor: C.secondLine, alignItems: 'center', justifyContent: 'center' }}><Icon name="plus" size={24} color={C.ink} /></TouchableOpacity>
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel="Excluir recente" disabled={busy} onPress={() => onForget(p)} style={{ padding: 6 }}><Icon name="trash-can-outline" size={23} color={C.muted} /></TouchableOpacity>
+          </View>}
+    </TouchableOpacity>);
   return (
-    <Page title="Favoritos" top={top}>
-      <Text style={s.muted}>Toque no + para guardar um lugar aonde você vai sempre.</Text>
-      <Btn title="Adicionar favorito" onPress={() => setAdding(true)} />
-      {!!favorites.length && <Text style={s.heading}>Seus lugares</Text>}
-      {favorites.map((p) => <View key={p.id} style={[s.card, { borderRadius: 22, paddingVertical: 2, paddingHorizontal: 14, marginVertical: 5, elevation: 2, shadowColor: '#33401d', shadowOpacity: 0.08, shadowRadius: 8, shadowOffset: { width: 0, height: 3 } }]}><PlaceRow icon="star" color={C.ink} title={short(p)[0]} detail={short(p)[1]} onPress={() => onGo(p)} right={act('trash-can-outline', 'Remover', () => toggle(p))} /></View>)}
-      {!!others.length && <Text style={s.heading}>Lugares recentes</Text>}
-      {others.map((p) => <View key={p.text} style={[s.card, { borderRadius: 22, paddingVertical: 2, paddingHorizontal: 14, marginVertical: 5, elevation: 2, shadowColor: '#33401d', shadowOpacity: 0.08, shadowRadius: 8, shadowOffset: { width: 0, height: 3 } }]}><PlaceRow icon="history" color={C.ink} title={short(p)[0]} detail={short(p)[1]} onPress={() => onGo(p)} right={<View style={{ flexDirection: 'row' }}>{act('plus-circle-outline', 'Salvar', () => toggle(p))}{act('trash-can-outline', 'Excluir', () => onForget(p))}</View>} /></View>)}
+    <Page title={<View style={{ marginBottom: 4 }}>
+      <Text style={{ color: C.light ? '#33401d' : '#e8edd9', fontSize: 30, fontWeight: '900', letterSpacing: 2 }}>AEL</Text>
+      <Text style={{ color: '#556B2F', fontSize: 11, fontWeight: '800', letterSpacing: 3, marginBottom: 14 }}>CARROS & MOTOS</Text>
+      <Text style={{ color: C.light ? '#3f4d24' : '#c9d6a8', fontSize: 44, fontWeight: '900' }}>Favoritos</Text>
+      <Text style={{ color: C.muted, fontSize: 17, marginTop: 6, lineHeight: 24 }}>Toque no + para guardar um lugar aonde você vai sempre</Text>
+    </View>} top={top}>
+      <TouchableOpacity accessibilityRole="button" accessibilityLabel="Adicionar favorito" onPress={() => setAdding(true)}
+        style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 11, backgroundColor: '#3f4d24', borderRadius: 20, paddingVertical: 19, marginVertical: 12, elevation: 3, shadowColor: '#33401d', shadowOpacity: 0.18, shadowRadius: 9, shadowOffset: { width: 0, height: 4 } }}>
+        <View style={{ width: 30, height: 30, borderRadius: 15, borderWidth: 2, borderColor: '#f6f5ef', alignItems: 'center', justifyContent: 'center' }}><Icon name="plus" size={20} color="#f6f5ef" /></View>
+        <Text style={{ color: '#f6f5ef', fontSize: 19, fontWeight: '900' }}>Adicionar favorito</Text>
+      </TouchableOpacity>
+      {favorites.map((p) => row(p, true))}
+      {!!others.length && <Text style={{ color: C.light ? '#3f4d24' : '#c9d6a8', fontSize: 25, fontWeight: '900', marginTop: 20, marginBottom: 6 }}>Lugares recentes</Text>}
+      {others.map((p) => row(p, false))}
       {!favorites.length && !others.length && <Text style={s.muted}>Seus lugares aparecem aqui depois da primeira corrida.</Text>}
       <Modal visible={adding} animationType="slide" onRequestClose={() => setAdding(false)} statusBarTranslucent>
         {adding && <SearchScreen field="fav" near={me && { lat: me[0], lng: me[1] }} recents={recents} favorites={[]} onClose={() => setAdding(false)} onPick={(p) => { setAdding(false); if (!favorites.some((f) => f.text === p.text)) toggle(p); }} />}

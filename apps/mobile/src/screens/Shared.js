@@ -40,10 +40,10 @@ function Report({ ride, by, onClose }) {
   );
 }
 
-const Act = ({ icon, color = C.muted, label, onPress }) => (
-  <TouchableOpacity accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={{ flex: 1, alignItems: 'center', paddingTop: 12, paddingBottom: 2 }}>
-    <View style={{ width: 42, height: 42, borderRadius: 21, backgroundColor: C.circle, alignItems: 'center', justifyContent: 'center' }}><Icon name={icon} color={color} size={22} /></View>
-    <Text style={{ color: C.muted, fontSize: 12, marginTop: 5, textAlign: 'center' }}>{label}</Text>
+const Act = ({ icon, color = C.ink, label, onPress }) => (
+  <TouchableOpacity accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={{ flex: 1, alignItems: 'center', paddingVertical: 6 }}>
+    <Icon name={icon} color={color} size={25} />
+    <Text numberOfLines={2} style={{ color: C.white, fontSize: 12, fontWeight: '600', marginTop: 4, textAlign: 'center' }}>{label}</Text>
   </TouchableOpacity>
 );
 
@@ -52,37 +52,67 @@ export function Activity({ rides, driver, onRepeat, favorites = [], onStar, onHi
   const { top } = useSafeAreaInsets(), [report, setReport] = useState(null), [only, setOnly] = useState('all');
   const done = (rides || []).filter((r) => r.status === 'completed');
   const hide = (r) => Alert.alert('Excluir do histórico?', 'A corrida some da sua lista neste celular.', [{ text: 'Voltar', style: 'cancel' }, { text: 'Excluir', style: 'destructive', onPress: () => onHide(r) }]);
+  const part = (txt, ride) => { const x = place(txt, ride), i = x.indexOf(','); return i < 0 ? [x, ''] : [x.slice(0, i), x.slice(i + 2)]; };
+  const stop = (label, txt, ride, dest) => { const [name, rest] = part(txt, ride); return (
+    <View style={{ flex: 1 }}>
+      <View style={{ flexDirection: 'row', gap: 8 }}>
+        <View style={{ alignItems: 'center' }}>
+          <View style={{ width: 15, height: 15, borderRadius: 8, backgroundColor: dest ? C.panel : '#3f4d24', borderWidth: dest ? 4 : 0, borderColor: '#556B2F' }} />
+          <Text style={{ color: C.idle, fontSize: 10, lineHeight: 11, marginTop: 2 }}>•••</Text>
+        </View>
+        <View style={{ flex: 1 }}>
+          <Text style={{ color: C.muted, fontSize: 11, fontWeight: '800', letterSpacing: 1 }}>{label}</Text>
+          <Text numberOfLines={2} style={{ color: C.white, fontSize: 16, fontWeight: '800', marginTop: 3 }}>{name}</Text>
+          {!!rest && <Text numberOfLines={2} style={{ color: C.muted, fontSize: 13, marginTop: 2 }}>{rest}</Text>}
+        </View>
+      </View>
+    </View>); };
   return (
     <>
-      <Page title={driver ? 'Suas corridas' : 'Atividade'} top={top}>
+      <Page title={<View style={{ marginBottom: 6 }}>
+        <Text style={{ color: C.light ? '#3f4d24' : '#c9d6a8', fontSize: 42, fontWeight: '900' }}>{driver ? 'Suas corridas' : 'Atividade'}</Text>
+        <Text style={{ color: C.muted, fontSize: 16, marginTop: 2 }}>{driver ? 'Suas corridas como motorista' : 'Suas corridas e entregas'}</Text>
+      </View>} top={top}>
         {driver && <View style={[s.card, { borderRadius: 26, padding: 18 }]}>
           <Text style={[s.muted, { marginBottom: 0 }]}>{done.length === 1 ? 'Sua parte na última corrida concluída' : `Sua parte nas últimas ${done.length} corridas concluídas`}</Text>
           <Text numberOfLines={1} adjustsFontSizeToFit style={{ color: C.white, fontSize: 38, fontWeight: '900', marginTop: 6 }}>{money(done.reduce((a, r) => a + Number(r.driver_net), 0))}</Text>
         </View>}
-        {!!rides?.length && <Chips value={only} onChange={setOnly} options={[['all', 'Todas'], ['completed', 'Concluídas'], ['cancelled', 'Canceladas']]} />}
+        {!!rides?.length && <View style={{ flexDirection: 'row', gap: 8, marginVertical: 10 }}>
+          {[['all', 'Todas'], ['completed', 'Concluídas'], ['cancelled', 'Canceladas']].map(([v, label]) => (
+            <TouchableOpacity key={v} accessibilityRole="button" accessibilityState={{ selected: only === v }} onPress={() => setOnly(v)}
+              style={{ flex: 1, alignItems: 'center', backgroundColor: only === v ? '#3f4d24' : C.panel, borderWidth: 1, borderColor: only === v ? '#3f4d24' : C.line, borderRadius: 999, paddingVertical: 13 }}>
+              <Text numberOfLines={1} style={{ color: only === v ? '#f6f5ef' : C.white, fontSize: 15, fontWeight: '800' }}>{label}</Text>
+            </TouchableOpacity>))}
+        </View>}
         {rides && !rides.length && <Text style={s.muted}>Nenhuma corrida ainda.</Text>}
         {!!rides?.length && !rides.some((r) => only === 'all' || r.status === only) && <Text style={[s.muted, { marginTop: 12 }]}>Nenhuma corrida aqui.</Text>}
         {(rides || []).filter((r) => only === 'all' || r.status === only).map((r) => {
           const over = ['completed', 'cancelled'].includes(r.status), star = favorites.some((f) => f.text === r.destination_text);
+          const pill = r.status === 'completed' ? { bg: '#e3ecd2', fg: '#3f4d24', icon: 'check' }
+            : r.status === 'cancelled' ? { bg: '#f9e3e0', fg: C.danger, icon: 'close' } : { bg: C.chip, fg: C.gold, icon: null };
           return (
             <View style={[s.card, { borderRadius: 26, padding: 18, elevation: 2, shadowColor: '#33401d', shadowOpacity: 0.08, shadowRadius: 8, shadowOffset: { width: 0, height: 3 } }]} key={r.id}>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 12 }}>
-                <CategoryIcon kind={r.ride_deliveries ? 'delivery' : r.category === 'car' ? 'car' : 'moto'} size={52} />
-                <View style={{ flex: 1 }}><Text style={{ color: C.white, fontSize: 20, fontWeight: '900' }}>{money(r.final_fare ?? r.estimated_fare)}</Text>
-                  <Text style={{ color: C.muted, fontSize: 12, marginTop: 2 }}>{r.ride_deliveries ? 'Entrega · ' : ''}{when(r.created_at)}</Text></View>
-                <View style={{ backgroundColor: r.status === 'completed' ? C.tint : C.chip, borderRadius: 999, paddingVertical: 5, paddingHorizontal: 11 }}>
-                  <Text style={{ color: r.status === 'completed' ? C.ink : r.status === 'cancelled' ? C.muted : C.gold, fontWeight: '800', fontSize: 13, textAlign: 'center' }}>{waitingSchedule(r) ? `Agendada\n${scheduleText(r.scheduled_for)}` : STATUS[r.status]}</Text>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 13, marginBottom: 16 }}>
+                <CategoryIcon kind={r.ride_deliveries ? 'delivery' : r.category === 'car' ? 'car' : 'moto'} size={58} />
+                <View style={{ flex: 1 }}><Text style={{ color: C.light ? '#3f4d24' : '#c9d6a8', fontSize: 27, fontWeight: '900' }}>{money(r.final_fare ?? r.estimated_fare)}</Text>
+                  <Text style={{ color: C.muted, fontSize: 13, marginTop: 2 }}>{r.ride_deliveries ? 'Entrega · ' : ''}{when(r.created_at)}</Text></View>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: pill.bg, borderRadius: 999, paddingVertical: 6, paddingHorizontal: 12 }}>
+                  {!!pill.icon && <Icon name={pill.icon} size={16} color={pill.fg} />}
+                  <Text style={{ color: pill.fg, fontWeight: '800', fontSize: 13 }}>{waitingSchedule(r) ? `Agendada ${scheduleText(r.scheduled_for)}` : STATUS[r.status]}</Text>
                 </View>
               </View>
-              <View style={{ flexDirection: 'row', gap: 10 }}><Icon name="circle-outline" color={C.green} size={18} /><Text style={[s.bold, { flex: 1, marginBottom: 0 }]}>{place(r.origin_text, r)}</Text></View>
-              <View style={{ width: 2, height: 14, backgroundColor: C.edge, marginLeft: 8, marginVertical: 3 }} />
-              <View style={{ flexDirection: 'row', gap: 10 }}><Icon name="map-marker" color={C.ink} size={18} /><Text style={[s.bold, { flex: 1, marginBottom: 0 }]}>{place(r.destination_text, r)}</Text></View>
-              {driver && r.driver_net != null && <Text style={[s.muted, { marginBottom: 0 }]}>Sua parte {money(r.driver_net)}</Text>}
-              {/* o motorista só vê o código depois: antes ele precisa ouvir do passageiro */}
-              {(over || !driver) && <Text style={[s.muted, { marginTop: 4, marginBottom: 4 }]}>{over ? 'Código da corrida' : 'Fale ao motorista o código'} <Text style={{ color: C.white, fontWeight: '900', letterSpacing: 1.5 }}>{rideCode(r.id)}</Text></Text>}
-              {onRepeat && over && r.destination_lat != null && <Btn title="Ir de novo" onPress={() => onRepeat({ lat: r.destination_lat, lng: r.destination_lng, text: r.destination_text })} />}
-              {over && <View style={{ flexDirection: 'row', borderTopWidth: 1, borderTopColor: C.edge, marginTop: 6 }}>
-                {!!onStar && r.destination_lat != null && <Act icon={star ? 'star' : 'star-outline'} color={star ? C.gold : C.muted} label={star ? 'Favorito' : 'Favoritar'} onPress={() => onStar({ lat: r.destination_lat, lng: r.destination_lng, text: r.destination_text })} />}
+              <View style={{ flexDirection: 'row', gap: 14 }}>
+                {stop('ORIGEM', r.origin_text, r, false)}
+                {stop('DESTINO', r.destination_text, r, true)}
+              </View>
+              {driver && r.driver_net != null && <Text style={[s.muted, { marginTop: 12, marginBottom: 0 }]}>Sua parte {money(r.driver_net)}</Text>}
+              {(over || !driver) && <Text style={[s.muted, { marginTop: 6, marginBottom: 0 }]}>{over ? 'Código da corrida' : 'Fale ao motorista o código'} <Text style={{ color: C.white, fontWeight: '900', letterSpacing: 1.5 }}>{rideCode(r.id)}</Text></Text>}
+              {over && <View style={{ flexDirection: 'row', alignItems: 'center', borderTopWidth: 1, borderTopColor: C.edge, marginTop: 14, paddingTop: 12, gap: 4 }}>
+                {!!onRepeat && r.destination_lat != null && <TouchableOpacity accessibilityRole="button" accessibilityLabel="Ir de novo" onPress={() => onRepeat({ lat: r.destination_lat, lng: r.destination_lng, text: r.destination_text })}
+                  style={{ flex: 1.25, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: '#3f4d24', borderRadius: 16, paddingVertical: 15 }}>
+                  <Icon name="refresh" size={21} color="#f6f5ef" /><Text style={{ color: '#f6f5ef', fontSize: 16, fontWeight: '900' }}>Ir de novo</Text>
+                </TouchableOpacity>}
+                {!!onStar && r.destination_lat != null && <Act icon={star ? 'heart' : 'heart-outline'} color={star ? C.danger : C.ink} label={star ? 'Favorito' : 'Favoritar'} onPress={() => onStar({ lat: r.destination_lat, lng: r.destination_lng, text: r.destination_text })} />}
                 {!!onHide && <Act icon="trash-can-outline" label="Excluir" onPress={() => hide(r)} />}
                 <Act icon="alert-circle-outline" label="Reportar problema" onPress={() => setReport(r)} />
               </View>}

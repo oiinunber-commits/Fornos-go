@@ -1,5 +1,7 @@
 import React, { useState } from 'react';
 import { ActivityIndicator, Alert, Text, View } from 'react-native';
+import { TouchableOpacity } from '../Toque';
+import * as Clipboard from 'expo-clipboard';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { createPix, rpc, supabase } from '../lib/supabase';
 import Week from './Week';
@@ -42,20 +44,25 @@ export default function Wallet() {
   });
   const saveKey = () => run(async () => { await rpc('set_pix_key', { p_type: keyType, p_key: key }); setEditKey(false); setKey(''); await load(); });
   return (
-    <Page title="Ganhos" top={top}>
+    <Page title={<></>} top={top}>
       <Week />
-      <View style={[s.card, { borderRadius: 26, padding: 18, elevation: 2, shadowColor: '#33401d', shadowOpacity: 0.08, shadowRadius: 8, shadowOffset: { width: 0, height: 3 } }]}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-          <View style={{ width: 38, height: 38, borderRadius: 19, backgroundColor: C.circle, alignItems: 'center', justifyContent: 'center' }}><Icon name="wallet" color={C.ink} /></View>
-          <Text style={[s.muted, { marginBottom: 0 }]}>{pixKey?.direct ? 'Seu crédito' : 'Seu saldo'}</Text>
+      <View style={{ backgroundColor: '#2f3d1c', borderRadius: 28, padding: 20, marginTop: 12, overflow: 'hidden', elevation: 3, shadowColor: '#33401d', shadowOpacity: 0.18, shadowRadius: 10, shadowOffset: { width: 0, height: 4 } }}>
+        <View style={{ position: 'absolute', top: -70, right: -50, width: 180, height: 180, borderRadius: 90, backgroundColor: 'rgba(246,245,239,0.07)' }} />
+        <View style={{ flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between' }}>
+          <View>
+            <Text style={{ color: '#d8dcc6', fontSize: 15, fontWeight: '600' }}>{pixKey?.direct ? 'Saldo em crédito' : 'Seu saldo'}</Text>
+            <Text numberOfLines={1} adjustsFontSizeToFit style={{ color: bal < 0 ? '#ffb3ab' : '#f6f5ef', fontSize: 42, fontWeight: '900', marginTop: 4 }}>{money(bal)}</Text>
+          </View>
+          <View style={{ width: 56, height: 56, borderRadius: 18, backgroundColor: 'rgba(246,245,239,0.13)', alignItems: 'center', justifyContent: 'center' }}><Icon name="wallet" size={30} color="#e8edd9" /></View>
         </View>
-        <Text style={[s.price, { fontSize: 36, marginVertical: 0, color: bal < 0 ? C.danger : C.white }]}>{money(bal)}</Text>
-        {w.cash_limit != null && fee > 0 && <Text style={[s.muted, { marginTop: 8 }]}>{bal >= fee
-          ? `Seu crédito cobre a taxa de ${Math.floor(bal / fee)} ${Math.floor(bal / fee) === 1 ? 'corrida' : 'corridas'}.` : 'Recarregue para receber corridas.'}</Text>}
-        <View style={s.row}>
-          <View style={{ flex: 1 }}><Btn title={mode === 'in' ? 'Fechar recarga' : 'Recarregar com Pix'} secondary={mode === 'out'} onPress={() => open('in')} /></View>
-          {!pixKey?.direct && <View style={{ flex: 1 }}><Btn title="Sacar" secondary={mode !== 'out'} disabled={waiting || bal < Number(w.min_payout)} onPress={() => open('out')} /></View>}
-        </View>
+        {w.cash_limit != null && fee > 0 && <Text style={{ color: '#c9d6a8', marginTop: 4, marginBottom: 6 }}>{bal >= fee
+          ? `Crédito para as taxas: cobre ${Math.floor(bal / fee)} ${Math.floor(bal / fee) === 1 ? 'corrida' : 'corridas'}.` : 'Recarregue para receber corridas.'}</Text>}
+        <TouchableOpacity accessibilityRole="button" onPress={() => open('in')} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, backgroundColor: '#e8edd9', borderRadius: 18, paddingVertical: 17, marginTop: 10 }}>
+          <Icon name="qrcode" color="#3f4d24" /><Text style={{ color: '#3f4d24', fontSize: 17, fontWeight: '900' }}>{mode === 'in' ? 'Fechar recarga' : 'Recarregar com Pix'}</Text>
+        </TouchableOpacity>
+        {!pixKey?.direct && <TouchableOpacity accessibilityRole="button" disabled={waiting || bal < Number(w.min_payout)} onPress={() => open('out')} style={{ alignItems: 'center', borderWidth: 1, borderColor: 'rgba(246,245,239,0.4)', borderRadius: 18, paddingVertical: 14, marginTop: 9, opacity: waiting || bal < Number(w.min_payout) ? 0.5 : 1 }}>
+          <Text style={{ color: '#f6f5ef', fontWeight: '800' }}>Sacar</Text>
+        </TouchableOpacity>}
         {mode === 'in' && (pix ? <PixBox pix={pix} /> : <>
           <View style={s.row}>{[...new Set([Number(w.min_topup), 20, 50])].map((v) => <View key={v} style={{ flex: 1 }}><Btn title={money(v).replace(',00', '')} secondary disabled={busy} onPress={() => topup(v)} /></View>)}</View>
           <Input placeholder={`Outro valor (mínimo ${money(w.min_topup)})`} keyboardType="decimal-pad" value={amount} onChangeText={setAmount} />
@@ -66,22 +73,30 @@ export default function Wallet() {
           <Input placeholder="Sua chave Pix" autoCapitalize="none" value={key} onChangeText={setKey} />
           <Btn title={busy ? 'Pedindo…' : 'Pedir saque'} disabled={busy} onPress={ask} />
         </>}
-        {waiting && <Text style={s.bold}>Saque de {money(payout.amount)} aguardando pagamento.</Text>}
-        {payout?.status === 'rejected' && <Text style={s.muted}>Último saque devolvido: {payout.note}</Text>}
+        {waiting && <Text style={[s.bold, { color: '#f6f5ef', marginTop: 10 }]}>Saque de {money(payout.amount)} aguardando pagamento.</Text>}
+        {payout?.status === 'rejected' && <Text style={[s.muted, { color: '#c9d6a8', marginTop: 10 }]}>Último saque devolvido: {payout.note}</Text>}
       </View>
-      {pixKey?.direct && <View style={[s.card, { borderRadius: 26, padding: 18, elevation: 2, shadowColor: '#33401d', shadowOpacity: 0.08, shadowRadius: 8, shadowOffset: { width: 0, height: 3 } }]}>
+      {pixKey?.direct && <View style={{ backgroundColor: '#2f3d1c', borderRadius: 28, padding: 20, marginTop: 12, elevation: 3, shadowColor: '#33401d', shadowOpacity: 0.18, shadowRadius: 10, shadowOffset: { width: 0, height: 4 } }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 8 }}>
-          <View style={{ width: 38, height: 38, borderRadius: 19, backgroundColor: C.circle, alignItems: 'center', justifyContent: 'center' }}><Icon name="qrcode" color={C.ink} /></View>
-          <Text style={[s.bold, { marginBottom: 0 }]}>Sua chave Pix</Text>
+          <View style={{ width: 38, height: 38, borderRadius: 19, backgroundColor: 'rgba(246,245,239,0.14)', alignItems: 'center', justifyContent: 'center' }}><Icon name="qrcode" color="#e8edd9" /></View>
+          <Text style={[s.bold, { marginBottom: 0, color: '#d8dcc6' }]}>Chave Pix</Text>
         </View>
-        <Text style={s.muted}>{pixKey.pix_key ? `${pixKey.pix_key}. O passageiro paga direto nela no destino.` : 'Cadastre a chave do seu banco. O passageiro paga direto para você no destino.'}</Text>
+        <Text style={{ color: '#f6f5ef', fontSize: 16, fontWeight: '700', marginBottom: 4 }}>{pixKey.pix_key || 'Cadastre a chave do seu banco'}</Text>
+        <Text style={{ color: '#c9d6a8', marginBottom: 10 }}>O passageiro paga direto nela no destino.</Text>
         {editKey ? <>
           <Choice value={keyType} onChange={setKeyType} options={[['cpf', 'CPF'], ['phone', 'Celular']]} />
           <Choice value={keyType} onChange={setKeyType} options={[['email', 'E-mail'], ['random', 'Aleatória']]} />
           <Input placeholder={KEY_HINT[keyType]} autoCapitalize="none" keyboardType={KEY_BOARD[keyType]} value={key} onChangeText={setKey} />
           <Btn title={busy ? 'Salvando…' : 'Salvar chave'} disabled={busy} onPress={saveKey} />
           <Btn title="Voltar" secondary disabled={busy} onPress={() => setEditKey(false)} />
-        </> : <Btn title={pixKey.pix_key ? 'Trocar chave' : 'Cadastrar chave Pix'} secondary={!!pixKey.pix_key} onPress={() => { setKey(''); setEditKey(true); }} />}
+        </> : <View style={{ flexDirection: 'row', gap: 9 }}>
+          {!!pixKey.pix_key && <TouchableOpacity accessibilityRole="button" onPress={() => Clipboard.setStringAsync(pixKey.pix_key).then(() => Alert.alert('Chave copiada', 'Sua chave Pix foi copiada.'))} style={{ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, borderWidth: 1, borderColor: 'rgba(246,245,239,0.4)', borderRadius: 16, paddingVertical: 13 }}>
+            <Icon name="content-copy" size={19} color="#f6f5ef" /><Text style={{ color: '#f6f5ef', fontWeight: '800' }}>Copiar</Text>
+          </TouchableOpacity>}
+          <TouchableOpacity accessibilityRole="button" onPress={() => { setKey(''); setEditKey(true); }} style={{ flex: 1, alignItems: 'center', backgroundColor: '#e8edd9', borderRadius: 16, paddingVertical: 13 }}>
+            <Text style={{ color: '#3f4d24', fontWeight: '900' }}>{pixKey.pix_key ? 'Trocar chave' : 'Cadastrar chave Pix'}</Text>
+          </TouchableOpacity>
+        </View>}
       </View>}
       <Text style={s.note}>Você recebe o valor da corrida cheio. A taxa de {money(fee)} por corrida já vem no preço que o passageiro paga{pixKey?.direct ? ' e sai do seu crédito.' : ': em dinheiro ela sai do seu crédito, e no Pix pela plataforma ela já vem separada.'}</Text>
       <Text style={s.heading}>Extrato</Text>
