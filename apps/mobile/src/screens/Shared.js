@@ -9,7 +9,7 @@ import { click } from '../lib/toque';
 import { tellMessages } from '../lib/mensagens';
 import Details, { myDetails } from './Details';
 import Settings from './Settings';
-import { Bar, Btn, C, CategoryIcon, Chips, Icon, Input, keep, money, Page, PlaceRow, rideCode, s, scheduleText, Sheet, STATUS, waitingSchedule, useAction, usePolling, when } from '../ui';
+import { Bar, Btn, C, CategoryIcon, Chips, Icon, Input, keep, Logo, money, Page, rideCode, s, scheduleText, Sheet, STATUS, waitingSchedule, useAction, usePolling, when } from '../ui';
 
 
 const PROBLEMS = {
@@ -89,6 +89,20 @@ export function Activity({ rides, driver, onRepeat, favorites = [], onStar, onHi
   );
 }
 
+/** Item do menu: cartão branco arredondado, ícone em círculo bege e setinha. */
+function MenuRow({ icon, title, detail, onPress, color = C.ink, titleColor }) {
+  return (
+    <TouchableOpacity accessibilityRole="button" onPress={onPress} style={{ flexDirection: 'row', alignItems: 'center', gap: 14, backgroundColor: C.panel, borderColor: C.line, borderWidth: 1, borderRadius: 22, paddingVertical: 13, paddingHorizontal: 14, marginVertical: 5, elevation: 2, shadowColor: '#33401d', shadowOpacity: 0.08, shadowRadius: 8, shadowOffset: { width: 0, height: 3 } }}>
+      <View style={{ width: 54, height: 54, borderRadius: 27, backgroundColor: C.circle, alignItems: 'center', justifyContent: 'center' }}><Icon name={icon} size={28} color={color} /></View>
+      <View style={{ flex: 1 }}>
+        <Text numberOfLines={2} style={{ color: titleColor || C.white, fontWeight: '800', fontSize: 17 }}>{title}</Text>
+        {!!detail && <Text numberOfLines={2} style={{ color: C.muted, marginTop: 2, fontSize: 13.5 }}>{detail}</Text>}
+      </View>
+      <Icon name="chevron-right" size={26} color={C.muted} />
+    </TouchableOpacity>
+  );
+}
+
 /** Modo atual: 'passenger' (cliente) ou 'driver' (motorista). A conta é a mesma. */
 export const Mode = createContext(null);
 
@@ -108,32 +122,38 @@ export function Menu({ profile, onProfile, onSignOut }) {
     const { error } = await supabase.from('profiles').update({ full_name: f.full_name.trim(), phone: f.phone.replace(/[^\d+]/g, '') }).eq('id', profile.id);
     if (error) throw new Error('Não foi possível salvar'); setEdit(false); onProfile();
   });
+  const badge = mode?.now === 'driver' ? 'Motorista' : profile.role === 'admin' ? 'Admin' : 'Passageiro';
   return (
-    <Page title="Menu" top={top}>
-      <View style={{ alignItems: 'center', marginBottom: 14 }}>
-        <View style={{ width: 92, height: 92, borderRadius: 46, borderWidth: 3, borderColor: C.ink, backgroundColor: C.tint, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>{photo ? <Image source={{ uri: photo }} accessibilityLabel="Sua foto" style={{ width: 92, height: 92 }} /> : <Text style={{ color: C.white, fontSize: 38, fontWeight: '900' }}>{(profile.full_name || '?').trim().charAt(0).toUpperCase()}</Text>}</View>
-      </View>
-      <View style={s.card}>
-        <PlaceRow icon="account" title={profile.full_name || 'Seu nome'} detail={profile.phone || profile.email} onPress={() => setEdit(!edit)} right={<Icon name={edit ? 'close' : 'pencil'} color={C.muted} />} />
+    <Page title={<View style={{ alignItems: 'flex-start', marginBottom: 6 }}><Logo size={34} /></View>} top={top}>
+      <View style={[s.card, { borderRadius: 26, padding: 16, elevation: 2, shadowColor: '#33401d', shadowOpacity: 0.08, shadowRadius: 8, shadowOffset: { width: 0, height: 3 } }]}>
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel="Editar nome e telefone" onPress={() => setEdit(!edit)} style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
+          <View style={{ width: 84, height: 84, borderRadius: 42, borderWidth: 3, borderColor: C.ink, backgroundColor: C.tint, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>{photo ? <Image source={{ uri: photo }} accessibilityLabel="Sua foto" style={{ width: 84, height: 84 }} /> : <Text style={{ color: C.ink, fontSize: 34, fontWeight: '900' }}>{(profile.full_name || '?').trim().charAt(0).toUpperCase()}</Text>}</View>
+          <View style={{ flex: 1 }}>
+            <Text numberOfLines={2} style={{ color: C.white, fontSize: 22, fontWeight: '900' }}>{profile.full_name || 'Seu nome'}</Text>
+            <View style={{ flexDirection: 'row', alignSelf: 'flex-start', alignItems: 'center', gap: 5, backgroundColor: C.chip, borderRadius: 999, paddingVertical: 3, paddingHorizontal: 10, marginTop: 5 }}>
+              <Icon name="check-circle" size={15} color={C.ink} /><Text style={{ color: C.ink, fontSize: 13, fontWeight: '700' }}>{badge}</Text>
+            </View>
+            {!!(profile.phone || profile.email) && <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 7 }}><Icon name="phone" size={17} color={C.ink} /><Text numberOfLines={1} style={{ color: C.muted, fontSize: 15, flex: 1 }}>{profile.phone || profile.email}</Text></View>}
+          </View>
+          <View style={{ width: 38, height: 38, borderRadius: 19, backgroundColor: C.circle, alignItems: 'center', justifyContent: 'center' }}><Icon name={edit ? 'close' : 'pencil'} size={19} color={C.ink} /></View>
+        </TouchableOpacity>
         {edit && <>
           <Input placeholder="Nome completo" value={f.full_name} onChangeText={(v) => setF({ ...f, full_name: v })} />
           <Input placeholder="Telefone com DDD" keyboardType="phone-pad" value={f.phone} onChangeText={(v) => setF({ ...f, phone: v })} />
           <Btn title={busy ? 'Salvando…' : 'Salvar'} disabled={busy} onPress={save} />
         </>}
       </View>
-      {!!mode && mode.now !== 'driver' && profile.role !== 'driver' && <View style={[s.card, { flexDirection: 'row', alignItems: 'center', borderColor: C.ink, backgroundColor: C.tint }]}>
+      {!!mode && mode.now !== 'driver' && profile.role !== 'driver' && <View style={[s.card, { flexDirection: 'row', alignItems: 'center', borderColor: C.ink, backgroundColor: C.tint, borderRadius: 22 }]}>
         <View style={{ flex: 1 }}><Text style={{ color: C.white, fontSize: 17, fontWeight: '800' }}>Tem moto ou carro?</Text><Text style={{ color: C.muted, marginTop: 2 }}>Rode com o AEL e receba direto do cliente.</Text></View>
         <CategoryIcon kind="car" size={72} />
       </View>}
-      <View style={s.card}>
-        {!!mode && <PlaceRow icon={mode.now === 'driver' ? 'seat-passenger' : 'steering'} color={C.ink} title={mode.now === 'driver' ? 'Mudar para modo cliente' : profile.role === 'driver' ? 'Mudar para modo motorista' : 'Quero trabalhar como motorista'}
-          detail={mode.now === 'driver' ? 'Você fica offline e pede corridas' : profile.role === 'driver' ? 'Receber corridas' : 'Envie os documentos do veículo e a CNH'} onPress={() => run(() => mode.change(mode.now === 'driver' ? 'passenger' : 'driver'))} />}
-        {!!support && <PlaceRow icon="whatsapp" color={C.green} title="Suporte" detail="Falar no WhatsApp" onPress={() => Linking.openURL('https://wa.me/' + support)} />}
-        {client && <PlaceRow icon="card-account-details" title="Meus dados" detail="Foto, endereço e contato de emergência" onPress={() => setDetails(true)} />}
-        <PlaceRow icon="palette" title="Configurações" detail={client ? 'Cidade e tema preto ou branco' : 'Tema preto ou branco'} onPress={() => setSettings(true)} />
-        <PlaceRow icon="cog" title="Permissões do aplicativo" detail="Localização e notificações" onPress={() => Linking.openSettings()} />
-        <PlaceRow icon="logout" color={C.danger} title="Sair" onPress={() => run(onSignOut)} />
-      </View>
+      {!!mode && <MenuRow icon={mode.now === 'driver' ? 'seat-passenger' : 'steering'} title={mode.now === 'driver' ? 'Mudar para modo cliente' : profile.role === 'driver' ? 'Mudar para modo motorista' : 'Quero trabalhar como motorista'}
+        detail={mode.now === 'driver' ? 'Você fica offline e pede corridas' : profile.role === 'driver' ? 'Alterne e comece a receber corridas' : 'Envie os documentos do veículo e a CNH'} onPress={() => run(() => mode.change(mode.now === 'driver' ? 'passenger' : 'driver'))} />}
+      {!!support && <MenuRow icon="whatsapp" color={C.green} title="Suporte no WhatsApp" detail="Fale com a equipe da AEL" onPress={() => Linking.openURL('https://wa.me/' + support)} />}
+      {client && <MenuRow icon="account" title="Meus dados" detail="Foto, endereço e contato de emergência" onPress={() => setDetails(true)} />}
+      <MenuRow icon="cog" title="Configurações" detail={client ? 'Cidade e tema preto ou branco' : 'Tema preto ou branco'} onPress={() => setSettings(true)} />
+      <MenuRow icon="shield-check-outline" title="Permissões do aplicativo" detail="Localização e notificações" onPress={() => Linking.openSettings()} />
+      <MenuRow icon="logout" color={C.danger} titleColor={C.danger} title="Sair" detail="Encerrar sua sessão" onPress={() => run(onSignOut)} />
       {profile.role !== 'admin' && <Text accessibilityRole="button" onPress={erase} style={{ color: C.muted, textDecorationLine: 'underline', textAlign: 'center', paddingVertical: 14 }}>{busy ? 'Aguarde…' : 'Excluir minha conta'}</Text>}
       {settings && <Settings city={client} onClose={() => setSettings(false)} />}
       {details && <Details userId={profile.id} onClose={() => setDetails(false)} />}
