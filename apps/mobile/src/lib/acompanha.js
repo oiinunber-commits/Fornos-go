@@ -68,6 +68,6 @@ export async function followRide() {
   if (Platform.OS !== 'android' || await running()) return;
   if ((await Location.getForegroundPermissionsAsync()).status !== 'granted') return;
   await Location.startLocationUpdatesAsync(TASK, { accuracy: Location.Accuracy.Balanced, timeInterval: 8000, distanceInterval: 0,
-    foregroundService: { notificationTitle: 'FORNOS GO: corrida em andamento', notificationBody: 'Vamos avisar quando o motorista aceitar e chegar.', notificationColor: '#ea1b2f', killServiceOnDestroy: false } });
+    foregroundService: { notificationTitle: 'AEL: corrida em andamento', notificationBody: 'Vamos avisar quando o motorista aceitar e chegar.', notificationColor: '#556B2F', killServiceOnDestroy: false } });
 }
 export async function stopFollowing() { if (Platform.OS === 'android' && await running()) await Location.stopLocationUpdatesAsync(TASK); }

@@ -3,20 +3,20 @@
     "name": "AEL",
     "slug": "fornos-go",
     "scheme": "fornosgo",
-    "version": "1.17.1",
+    "version": "1.18.0",
     "orientation": "portrait",
     "userInterfaceStyle": "dark",
-    "backgroundColor": "#050507",
+    "backgroundColor": "#0c0e09",
     "icon": "./assets/icon.png",
     "platforms": [
       "android"
     ],
     "android": {
       "package": "br.com.fornosgo.app",
-      "versionCode": 33,
+      "versionCode": 34,
       "adaptiveIcon": {
         "foregroundImage": "./assets/icon-foreground.png",
-        "backgroundColor": "#050507"
+        "backgroundColor": "#0c0e09"
       },
       "permissions": [
         "POST_NOTIFICATIONS",
@@ -56,7 +56,7 @@
       [
         "expo-notifications",
         {
-          "color": "#f5c518",
+          "color": "#556B2F",
           "defaultChannel": "aviso-v2",
           "sounds": [
             "./assets/sons/corrida3.wav",

@@ -7,7 +7,7 @@ import { ART, Icon, Wide } from '../ui';
 
 const CARDS = [['passenger', 'person', 'map-marker', 'Quero pedir corrida', 'Veja o preço antes, acompanhe no mapa e pague no Pix ou dinheiro'],
   ['driver', 'rider', 'motorbike', 'Quero ser motorista', 'Cadastre sua moto ou carro e receba direto do cliente']];
-const Line = () => <View style={{ flex: 1, maxWidth: 34, height: 1, backgroundColor: '#ea1b2f' }} />;
+const Line = () => <View style={{ flex: 1, maxWidth: 34, height: 1, backgroundColor: '#8fa363' }} />;
 /** Primeira tela de quem não entrou: a pessoa diz o que quer e cai no lugar certo. Sempre escura, como a abertura. */
 export default function Welcome({ onChoose }) {
   const { top, bottom } = useSafeAreaInsets(), { height } = useWindowDimensions(), tall = Math.max(158, Math.min(210, height * 0.225));
@@ -25,11 +25,11 @@ export default function Welcome({ onChoose }) {
           <TouchableOpacity key={id} accessibilityRole="button" accessibilityLabel={title} onPress={() => onChoose(id)} style={{ minHeight: tall, flexDirection: 'row', alignItems: 'center', backgroundColor: '#111113', borderRadius: 24, borderWidth: 1, borderColor: '#5a2a30', overflow: 'hidden', marginBottom: 14 }}>
             <Image source={ART[art]} resizeMode="cover" style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: '40%', height: '100%' }} />
             <View style={{ flex: 1, marginLeft: '40%', paddingLeft: 10, paddingVertical: 10 }}>
-              <View style={{ alignSelf: 'flex-start', borderWidth: 1, borderColor: '#ea1b2f', borderRadius: 14, paddingHorizontal: 12, paddingVertical: 4, marginBottom: 8 }}><Icon name={icon} color="#fff" /></View>
+              <View style={{ alignSelf: 'flex-start', borderWidth: 1, borderColor: '#8fa363', borderRadius: 14, paddingHorizontal: 12, paddingVertical: 4, marginBottom: 8 }}><Icon name={icon} color="#fff" /></View>
               <Text style={{ color: '#fff', fontSize: 20, fontWeight: '800' }}>{title}</Text>
               <Text style={{ color: '#b9b9be', fontSize: 13, marginTop: 4, lineHeight: 18 }}>{text}</Text>
             </View>
-            <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: '#ea1b2f', borderWidth: 1, borderColor: '#ff5a64', alignItems: 'center', justifyContent: 'center', marginHorizontal: 12 }}><Icon name="chevron-right" size={28} color="#fff" /></View>
+            <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: '#556B2F', borderWidth: 1, borderColor: '#8fa363', alignItems: 'center', justifyContent: 'center', marginHorizontal: 12 }}><Icon name="chevron-right" size={28} color="#fff" /></View>
           </TouchableOpacity>))}
         <Text accessibilityRole="button" onPress={() => onChoose('login')} style={{ color: '#fff', fontSize: 16, textAlign: 'center', paddingVertical: 14 }}>Já tem conta? <Text style={{ color: '#ff3546', fontWeight: '800', textDecorationLine: 'underline' }}>Entrar</Text></Text>
       </ScrollView>

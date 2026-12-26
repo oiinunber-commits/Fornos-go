@@ -6,21 +6,22 @@ export const C = {};
 export const s = {};
 /** Escolhas da pessoa neste celular. `city` vazia: usa o GPS. */
 export const prefs = { mode: 'dark', city: null, sound: true };
-const RED = '#ea1b2f';
+/** Cor da AEL: verde musgo, diferente dos outros apps de corrida. */
+const MUSGO = '#556B2F';
 
-const DARK = { bg: '#09090a', panel: '#151517', white: '#fff', muted: '#a9a9ae', green: '#25c982', danger: '#ea1b2f', circle: '#262626', chip: '#292929', second: '#1d1d20', secondLine: '#3b3b40', edge: '#232326', idle: '#8a8a8a', hint: '#888', amber: '#ffbf73', gold: '#ffc928', pale: '#ff7480', off: '#444' };
-const LIGHT = { bg: '#f3f3f6', panel: '#ffffff', white: '#141417', muted: '#5c5c64', green: '#0b7a49', danger: '#d3142a', circle: '#e9e9ee', chip: '#e4e4ea', second: '#e9e9ee', secondLine: '#cfcfd6', edge: '#dcdce2', idle: '#6b6b73', hint: '#74747c', amber: '#8f4d00', gold: '#a86a00', pale: '#c4162a', off: '#b9b9c0' };
+const DARK = { bg: '#0c0e09', panel: '#171a13', white: '#fff', muted: '#b3b8a6', green: '#25c982', danger: '#ea1b2f', circle: '#262a20', chip: '#2a2e24', second: '#1e2219', secondLine: '#3d4334', edge: '#262a20', idle: '#9aa18c', hint: '#8b917c', amber: '#ffbf73', gold: '#ffc928', pale: '#c9d6a8', off: '#4a5040' };
+const LIGHT = { bg: '#f6f5ef', panel: '#ffffff', white: '#1a1d15', muted: '#5f6656', green: '#0b7a49', danger: '#d3142a', circle: '#eceee2', chip: '#e6e9da', second: '#eceee2', secondLine: '#cfd4bd', edge: '#dde1cf', idle: '#6d7461', hint: '#7c8370', amber: '#8f4d00', gold: '#a86a00', pale: '#7d8f57', off: '#b9bda9' };
 const LAST = 'aparencia';
 
 const mix = (a, b, k) => '#' + [1, 3, 5].map((i) => Math.round(parseInt(a.slice(i, i + 2), 16) * k + parseInt(b.slice(i, i + 2), 16) * (1 - k)).toString(16).padStart(2, '0')).join('');
 
 function paint() {
-  const light = prefs.mode === 'light', accent = RED;
-  // `white` é a cor do texto; `on` é o texto em cima do vermelho, sempre branco
+  const light = prefs.mode === 'light', accent = MUSGO;
+  // `white` é a cor do texto; `on` é o texto em cima do verde musgo, sempre branco
   Object.assign(C, light ? LIGHT : DARK, { light, red: accent, on: '#fff' },
     light ? { line: mix(accent, '#e2e2e8', 0.12), tint: mix(accent, '#ffffff', 0.08), mine: mix(accent, '#ffffff', 0.16) }
       : { line: mix(accent, '#151517', 0.18), tint: mix(accent, '#0c0c0e', 0.09), mine: mix(accent, '#151517', 0.18) });
-  C.ink = accent;
+  C.ink = light ? accent : '#a9bf7d'; // musgo claro para ícones no fundo escuro
   Object.assign(s, {
     container: { flex: 1, backgroundColor: C.bg },
     body: { padding: 18, paddingTop: 20, paddingBottom: 45 },
