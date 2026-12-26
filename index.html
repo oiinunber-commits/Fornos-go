@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="color-scheme" content="light dark" />
 <meta name="description" content="AEL Corridas — aplicativo de moto, carro e entrega em Paragominas (PA). Preço fechado na tela, Pix ou dinheiro. Baixe grátis: peça corrida ou seja motorista." />
-<link rel="icon" href="data:," />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='24' fill='%23223012'/%3E%3Ctext x='50' y='52' text-anchor='middle' font-family='Arial,sans-serif' font-size='32' font-weight='800' font-style='italic' fill='%23F4EDDC'%3EA%3Ctspan fill='%23D9A83C'%3EE%3C/tspan%3EL%3C/text%3E%3Ctext x='51' y='72' text-anchor='middle' font-family='Arial,sans-serif' font-size='10.5' font-weight='700' letter-spacing='2' fill='%23D9DFC2'%3ECORRIDAS%3C/text%3E%3Crect x='36' y='79' width='28' height='4' rx='2' fill='%23D9A83C'/%3E%3C/svg%3E" />
 <title>AEL Corridas — Paragominas</title>
 <script>document.documentElement.classList.add('js');</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -20,23 +20,20 @@ h1,h2,h3{font-family:"Bricolage Grotesque","Public Sans",sans-serif;line-height:
 p{margin:0}a{color:inherit}img{max-width:100%;display:block}figure{margin:0}
 .wrap{width:min(1180px,100% - 40px);margin-inline:auto}
 ::selection{background:var(--gold);color:#223012}
+:focus-visible{outline:3px solid var(--gold);outline-offset:3px;border-radius:6px}
+section[id],.choose[id]{scroll-margin-top:86px}
+h2{text-wrap:balance}
 .js .reveal{transform:translateY(26px);transition:transform .75s cubic-bezier(.22,.8,.3,1)}
 .js .reveal.in{transform:none}
 .js .reveal.d1{transition-delay:.09s}.js .reveal.d2{transition-delay:.18s}
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation:none!important;transition:none!important}.js .reveal{transform:none}}
 /* ===== Logo nova AEL ===== */
-.logo-badge{position:relative;width:60px;height:60px;border-radius:17px;flex:none;background:linear-gradient(150deg,#33461B,#1B2A0E 75%);color:#F4EDDC;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;box-shadow:var(--shadow-sm);border:1px solid rgba(244,237,220,.18)}
-.logo-badge .ael{font-family:"Bricolage Grotesque",sans-serif;font-weight:800;font-size:21px;letter-spacing:.04em;line-height:1;font-style:italic}
+.logo-badge{--s:64px;position:relative;width:var(--s);height:var(--s);padding:calc(var(--s)*.13) calc(var(--s)*.10);border-radius:calc(var(--s)*.28);flex:none;background:linear-gradient(150deg,#3A5020,#1B2A0E 78%);color:#F4EDDC;display:flex;flex-direction:column;align-items:center;justify-content:center;box-shadow:var(--shadow-sm),inset 0 0 0 1px rgba(244,237,220,.20)}
+.logo-badge .ael{font-family:"Bricolage Grotesque",sans-serif;font-weight:800;font-size:calc(var(--s)*.325);letter-spacing:.03em;line-height:1;font-style:italic;padding:0 .14em;white-space:nowrap}
 .logo-badge .ael em{font-style:italic;color:var(--gold)}
-.logo-badge .corridas{font-size:7.5px;font-weight:800;letter-spacing:.34em;margin-top:4px;margin-right:-.34em;color:#D9DFC2}
-.logo-badge::before,.logo-badge::after{content:"";position:absolute;left:7px;height:3px;border-radius:99px;background:linear-gradient(90deg,transparent,var(--gold))}
-.logo-badge::before{top:15px;width:17px}
-.logo-badge::after{top:22px;width:12px;opacity:.75}
-.logo-badge.big{width:118px;height:118px;border-radius:32px}
-.logo-badge.big .ael{font-size:42px}
-.logo-badge.big .corridas{font-size:13px;margin-top:8px}
-.logo-badge.big::before{top:30px;left:14px;width:34px;height:5px}
-.logo-badge.big::after{top:43px;left:14px;width:24px;height:5px}
+.logo-badge .corridas{font-size:calc(var(--s)*.108);font-weight:800;letter-spacing:.19em;margin-top:calc(var(--s)*.075);margin-right:-.19em;color:#D9DFC2;white-space:nowrap;line-height:1}
+.logo-badge::after{content:"";width:42%;height:max(3px,calc(var(--s)*.045));border-radius:99px;margin-top:calc(var(--s)*.09);background:linear-gradient(90deg,var(--gold),var(--gold-2))}
+.logo-badge.big{--s:124px}
 /* ===== Topo ===== */
 header{position:sticky;top:0;z-index:60;background:color-mix(in srgb,var(--beige) 88%,transparent);backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
 .topbar{display:flex;align-items:center;gap:16px;padding:10px 0}
@@ -59,7 +56,6 @@ nav.main a:hover{color:var(--ink);background:var(--moss-soft)}
 @media (max-width:900px){nav.main{display:none}.topbar .btn{margin-left:auto}}
 /* ===== Abertura ===== */
 .hero{position:relative;overflow:hidden;background:radial-gradient(1000px 560px at 88% -12%,rgba(217,168,60,.32),transparent 60%),radial-gradient(900px 640px at -12% 112%,rgba(143,166,83,.4),transparent 60%),linear-gradient(158deg,#2E4318 0%,var(--moss-ink) 74%);color:#F4EFDC}
-.hero::before{content:"AEL";position:absolute;right:-30px;bottom:-70px;font-family:"Bricolage Grotesque",sans-serif;font-weight:800;font-style:italic;font-size:clamp(220px,32vw,430px);line-height:1;color:rgba(244,237,220,.045);pointer-events:none;letter-spacing:-.04em}
 .hero-route{position:absolute;inset:0;width:100%;height:100%;opacity:.55;pointer-events:none}
 .hero-route path{stroke-dasharray:2 16;animation:route 3.2s linear infinite}
 @keyframes route{to{stroke-dashoffset:-72}}
@@ -296,8 +292,7 @@ section{padding:64px 0 0}
 .chip b{font-size:14px}.chip .ic{width:36px;height:36px}
 .phone{width:min(264px,68vw)}
 .topbar .btn{padding:10px 16px;font-size:14px}
-.logo-badge{width:52px;height:52px;border-radius:15px}
-.logo-badge .ael{font-size:18px}
+.logo-badge{--s:56px}
 .logo-text{font-size:19px}
 .driver .btn,.final-ctas .btn{width:100%;white-space:normal;text-align:center}
 .code-card{flex-wrap:wrap}.digits{margin-left:0}
@@ -306,6 +301,18 @@ section{padding:64px 0 0}
 .mobile-bar{display:grid;grid-template-columns:1fr 1fr;gap:10px;position:fixed;left:0;right:0;bottom:0;z-index:70;padding:11px 14px calc(11px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));background:color-mix(in srgb,var(--beige) 92%,transparent);backdrop-filter:blur(12px);border-top:1px solid var(--line)}
 .mobile-bar .btn{padding:13px 10px;font-size:14.5px;min-height:54px;white-space:normal;text-align:center;line-height:1.2}
 body{padding-bottom:calc(88px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+}
+@media (max-width:420px){
+.topbar{gap:10px}
+.logo{gap:10px}
+.logo-badge{--s:54px}
+.logo-text{font-size:18px}
+.logo-text small{letter-spacing:.24em;font-size:9.5px}
+.topbar .btn{padding:10px 14px;font-size:13.5px;gap:7px}
+.topbar .btn svg{width:17px;height:17px}
+}
+@media (max-width:345px){
+.logo-text{display:none}
 }
 </style>
 </head>
