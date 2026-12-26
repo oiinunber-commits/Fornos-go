@@ -1,16 +1,16 @@
 begin;
--- Taxa fixa do app: R$ 1,00 por corrida, cobrada do passageiro dentro do preço.
+-- Taxa fixa do app: R$ 0,70 por corrida, cobrada do passageiro dentro do preço.
 -- O passageiro vê só o preço total (a taxa não aparece separada para ele) e o
 -- motorista recebe o valor da corrida cheio.
--- Exemplo: corrida de R$ 10,00 -> passageiro paga R$ 11,00, motorista fica com
--- R$ 10,00 e a plataforma fica com R$ 1,00.
--- Em dinheiro ou Pix direto, o passageiro paga o total ao motorista e o R$ 1,00
--- sai do crédito dele (como já acontecia com a comissão). No Pix pela
--- plataforma com divisão, o R$ 1,00 vai direto para a plataforma.
+-- Exemplo: corrida de R$ 10,00 -> passageiro paga R$ 10,70, motorista fica com
+-- R$ 10,00 e a plataforma fica com R$ 0,70.
+-- Em dinheiro ou Pix direto, o passageiro paga o total ao motorista e os R$ 0,70
+-- saem do crédito dele (como já acontecia com a comissão). No Pix pela
+-- plataforma com divisão, os R$ 0,70 vão direto para a plataforma.
 -- A coluna commission_percent continua existindo, mas não é mais usada.
 
 alter table public.platform_settings
-  add column app_fee numeric(10,2) not null default 1.00 check (app_fee between 0 and 10);
+  add column app_fee numeric(10,2) not null default 0.70 check (app_fee between 0 and 10);
 grant update (app_fee) on public.platform_settings to authenticated;
 comment on column public.platform_settings.commission_percent is 'Não usado: a taxa do app agora é fixa, ver app_fee';
 
