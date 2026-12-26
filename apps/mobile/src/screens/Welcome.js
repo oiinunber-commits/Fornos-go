@@ -1,37 +1,49 @@
 import React from 'react';
-import { Image, ScrollView, Text, useWindowDimensions, View } from 'react-native';
+import { Image, ScrollView, Text, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { TouchableOpacity } from '../Toque';
 import { ART, Icon, Wide } from '../ui';
 
-const CARDS = [['passenger', 'person', 'map-marker', 'Quero pedir corrida', 'Veja o preço antes, acompanhe no mapa e pague no Pix ou dinheiro'],
-  ['driver', 'rider', 'motorbike', 'Quero ser motorista', 'Cadastre sua moto ou carro e receba direto do cliente']];
-const Line = () => <View style={{ flex: 1, maxWidth: 34, height: 1, backgroundColor: '#8fa363' }} />;
-/** Primeira tela de quem não entrou: a pessoa diz o que quer e cai no lugar certo. Sempre escura, como a abertura. */
+const MUSGO = '#556B2F', ESCURO = '#33401d', BEGE = '#f6f5ef', TEXTO = '#2c331f', SUAVE = '#6b7258';
+const VANTAGENS = [['tag-outline', 'Preço na tela'], ['qrcode', 'Pix rápido'], ['shield-check-outline', 'Seguro de verdade']];
+/** Primeira tela de quem não entrou: explica o que é a AEL antes de pedir login e a pessoa escolhe o caminho. */
 export default function Welcome({ onChoose }) {
-  const { top, bottom } = useSafeAreaInsets(), { height } = useWindowDimensions(), tall = Math.max(158, Math.min(210, height * 0.225));
+  const { top, bottom } = useSafeAreaInsets();
   return (
-    <View style={{ flex: 1, backgroundColor: '#141a0e' }}>
-      <StatusBar style="light" />
-      <Image source={ART.start} resizeMode="stretch" fadeDuration={0} style={{ position: 'absolute', width: '100%', height: '100%' }} />
-      <ScrollView contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', padding: 16, paddingTop: top + 18, paddingBottom: bottom + 16 }}>
-        <Wide source={ART.logoDark} ratio={4.63} margin={86} accessibilityLabel="AEL" />
-        <Text style={{ color: '#fff', fontSize: 30, fontWeight: '600', textAlign: 'center', marginTop: 16 }}>Bem-vindo ao</Text>
-        <Wide source={ART.sign} ratio={795 / 120} margin={44} accessible={false} />
-        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, marginTop: 6, marginBottom: 18 }}>
-          <Line /><Text style={{ color: '#e8edd9', fontSize: 15, textAlign: 'center' }}>Moto, carro e entrega na sua cidade</Text><Line /></View>
-        {CARDS.map(([id, art, icon, title, text]) => (
-          <TouchableOpacity key={id} accessibilityRole="button" accessibilityLabel={title} onPress={() => onChoose(id)} style={{ minHeight: tall, flexDirection: 'row', alignItems: 'center', backgroundColor: '#1e2614', borderRadius: 28, borderWidth: 1, borderColor: '#556B2F', overflow: 'hidden', marginBottom: 14 }}>
-            <Image source={ART[art]} resizeMode="cover" style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: '40%', height: '100%' }} />
-            <View style={{ flex: 1, marginLeft: '40%', paddingLeft: 10, paddingVertical: 10 }}>
-              <View style={{ alignSelf: 'flex-start', borderWidth: 1, borderColor: '#8fa363', borderRadius: 14, paddingHorizontal: 12, paddingVertical: 4, marginBottom: 8 }}><Icon name={icon} color="#fff" /></View>
-              <Text style={{ color: '#fff', fontSize: 20, fontWeight: '800' }}>{title}</Text>
-              <Text style={{ color: '#cfd6bd', fontSize: 13, marginTop: 4, lineHeight: 18 }}>{text}</Text>
-            </View>
-            <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: '#556B2F', borderWidth: 1, borderColor: '#8fa363', alignItems: 'center', justifyContent: 'center', marginHorizontal: 12 }}><Icon name="chevron-right" size={28} color="#fff" /></View>
-          </TouchableOpacity>))}
-        <Text accessibilityRole="button" onPress={() => onChoose('login')} style={{ color: '#fff', fontSize: 16, textAlign: 'center', paddingVertical: 14 }}>Já tem conta? <Text style={{ color: '#a9bf7d', fontWeight: '800', textDecorationLine: 'underline' }}>Entrar</Text></Text>
+    <View style={{ flex: 1, backgroundColor: BEGE }}>
+      <StatusBar style="dark" />
+      <View style={{ position: 'absolute', top: -90, right: -70, width: 230, height: 230, borderRadius: 115, backgroundColor: '#e4e8d2' }} />
+      <View style={{ position: 'absolute', bottom: -120, left: -80, width: 260, height: 260, borderRadius: 130, backgroundColor: '#e9ecd9' }} />
+      <ScrollView contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', padding: 22, paddingTop: top + 22, paddingBottom: bottom + 18 }}>
+        <Wide source={ART.logo} ratio={4.63} margin={70} accessibilityLabel="AEL Carros e Motos" />
+        <Text style={{ color: ESCURO, fontSize: 32, fontWeight: '800', textAlign: 'center', marginTop: 22 }}>Seja bem-vindo à AEL</Text>
+        <View style={{ alignSelf: 'center', width: 72, height: 4, borderRadius: 2, backgroundColor: MUSGO, marginTop: 10 }} />
+        <Text style={{ color: TEXTO, fontSize: 16, lineHeight: 23, textAlign: 'center', marginTop: 14, paddingHorizontal: 8 }}>
+          Corridas de moto e carro em Paragominas, com preço na tela antes de pedir e pagamento no Pix ou dinheiro.
+        </Text>
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel="Quero pedir corrida" onPress={() => onChoose('passenger')}
+          style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, backgroundColor: MUSGO, borderRadius: 999, paddingVertical: 17, marginTop: 26 }}>
+          <Icon name="map-marker" color="#fff" />
+          <Text style={{ color: '#fff', fontSize: 17, fontWeight: '800' }}>Quero pedir corrida</Text>
+        </TouchableOpacity>
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel="Quero ser motorista" onPress={() => onChoose('driver')}
+          style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, backgroundColor: '#fff', borderWidth: 1.5, borderColor: MUSGO, borderRadius: 999, paddingVertical: 16, marginTop: 12 }}>
+          <Icon name="steering" color={MUSGO} />
+          <Text style={{ color: ESCURO, fontSize: 17, fontWeight: '800' }}>Quero ser motorista</Text>
+        </TouchableOpacity>
+        <Text style={{ color: SUAVE, fontSize: 13, textAlign: 'center', marginTop: 10 }}>Motorista: cadastre sua moto ou carro e receba direto do cliente.</Text>
+        <Text accessibilityRole="button" onPress={() => onChoose('login')} style={{ color: TEXTO, fontSize: 16, textAlign: 'center', paddingVertical: 16 }}>
+          Já tenho conta. <Text style={{ color: MUSGO, fontWeight: '800', textDecorationLine: 'underline' }}>Entrar</Text>
+        </Text>
+        <View style={{ flexDirection: 'row', justifyContent: 'space-around', marginTop: 6 }}>
+          {VANTAGENS.map(([icon, label]) => (
+            <View key={label} style={{ alignItems: 'center', width: '31%' }}>
+              <View style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: '#e4e8d2', alignItems: 'center', justifyContent: 'center' }}><Icon name={icon} color={MUSGO} /></View>
+              <Text style={{ color: SUAVE, fontSize: 12, textAlign: 'center', marginTop: 6 }}>{label}</Text>
+            </View>))}
+        </View>
+        <Text style={{ color: SUAVE, fontSize: 13, textAlign: 'center', marginTop: 22 }}>Feito para Paragominas</Text>
       </ScrollView>
     </View>
   );
