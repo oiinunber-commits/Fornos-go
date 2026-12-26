@@ -122,7 +122,7 @@ export function Menu({ profile, onProfile, onSignOut }) {
         </>}
       </View>
       {!!mode && mode.now !== 'driver' && profile.role !== 'driver' && <View style={[s.card, { flexDirection: 'row', alignItems: 'center', borderColor: C.ink, backgroundColor: C.tint }]}>
-        <View style={{ flex: 1 }}><Text style={{ color: C.white, fontSize: 17, fontWeight: '800' }}>Tem moto ou carro?</Text><Text style={{ color: C.muted, marginTop: 2 }}>Rode com o FORNOS GO e receba direto do cliente.</Text></View>
+        <View style={{ flex: 1 }}><Text style={{ color: C.white, fontSize: 17, fontWeight: '800' }}>Tem moto ou carro?</Text><Text style={{ color: C.muted, marginTop: 2 }}>Rode com o AEL e receba direto do cliente.</Text></View>
         <Image source={ART.car} resizeMode="contain" style={{ width: 112, height: 58 }} />
       </View>}
       <View style={s.card}>
@@ -181,7 +181,7 @@ export function Finished({ ride, onClose }) {
         <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 18, paddingTop: top + 26, paddingBottom: bottom + 24 }}>
           <View style={{ alignSelf: 'center', width: 112, height: 112, borderRadius: 56, backgroundColor: '#25c96230', alignItems: 'center', justifyContent: 'center' }}><View style={{ width: 88, height: 88, borderRadius: 44, backgroundColor: '#1fae55', alignItems: 'center', justifyContent: 'center' }}><Icon name="check-bold" size={48} color="#fff" /></View></View>
           <Text style={{ color: C.white, fontSize: 28, fontWeight: '900', textAlign: 'center', marginTop: 14 }}>{ride.ride_deliveries ? 'Entrega concluída!' : 'Corrida concluída!'}</Text>
-          <Text style={{ color: C.muted, fontSize: 15, textAlign: 'center', marginTop: 4, marginBottom: 16 }}>Obrigado por usar o FORNOS GO</Text>
+          <Text style={{ color: C.muted, fontSize: 15, textAlign: 'center', marginTop: 4, marginBottom: 16 }}>Obrigado por usar o AEL</Text>
           <View style={[s.card, { padding: 18, gap: 12 }]}>
             <View style={{ alignItems: 'center', marginBottom: 4 }}><Text style={{ color: C.muted }}>Valor</Text><Text style={{ color: C.white, fontSize: 44, fontWeight: '900' }}>{money(ride.final_fare ?? ride.estimated_fare)}</Text>
               <Text style={{ color: C.muted }}>{ride.payment_method === 'pix' ? 'Pix' : 'Dinheiro'}{ride.distance_km != null ? `, ${Number(ride.distance_km).toFixed(1).replace('.', ',')} km` : ''}</Text></View>

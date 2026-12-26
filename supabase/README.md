@@ -1,4 +1,4 @@
-# Backend FORNOS GO
+# Backend AEL
 
 O app não grava direto nas tabelas de corridas, motoristas ou pagamentos: chama funções do banco que conferem quem está pedindo e o estado atual.
 

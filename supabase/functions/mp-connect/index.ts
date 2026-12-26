@@ -31,10 +31,10 @@ Deno.serve(async (req) => {
   if (req.method !== "GET") return json({ error: "Método não permitido" }, 405);
 
   const q = new URL(req.url).searchParams, code = q.get("code"), state = q.get("state");
-  if (!code || !state) return page("A conexão não foi autorizada. Volte para o app FORNOS GO e tente de novo.", 400);
+  if (!code || !state) return page("A conexão não foi autorizada. Volte para o app AEL e tente de novo.", 400);
   try {
     const driver = await rpc<string | null>("mp_connect_claim", { p_state: state });
-    if (!driver) return page("Este link venceu. Volte para o app FORNOS GO e toque em Conectar de novo.", 400);
+    if (!driver) return page("Este link venceu. Volte para o app AEL e toque em Conectar de novo.", 400);
     const t = await oauthToken({ grant_type: "authorization_code", code, redirect_uri: redirect() });
     const seller = String(t.user_id);
     // o token de produção termina com o número da conta dona
@@ -44,10 +44,10 @@ Deno.serve(async (req) => {
     await rpc("mp_connect_save", {
       p_driver: driver, p_mp_user: seller, p_access: await seal(t.access_token), p_refresh: await seal(t.refresh_token), p_expires: expiry(t),
     });
-    return page("Tudo certo! Sua conta do Mercado Pago foi conectada. Pode voltar para o app FORNOS GO.");
+    return page("Tudo certo! Sua conta do Mercado Pago foi conectada. Pode voltar para o app AEL.");
   } catch (e) {
     if (e instanceof RpcError && e.code === "P0001") return page(e.message, 409);
     console.error("mp-connect", e);
-    return page("Não foi possível conectar agora. Volte para o app FORNOS GO e tente de novo.", 502);
+    return page("Não foi possível conectar agora. Volte para o app AEL e tente de novo.", 502);
   }
 });

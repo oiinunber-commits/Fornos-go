@@ -1,4 +1,4 @@
-# Checklist para colocar FORNOS GO em produção
+# Checklist para colocar AEL em produção
 
 - [x] Criar projeto Supabase em São Paulo (`gohrwjkaxjlqsqfahshn`).
 - [x] Executar migrações SQL e revisar as policies RLS.

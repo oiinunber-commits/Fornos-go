@@ -40,7 +40,7 @@ Deno.serve(async (req) => {
         body: {
           transaction_amount: Number(x.amount),
           ...(Number(x.application_fee) > 0 ? { application_fee: Number(x.application_fee) } : {}),
-          description: typeof topup === "number" ? "Crédito FORNOS GO" : "Corrida FORNOS GO",
+          description: typeof topup === "number" ? "Crédito AEL" : "Corrida AEL",
           payment_method_id: "pix",
           external_reference: x.id,
           date_of_expiration: new Date(x.expires_at).toISOString().replace("Z", "+00:00"),
