@@ -23,10 +23,10 @@ export default function Week() {
   const change = before > 0 ? Math.round((total / before - 1) * 100) : null, day = bars[pick];
   const start = new Date(today); start.setDate(start.getDate() - 6);
   const fmt = (d) => `${d.getDate()} ${['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'][d.getMonth()]}`;
-  const shades = ['#c9d6a8', '#a9bf7d', '#8fa866', '#556B2F', '#3f4d24', '#7d8f57', '#e8edd9'];
+  const shades = ['#c9d6a8', '#a9bf7d', '#8fa866', '#556B2F', '#101c0d', '#7d8f57', '#e8edd9'];
   return (
     <View>
-      <View style={{ backgroundColor: '#2f3d1c', marginHorizontal: -18, marginTop: -14, paddingTop: top + 14, paddingHorizontal: 20, paddingBottom: 34, borderBottomLeftRadius: 30, borderBottomRightRadius: 30, overflow: 'hidden' }}>
+      <View style={{ backgroundColor: '#101c0d', marginHorizontal: -18, marginTop: -14, paddingTop: top + 14, paddingHorizontal: 20, paddingBottom: 34, borderBottomLeftRadius: 30, borderBottomRightRadius: 30, overflow: 'hidden' }}>
         <View style={{ position: 'absolute', top: -80, right: -60, width: 220, height: 220, borderRadius: 110, backgroundColor: 'rgba(246,245,239,0.07)' }} />
         <View style={{ position: 'absolute', bottom: -110, right: 30, width: 200, height: 200, borderRadius: 100, borderWidth: 1, borderColor: 'rgba(246,245,239,0.14)' }} />
         <Text style={{ color: '#f6f5ef', fontSize: 34, fontWeight: '900', letterSpacing: 2 }}>AEL</Text>
@@ -47,21 +47,21 @@ export default function Week() {
           </View>
         </View>
       </View>
-      <View style={{ backgroundColor: C.panel, borderColor: C.line, borderWidth: 1, borderRadius: 26, padding: 18, marginTop: -18, elevation: 3, shadowColor: '#33401d', shadowOpacity: 0.12, shadowRadius: 10, shadowOffset: { width: 0, height: 4 } }}>
+      <View style={{ backgroundColor: C.panel, borderColor: C.line, borderWidth: 1, borderRadius: 26, padding: 18, marginTop: -18, elevation: 3, shadowColor: '#101c0d', shadowOpacity: 0.12, shadowRadius: 10, shadowOffset: { width: 0, height: 4 } }}>
         <Text style={{ color: C.white, fontSize: 20, fontWeight: '900' }}>Seu desempenho</Text>
         <View style={{ flexDirection: 'row', gap: 7, marginTop: 14 }}>{bars.map((b, i) => (
           <TouchableOpacity key={i} accessibilityRole="button" accessibilityLabel={`${b.name}: ${money(b.total)}`} onPress={() => setPick(i)} style={{ flex: 1, alignItems: 'center' }}>
-            <Text numberOfLines={1} adjustsFontSizeToFit style={{ color: i === pick ? (C.light ? '#3f4d24' : '#c9d6a8') : C.muted, fontSize: 11, fontWeight: '800', marginBottom: 5 }}>{b.total ? 'R$ ' + Math.round(b.total) : ''}</Text>
-            <View style={{ height: 118, width: '100%', justifyContent: 'flex-end' }}><View style={{ height: Math.max(6, (b.total / max) * 118), borderRadius: 10, backgroundColor: !b.total ? C.chip : i === pick ? '#3f4d24' : shades[i], borderWidth: i === pick ? 2 : 0, borderColor: '#c9d6a8' }} /></View>
-            <Text numberOfLines={1} style={{ color: i === pick ? (C.light ? '#3f4d24' : '#c9d6a8') : C.muted, fontSize: 12, fontWeight: i === pick ? '900' : '600', marginTop: 7 }}>{b.name}</Text>
+            <Text numberOfLines={1} adjustsFontSizeToFit style={{ color: i === pick ? (C.light ? '#101c0d' : '#c9d6a8') : C.muted, fontSize: 11, fontWeight: '800', marginBottom: 5 }}>{b.total ? 'R$ ' + Math.round(b.total) : ''}</Text>
+            <View style={{ height: 118, width: '100%', justifyContent: 'flex-end' }}><View style={{ height: Math.max(6, (b.total / max) * 118), borderRadius: 10, backgroundColor: !b.total ? C.chip : i === pick ? '#101c0d' : shades[i], borderWidth: i === pick ? 2 : 0, borderColor: '#c9d6a8' }} /></View>
+            <Text numberOfLines={1} style={{ color: i === pick ? (C.light ? '#101c0d' : '#c9d6a8') : C.muted, fontSize: 12, fontWeight: i === pick ? '900' : '600', marginTop: 7 }}>{b.name}</Text>
           </TouchableOpacity>))}</View>
       </View>
       <View style={{ flexDirection: 'row', gap: 8, marginTop: 10 }}>
         {[['wallet', pick === 6 ? 'Hoje' : day.name, money(day.total), null], ['steering', 'Corridas', String(week.length), 'últimos 7 dias'], ['chart-bar', 'Média por corrida', week.length ? money(total / week.length) : '—', 'por viagem']].map(([icon, label, v, sub]) => (
-          <View key={label} style={{ flex: 1, alignItems: 'center', backgroundColor: C.panel, borderColor: C.line, borderWidth: 1, borderRadius: 22, paddingVertical: 14, paddingHorizontal: 4, elevation: 2, shadowColor: '#33401d', shadowOpacity: 0.08, shadowRadius: 8, shadowOffset: { width: 0, height: 3 } }}>
+          <View key={label} style={{ flex: 1, alignItems: 'center', backgroundColor: C.panel, borderColor: C.line, borderWidth: 1, borderRadius: 22, paddingVertical: 14, paddingHorizontal: 4, elevation: 2, shadowColor: '#101c0d', shadowOpacity: 0.08, shadowRadius: 8, shadowOffset: { width: 0, height: 3 } }}>
             <View style={{ width: 46, height: 46, borderRadius: 23, backgroundColor: C.circle, alignItems: 'center', justifyContent: 'center' }}><Icon name={icon} color={C.ink} /></View>
             <Text numberOfLines={1} style={{ color: C.muted, fontSize: 12, fontWeight: '700', marginTop: 8, textAlign: 'center' }}>{label}</Text>
-            <Text numberOfLines={1} adjustsFontSizeToFit style={{ color: C.light ? '#3f4d24' : '#c9d6a8', fontSize: 19, fontWeight: '900', marginTop: 2 }}>{v}</Text>
+            <Text numberOfLines={1} adjustsFontSizeToFit style={{ color: C.light ? '#101c0d' : '#c9d6a8', fontSize: 19, fontWeight: '900', marginTop: 2 }}>{v}</Text>
             {!!sub && <Text style={{ color: C.muted, fontSize: 11, marginTop: 1 }}>{sub}</Text>}
           </View>))}
       </View>

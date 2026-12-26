@@ -5,8 +5,8 @@ import { FONT, Icon, Logo, money } from '../ui';
 import { WELCOME_CARRO, WELCOME_ENTREGA, WELCOME_MOTO } from '../welcomeCards';
 
 const TOTAL = 60;
-const MUSGO = '#556B2F', ESCURO = '#33401d', BEGE = '#f7f3e8', CLARO = '#e6e9da', CLARO2 = '#eef0e2';
-const LINHA = '#e3e1d2', TEXTO = '#2c331f', SUAVE = '#6b7258', BRANCO = '#fffdf6';
+const MUSGO = '#556B2F', ESCURO = '#101c0d', BEGE = '#ffffff', CLARO = '#e6e9da', CLARO2 = '#eef0e2';
+const LINHA = '#e3e1d2', TEXTO = '#2c331f', SUAVE = '#6b7258', BRANCO = '#ffffff';
 
 const kmBetween = (a, b) => {
   const r = (x) => (x * Math.PI) / 180, dLat = r(b.lat - a.lat), dLng = r(b.lng - a.lng);

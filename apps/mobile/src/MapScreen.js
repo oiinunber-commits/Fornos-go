@@ -19,11 +19,11 @@ export default function MapScreen({ map, onCenter, children, own, face, toPickup
   // hook sempre na mesma ordem: retorno antecipado antes dele fechava o app ao trocar de tela
   const route = useRoute(map.plain || map.picking || map.searching ? null : trip ? map.driver : map.pickup, trip ? (map.focus === 'a' ? map.pickup : map.dest) : map.dest);
   // telas aprovadas em bege ocupam a tela toda, sem o mapa atrás
-  if (map.plain) return <View style={{ flex: 1, backgroundColor: '#f7f3e8' }}>{children}</View>;
+  if (map.plain) return <View style={{ flex: 1, backgroundColor: '#ffffff' }}>{children}</View>;
   return (
     <View style={{ flex: 1, justifyContent: 'flex-end' }}>
       <RideMap data={{ ...map, home, route: route?.line, top: top + 6, bottom: Math.round(Math.max(0, sheet - 8)) }} recenter={recenter} onCenter={onCenter} onHand={setHeld} />
-      {!route && !map.picking && map.chrome !== false && <View pointerEvents="none" style={{ position: 'absolute', top: top + 14, left: 14, backgroundColor: '#33401d', borderRadius: 16, paddingVertical: 8, paddingHorizontal: 14, elevation: 5 }}>
+      {!route && !map.picking && map.chrome !== false && <View pointerEvents="none" style={{ position: 'absolute', top: top + 14, left: 14, backgroundColor: '#101c0d', borderRadius: 16, paddingVertical: 8, paddingHorizontal: 14, elevation: 5 }}>
         <Text style={{ color: '#f6f5ef', fontFamily: 'Roboto', fontSize: 18, fontWeight: '900', letterSpacing: 1 }}>AEL</Text>
       </View>}
       {!route && !map.picking && (map.chrome !== false || map.faceOnly) && !!face && <TouchableOpacity accessibilityRole="button" accessibilityLabel="Abrir o menu" onPress={face.onPress} style={{ position: 'absolute', top: top + 14, right: 14, width: 52, height: 52, borderRadius: 26, borderWidth: 2, borderColor: '#556B2F', backgroundColor: '#f6f5ef', alignItems: 'center', justifyContent: 'center', overflow: 'hidden', elevation: 5 }}>
@@ -37,7 +37,7 @@ export default function MapScreen({ map, onCenter, children, own, face, toPickup
         <Icon name="crosshairs-gps" size={24} color="#fff" />
       </TouchableOpacity>}
       <View onLayout={(e) => setSheet(e.nativeEvent.layout.height)}
-        style={{ backgroundColor: '#fffdf6', borderTopLeftRadius: 34, borderTopRightRadius: 34, borderTopWidth: 1, borderColor: C.line, maxHeight: height * (map.searching ? 0.84 : map.sheetRatio || 0.7), elevation: 12, overflow: 'hidden' }}>
+        style={{ backgroundColor: '#ffffff', borderTopLeftRadius: 34, borderTopRightRadius: 34, borderTopWidth: 1, borderColor: C.line, maxHeight: height * (map.searching ? 0.84 : map.sheetRatio || 0.7), elevation: 12, overflow: 'hidden' }}>
         {own ? children : <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 16, paddingBottom: 14 }}>{children}</ScrollView>}
       </View>
       </Animated.View>

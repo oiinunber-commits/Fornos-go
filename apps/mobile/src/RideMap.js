@@ -11,16 +11,16 @@ import { rpc } from './lib/supabase';
 const ORIGIN = process.env.EXPO_PUBLIC_SUPABASE_URL || 'https://localhost'; // só identifica o app para o servidor do mapa
 
 const MOTO = '<svg viewBox="0 0 48 48" width="44" height="44"><ellipse cx="24" cy="26" rx="9" ry="19" fill="#0006"/><rect x="21" y="3" width="6" height="12" rx="3" fill="#111"/><rect x="21" y="34" width="6" height="12" rx="3" fill="#111"/><path d="M12 14q12-6 24 0l-1 3q-11-5-22 0z" fill="#ddd"/><rect x="18" y="12" width="12" height="26" rx="6" fill="#556B2F"/><path d="M15 21q9-5 18 0l-2 11q-7 4-14 0z" fill="#2b2f33"/><circle cx="24" cy="23" r="6.5" fill="#fff" stroke="#556B2F" stroke-width="2"/></svg>';
-const CAR = '<svg viewBox="0 0 48 48" width="48" height="48"><rect x="11" y="4" width="26" height="42" rx="10" fill="#0006"/><rect x="12" y="2" width="24" height="42" rx="9" fill="#556B2F"/><path d="M15 14q9-5 18 0l-2 7H17z" fill="#1a2329"/><rect x="17" y="22" width="14" height="10" rx="2" fill="#3f4d24"/><path d="M17 33h14l1 5q-8 3-16 0z" fill="#1a2329"/><rect x="14" y="3" width="5" height="3" rx="1" fill="#ffe9a8"/><rect x="29" y="3" width="5" height="3" rx="1" fill="#ffe9a8"/></svg>';
+const CAR = '<svg viewBox="0 0 48 48" width="48" height="48"><rect x="11" y="4" width="26" height="42" rx="10" fill="#0006"/><rect x="12" y="2" width="24" height="42" rx="9" fill="#556B2F"/><path d="M15 14q9-5 18 0l-2 7H17z" fill="#1a2329"/><rect x="17" y="22" width="14" height="10" rx="2" fill="#101c0d"/><path d="M17 33h14l1 5q-8 3-16 0z" fill="#1a2329"/><rect x="14" y="3" width="5" height="3" rx="1" fill="#ffe9a8"/><rect x="29" y="3" width="5" height="3" rx="1" fill="#ffe9a8"/></svg>';
 
 const page = () => `<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
 <style>${MAP_CSS} html,body,#m{height:100%;margin:0;background:#f1efe4;overflow:hidden}
 .me{width:20px;height:20px;border-radius:50%;background:#556B2F;border:4px solid #fff;box-shadow:0 0 0 16px #556B2F33,0 2px 6px #000a;box-sizing:border-box;width:26px;height:26px}
 .pin{width:40px;height:54px}.pin b{position:absolute;left:0;top:0;width:40px;height:40px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);box-shadow:0 2px 8px #000a}
 .pin i{position:absolute;left:12px;top:12px;width:16px;height:16px;border-radius:50%;background:#fff}
-.a b{background:#556B2F}.b b{background:#33401d}
+.a b{background:#556B2F}.b b{background:#101c0d}
 .v svg{display:block}.pulse::before{content:'';position:absolute;left:50%;bottom:0;width:26px;height:26px;margin:0 0 -13px -13px;border-radius:50%;background:#556B2F55;animation:p 1.8s ease-out infinite}@keyframes p{from{transform:scale(.6);opacity:1}to{transform:scale(5);opacity:0}}.n{opacity:.95}
-#pick{display:none;position:absolute;left:50%;width:56px;height:72px;margin-left:-28px;z-index:5;pointer-events:none}#pick b{width:56px;height:56px;border:3px solid #f6f5ef;box-sizing:border-box;transition:transform .15s}#pick i{left:18px;top:18px;width:20px;height:20px;background:#f6f5ef;transition:transform .15s}#pick::after{content:'';position:absolute;left:50%;bottom:-4px;width:14px;height:6px;margin-left:-7px;border-radius:50%;background:#33401d55}#pick.lift b{transform:translateY(-10px) rotate(-45deg)}#pick.lift i{transform:translateY(-10px)}
+#pick{display:none;position:absolute;left:50%;width:56px;height:72px;margin-left:-28px;z-index:5;pointer-events:none}#pick b{width:56px;height:56px;border:3px solid #f6f5ef;box-sizing:border-box;transition:transform .15s}#pick i{left:18px;top:18px;width:20px;height:20px;background:#f6f5ef;transition:transform .15s}#pick::after{content:'';position:absolute;left:50%;bottom:-4px;width:14px;height:6px;margin-left:-7px;border-radius:50%;background:#101c0d55}#pick.lift b{transform:translateY(-10px) rotate(-45deg)}#pick.lift i{transform:translateY(-10px)}
 #m::after{content:'';position:absolute;left:0;right:0;top:0;height:130px;background:linear-gradient(#f6f5efcc,#f6f5ef00);pointer-events:none}
 .maplibregl-ctrl-top-left{z-index:3}.maplibregl-ctrl-attrib{font-size:8px!important;opacity:.55;background:#f6f5efcc!important;color:#5f6656!important}.maplibregl-ctrl-attrib a{color:#5f6656!important}.maplibregl-ctrl-attrib-button{background-color:transparent!important;transform:scale(.8)}.maplibregl-ctrl-top-left{top:var(--t,30px)!important}</style></head>
 <body><div id="m"></div><div id="pick" class="pin b"><b></b><i></i></div><script>${MAP_JS}</script><script>
@@ -136,7 +136,7 @@ export default function RideMap({ data, recenter, onCenter, onHand }) {
           else if (m.t === 'hand') onHand?.(m.on);
         }}
         onShouldStartLoadWithRequest={(r) => r.url.startsWith(ORIGIN) || r.url.startsWith('about:') || r.url.startsWith('data:')} />
-      {fail && <Text style={{ position: 'absolute', top: 120, alignSelf: 'center', color: '#33401d' }}>Este celular não conseguiu abrir o mapa.</Text>}
+      {fail && <Text style={{ position: 'absolute', top: 120, alignSelf: 'center', color: '#101c0d' }}>Este celular não conseguiu abrir o mapa.</Text>}
     </View>
   );
 }

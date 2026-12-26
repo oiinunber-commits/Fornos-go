@@ -46,7 +46,7 @@ export default function Wallet() {
   return (
     <Page title={<></>} top={top}>
       <Week />
-      <View style={{ backgroundColor: '#2f3d1c', borderRadius: 28, padding: 20, marginTop: 12, overflow: 'hidden', elevation: 3, shadowColor: '#33401d', shadowOpacity: 0.18, shadowRadius: 10, shadowOffset: { width: 0, height: 4 } }}>
+      <View style={{ backgroundColor: '#101c0d', borderRadius: 28, padding: 20, marginTop: 12, overflow: 'hidden', elevation: 3, shadowColor: '#101c0d', shadowOpacity: 0.18, shadowRadius: 10, shadowOffset: { width: 0, height: 4 } }}>
         <View style={{ position: 'absolute', top: -70, right: -50, width: 180, height: 180, borderRadius: 90, backgroundColor: 'rgba(246,245,239,0.07)' }} />
         <View style={{ flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between' }}>
           <View>
@@ -58,7 +58,7 @@ export default function Wallet() {
         {w.cash_limit != null && fee > 0 && <Text style={{ color: '#c9d6a8', marginTop: 4, marginBottom: 6 }}>{bal >= fee
           ? `Crédito para as taxas: cobre ${Math.floor(bal / fee)} ${Math.floor(bal / fee) === 1 ? 'corrida' : 'corridas'}.` : 'Recarregue para receber corridas.'}</Text>}
         <TouchableOpacity accessibilityRole="button" onPress={() => open('in')} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, backgroundColor: '#e8edd9', borderRadius: 18, paddingVertical: 17, marginTop: 10 }}>
-          <Icon name="qrcode" color="#3f4d24" /><Text style={{ color: '#3f4d24', fontSize: 17, fontWeight: '900' }}>{mode === 'in' ? 'Fechar recarga' : 'Recarregar com Pix'}</Text>
+          <Icon name="qrcode" color="#101c0d" /><Text style={{ color: '#101c0d', fontSize: 17, fontWeight: '900' }}>{mode === 'in' ? 'Fechar recarga' : 'Recarregar com Pix'}</Text>
         </TouchableOpacity>
         {!pixKey?.direct && <TouchableOpacity accessibilityRole="button" disabled={waiting || bal < Number(w.min_payout)} onPress={() => open('out')} style={{ alignItems: 'center', borderWidth: 1, borderColor: 'rgba(246,245,239,0.4)', borderRadius: 18, paddingVertical: 14, marginTop: 9, opacity: waiting || bal < Number(w.min_payout) ? 0.5 : 1 }}>
           <Text style={{ color: '#f6f5ef', fontWeight: '800' }}>Sacar</Text>
@@ -76,7 +76,7 @@ export default function Wallet() {
         {waiting && <Text style={[s.bold, { color: '#f6f5ef', marginTop: 10 }]}>Saque de {money(payout.amount)} aguardando pagamento.</Text>}
         {payout?.status === 'rejected' && <Text style={[s.muted, { color: '#c9d6a8', marginTop: 10 }]}>Último saque devolvido: {payout.note}</Text>}
       </View>
-      {pixKey?.direct && <View style={{ backgroundColor: '#2f3d1c', borderRadius: 28, padding: 20, marginTop: 12, elevation: 3, shadowColor: '#33401d', shadowOpacity: 0.18, shadowRadius: 10, shadowOffset: { width: 0, height: 4 } }}>
+      {pixKey?.direct && <View style={{ backgroundColor: '#101c0d', borderRadius: 28, padding: 20, marginTop: 12, elevation: 3, shadowColor: '#101c0d', shadowOpacity: 0.18, shadowRadius: 10, shadowOffset: { width: 0, height: 4 } }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 8 }}>
           <View style={{ width: 38, height: 38, borderRadius: 19, backgroundColor: 'rgba(246,245,239,0.14)', alignItems: 'center', justifyContent: 'center' }}><Icon name="qrcode" color="#e8edd9" /></View>
           <Text style={[s.bold, { marginBottom: 0, color: '#d8dcc6' }]}>Chave Pix</Text>
@@ -94,7 +94,7 @@ export default function Wallet() {
             <Icon name="content-copy" size={19} color="#f6f5ef" /><Text style={{ color: '#f6f5ef', fontWeight: '800' }}>Copiar</Text>
           </TouchableOpacity>}
           <TouchableOpacity accessibilityRole="button" onPress={() => { setKey(''); setEditKey(true); }} style={{ flex: 1, alignItems: 'center', backgroundColor: '#e8edd9', borderRadius: 16, paddingVertical: 13 }}>
-            <Text style={{ color: '#3f4d24', fontWeight: '900' }}>{pixKey.pix_key ? 'Trocar chave' : 'Cadastrar chave Pix'}</Text>
+            <Text style={{ color: '#101c0d', fontWeight: '900' }}>{pixKey.pix_key ? 'Trocar chave' : 'Cadastrar chave Pix'}</Text>
           </TouchableOpacity>
         </View>}
       </View>}

@@ -20,7 +20,7 @@ const PT = {
 const translate = (e) => new Error(PT[e.code] || 'Não foi possível entrar. Confira a internet e tente de novo.');
 
 const Field = ({ icon, right, ...props }) => (
-  <View style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: '#fffdf6', borderColor: '#e8e6d8', borderWidth: 1, borderRadius: 20, marginVertical: 6, paddingLeft: 14 }}>
+  <View style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: '#ffffff', borderColor: '#e8e6d8', borderWidth: 1, borderRadius: 20, marginVertical: 6, paddingLeft: 14 }}>
     <Icon name={icon} color={C.muted} /><TextInput placeholderTextColor={C.hint} {...props} style={{ flex: 1, minWidth: 0, color: C.white, fontSize: 16, paddingVertical: 15, paddingHorizontal: 12, outlineStyle: Platform.OS === 'web' ? 'none' : undefined }} />{right}
   </View>);
 
@@ -65,7 +65,7 @@ export default function Auth({ start = null, onBack }) {
       <View style={{ width, height: tall, backgroundColor: '#e9ecd9', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
         <View style={{ position: 'absolute', top: -70, right: -50, width: 190, height: 190, borderRadius: 95, backgroundColor: '#dde3c6' }} />
         <View style={{ position: 'absolute', bottom: -90, left: -60, width: 210, height: 210, borderRadius: 105, backgroundColor: '#f6f5ef' }} />
-        <Logo size={52} color="#33401d" />
+        <Logo size={52} color="#101c0d" />
         <Text style={{ color: '#556B2F', fontSize: 15, fontWeight: '700', marginTop: 12 }}>Chegou, chamou, partiu.</Text>
       </View>
       <TouchableOpacity accessibilityRole="button" accessibilityLabel="Voltar" onPress={onBack} style={{ position: 'absolute', top: top + 8, left: 12, width: 44, height: 44, borderRadius: 22, backgroundColor: '#556B2F', alignItems: 'center', justifyContent: 'center' }}><Icon name="arrow-left" color="#fff" /></TouchableOpacity>

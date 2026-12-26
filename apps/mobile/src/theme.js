@@ -12,7 +12,7 @@ export const prefs = { mode: 'light', city: null, sound: true };
 const MUSGO = '#556B2F';
 
 const DARK = { bg: '#0c0e09', panel: '#171a13', white: '#fff', muted: '#b3b8a6', green: '#25c982', danger: '#ea1b2f', circle: '#262a20', chip: '#2a2e24', second: '#1e2219', secondLine: '#3d4334', edge: '#262a20', idle: '#9aa18c', hint: '#8b917c', amber: '#ffbf73', gold: '#ffc928', pale: '#c9d6a8', off: '#4a5040' };
-const LIGHT = { bg: '#f6f5ef', panel: '#ffffff', white: '#1a1d15', muted: '#5f6656', green: '#0b7a49', danger: '#d3142a', circle: '#eceee2', chip: '#e6e9da', second: '#eceee2', secondLine: '#cfd4bd', edge: '#dde1cf', idle: '#6d7461', hint: '#7c8370', amber: '#8f4d00', gold: '#a86a00', pale: '#7d8f57', off: '#b9bda9' };
+const LIGHT = { bg: '#ffffff', panel: '#ffffff', white: '#1a1d15', muted: '#5f6656', green: '#0b7a49', danger: '#d3142a', circle: '#eceee2', chip: '#e6e9da', second: '#eceee2', secondLine: '#cfd4bd', edge: '#dde1cf', idle: '#6d7461', hint: '#7c8370', amber: '#8f4d00', gold: '#a86a00', pale: '#7d8f57', off: '#b9bda9' };
 const LAST = 'aparencia-ael-musgo'; // chave nova: todo mundo recebe o visual bege/musgo
 
 const mix = (a, b, k) => '#' + [1, 3, 5].map((i) => Math.round(parseInt(a.slice(i, i + 2), 16) * k + parseInt(b.slice(i, i + 2), 16) * (1 - k)).toString(16).padStart(2, '0')).join('');
@@ -31,7 +31,7 @@ function paint() {
     heading: { fontFamily: FONT, fontSize: 25, fontWeight: '800', color: C.white, marginTop: 24, marginBottom: 12 },
     muted: { fontFamily: FONT, color: C.muted, marginBottom: 10 },
     input: { fontFamily: FONT, backgroundColor: C.panel, borderColor: C.line, borderWidth: 1, borderRadius: 20, padding: 15, color: C.white, marginVertical: 7 },
-    btn: { backgroundColor: C.red, padding: 17, borderRadius: 999, alignItems: 'center', justifyContent: 'center', marginVertical: 6 },
+    btn: { backgroundColor: '#101c0d', padding: 17, borderRadius: 999, alignItems: 'center', justifyContent: 'center', marginVertical: 6 },
     secondary: { backgroundColor: C.second, borderWidth: 1, borderColor: C.secondLine },
     btnText: { fontFamily: FONT, color: C.on, fontWeight: '800' },
     row: { flexDirection: 'row', gap: 8 },

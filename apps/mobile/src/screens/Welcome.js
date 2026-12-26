@@ -6,7 +6,7 @@ import { TouchableOpacity } from '../Toque';
 import { HOME_CARRO, HOME_MOTO } from '../homeCards';
 import { FONT, Icon, Logo } from '../ui';
 
-const ESCURO = '#2f3d1c', MUSGO = '#556B2F', BEGE = '#f7f3e8', CLARO = '#e6e9da', SUAVE = '#6b7258';
+const ESCURO = '#101c0d', MUSGO = '#556B2F', BEGE = '#ffffff', CLARO = '#e6e9da', SUAVE = '#6b7258';
 
 /** Bem-vindo aprovado: carro e moto, Google e Ser motorista. Sem celular nem código. */
 export default function Welcome({ onChoose, onGoogle }) {
@@ -28,7 +28,7 @@ export default function Welcome({ onChoose, onGoogle }) {
         <Text style={{ color: SUAVE, fontFamily: FONT, fontSize: 16, lineHeight: 23, marginTop: 8 }}>Moto, carro e entrega em Paragominas, com preço fechado e sem surpresa.</Text>
       </View>
       <TouchableOpacity accessibilityRole="button" accessibilityLabel="Continuar com Google" onPress={onGoogle}
-        style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 12, backgroundColor: '#fffdf6', borderWidth: 1.5, borderColor: '#e8e6d8', borderRadius: 999, paddingVertical: 16, elevation: 2 }}>
+        style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 12, backgroundColor: '#ffffff', borderWidth: 1.5, borderColor: '#e8e6d8', borderRadius: 999, paddingVertical: 16, elevation: 2 }}>
         <Icon name="google" size={23} color="#4285f4" />
         <Text style={{ color: ESCURO, fontFamily: FONT, fontSize: 16, fontWeight: '900' }}>Continuar com Google</Text>
       </TouchableOpacity>

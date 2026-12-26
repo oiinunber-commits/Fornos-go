@@ -261,12 +261,12 @@ function Available({ userId, driver, reload, onWallet, lastDone, today }) {
   return (
     <>
       {/* Cartão flutuante sobre o mapa, igual à opção 2 aprovada */}
-      <View style={{ backgroundColor: C.panel, borderColor: C.line, borderWidth: 1, borderRadius: 28, padding: 18, marginBottom: 10, elevation: 8, shadowColor: '#33401d', shadowOpacity: 0.18, shadowRadius: 14, shadowOffset: { width: 0, height: 6 } }}>
+      <View style={{ backgroundColor: C.panel, borderColor: C.line, borderWidth: 1, borderRadius: 28, padding: 18, marginBottom: 10, elevation: 8, shadowColor: '#101c0d', shadowOpacity: 0.18, shadowRadius: 14, shadowOffset: { width: 0, height: 6 } }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
           <DragSwitch online={!!driver.is_online} busy={busy} onChange={(target) => target === !!driver.is_online ? Promise.resolve(true) : toggle()} />
         </View>
         <Text style={{ color: C.muted, fontFamily: FONT, fontSize: 14, marginTop: 16 }}>Ganhos de hoje</Text>
-        <Text numberOfLines={1} adjustsFontSizeToFit style={{ color: C.light ? '#33401d' : '#e8edd9', fontFamily: FONT, fontSize: 40, fontWeight: '900', lineHeight: 46 }}>{money(ganhosHoje)}</Text>
+        <Text numberOfLines={1} adjustsFontSizeToFit style={{ color: C.light ? '#101c0d' : '#e8edd9', fontFamily: FONT, fontSize: 40, fontWeight: '900', lineHeight: 46 }}>{money(ganhosHoje)}</Text>
         <View style={{ flexDirection: 'row', marginTop: 8, borderTopWidth: 1, borderBottomWidth: 1, borderColor: C.edge }}>
           {stat('steering', today.length === 1 ? 'corrida hoje' : 'corridas hoje', String(today.length))}
           <View style={{ width: 1, backgroundColor: C.edge, marginVertical: 12 }} />

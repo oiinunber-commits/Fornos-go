@@ -55,7 +55,7 @@ export function Page({ title, children, top }) {
 /** Logo da AEL só com o nome, sem desenho. Letra por letra, com margem:
  *  num texto só, a caixa cortava o L final em alguns celulares ("AE"). */
 export function Logo({ size = 44, color, style }) {
-  const ink = color || (C.light ? '#33401d' : '#e8edd9');
+  const ink = color || (C.light ? '#101c0d' : '#e8edd9');
   return (
     <View accessibilityLabel="AEL Carros e Motos" style={[{ alignItems: 'center', paddingHorizontal: 10 }, style]}>
       <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 4 }}>
@@ -92,10 +92,10 @@ export function Connecting() {
   const turn = useRef(new Animated.Value(0)).current;
   useEffect(() => { const spin = Animated.loop(Animated.timing(turn, { toValue: 1, duration: 1000, easing: Easing.linear, useNativeDriver: Platform.OS !== 'web' })); spin.start(); return () => spin.stop(); }, []);
   return (
-    <View style={{ flex: 1, backgroundColor: '#2f3d1c', overflow: 'hidden', alignItems: 'center', justifyContent: 'flex-end', paddingHorizontal: 24, paddingBottom: 72 }}>
+    <View style={{ flex: 1, backgroundColor: '#101c0d', overflow: 'hidden', alignItems: 'center', justifyContent: 'flex-end', paddingHorizontal: 24, paddingBottom: 72 }}>
       <StatusBar style="light" />
       <View accessibilityLabel="AEL Carros e Motos" style={{ width: 104, height: 104, borderRadius: 52, backgroundColor: '#f6f5ef', alignItems: 'center', justifyContent: 'center' }}>
-        <Text allowFontScaling={false} style={{ color: '#2f3d1c', fontFamily: FONT, fontSize: 30, fontWeight: '900', letterSpacing: 1 }}>AEL</Text>
+        <Text allowFontScaling={false} style={{ color: '#101c0d', fontFamily: FONT, fontSize: 30, fontWeight: '900', letterSpacing: 1 }}>AEL</Text>
       </View>
       <Text style={{ color: '#f6f5ef', fontFamily: FONT, fontSize: 19, fontWeight: '900', letterSpacing: 2, marginTop: 18 }}>AEL</Text>
       <Text style={{ color: '#d8dec4', fontFamily: FONT, fontSize: 12, fontWeight: '800', letterSpacing: 3, marginTop: 3 }}>CARROS & MOTOS</Text>
