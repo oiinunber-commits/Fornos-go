@@ -1,9 +1,10 @@
 import React, { useRef, useState } from 'react';
-import { ScrollView, Text, useWindowDimensions, View } from 'react-native';
+import { Image, ScrollView, Text, useWindowDimensions, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { TouchableOpacity } from '../Toque';
-import { Icon, Logo } from '../ui';
+import { CategoryIcon, Icon, Logo } from '../ui';
+import { WELCOME_STREET } from '../welcomeArt';
 
 const MUSGO = '#556B2F', ESCURO = '#33401d', BEGE = '#f6f5ef', TEXTO = '#2c331f', SUAVE = '#6b7258';
 const CLARO = '#e4e8d2', CLARO2 = '#eef0e2', LINHA = '#dde1cf', BRANCO = '#ffffff';
@@ -44,7 +45,7 @@ function Rota({ cor = MUSGO }) {
   );
 }
 
-function Pagina1({ width }) {
+function Pagina1({ width, fotoAltura }) {
   const categorias = [
     ['motorbike', 'Moto', 'Rápido e econômico'],
     ['car-outline', 'Carro', 'Para o seu dia a dia'],
@@ -52,28 +53,14 @@ function Pagina1({ width }) {
   ];
   return (
     <View style={{ width, paddingHorizontal: 24, justifyContent: 'center' }}>
-      <View style={{ backgroundColor: ESCURO, borderRadius: 28, padding: 18, overflow: 'hidden' }}>
-        <View style={{ position: 'absolute', top: -55, right: -35, width: 150, height: 150, borderRadius: 75, backgroundColor: MUSGO }} />
-        <View style={{ position: 'absolute', bottom: -70, left: -30, width: 150, height: 150, borderRadius: 75, backgroundColor: '#3f4d24' }} />
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-          <Text style={{ color: BEGE, fontSize: 13, fontWeight: '900', letterSpacing: 1.5 }}>AEL • PARAGOMINAS</Text>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: BEGE, borderRadius: 999, paddingHorizontal: 9, paddingVertical: 4 }}>
-            <Icon name="map-marker" size={13} color={MUSGO} />
-            <Text style={{ color: ESCURO, fontSize: 11, fontWeight: '800' }}>Paragominas - PA</Text>
-          </View>
-        </View>
-        <View style={{ flexDirection: 'row', justifyContent: 'space-around', alignItems: 'center', marginTop: 20 }}>
-          {['motorbike', 'car-outline', 'package-variant-closed'].map((icon) => (
-            <View key={icon} style={{ width: 62, height: 62, borderRadius: 20, backgroundColor: BEGE, alignItems: 'center', justifyContent: 'center' }}>
-              <Icon name={icon} size={34} color={MUSGO} />
-            </View>
-          ))}
-        </View>
-        <Rota cor={BEGE} />
+      <View style={{ borderRadius: 28, overflow: 'hidden', borderWidth: 1, borderColor: LINHA, backgroundColor: ESCURO }}>
+        <Image source={{ uri: WELCOME_STREET }} resizeMode="cover" accessibilityIgnoresInvertColors
+          accessibilityLabel="Rua de Paragominas com carro e moto da AEL"
+          style={{ width: '100%', height: fotoAltura }} />
       </View>
 
-      <Text style={[titulo, { marginTop: 24 }]}>A AEL chegou para inovar <Text style={destaque}>Paragominas</Text></Text>
-      <Text style={texto}>Moto, carro e entrega num aplicativo só, feito para a nossa cidade.</Text>
+      <Text style={[titulo, { marginTop: 22 }]}>A AEL chegou para inovar <Text style={destaque}>Paragominas</Text></Text>
+      <Text style={texto}>Mobilidade, entregas e praticidade em um só app, feito para a nossa cidade.</Text>
 
       <View style={{ flexDirection: 'row', gap: 10, marginTop: 18 }}>
         {categorias.map(([icon, nome, detalhe]) => (
@@ -97,13 +84,11 @@ function Pagina2({ width }) {
   return (
     <View style={{ width, paddingHorizontal: 24, justifyContent: 'center' }}>
       <Text style={titulo}>Preço fechado{'\n'}<Text style={destaque}>na tela</Text></Text>
-      <Text style={texto}>Você vê quanto vai pagar antes de pedir. Sem surpresa no caminho.</Text>
+      <Text style={texto}>Você sabe quanto vai pagar antes de confirmar.</Text>
 
       <View style={[cartao, { padding: 18, marginTop: 22 }]}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
-          <View style={{ width: 64, height: 64, borderRadius: 20, backgroundColor: MUSGO, alignItems: 'center', justifyContent: 'center' }}>
-            <Icon name="car-outline" size={36} color={BRANCO} />
-          </View>
+          <CategoryIcon kind="car" size={58} wide />
           <View style={{ flex: 1 }}>
             <Text style={{ color: SUAVE, fontSize: 12, fontWeight: '800', letterSpacing: 0.6 }}>SUA CORRIDA</Text>
             <Text style={{ color: ESCURO, fontSize: 17, fontWeight: '900', marginTop: 3 }}>Paragominas • Centro</Text>
@@ -111,10 +96,16 @@ function Pagina2({ width }) {
           </View>
         </View>
         <Rota />
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 14 }}>
-          <Text style={{ color: SUAVE, fontSize: 13 }}>Valor final</Text>
-          <View style={{ backgroundColor: CLARO, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6 }}>
-            <Text style={{ color: ESCURO, fontSize: 13, fontWeight: '900' }}>Preço fechado</Text>
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end', marginTop: 14 }}>
+          <View>
+            <Text style={{ color: SUAVE, fontSize: 12.5 }}>Distância</Text>
+            <Text style={{ color: ESCURO, fontSize: 19, fontWeight: '900', marginTop: 2 }}>3,0 km</Text>
+          </View>
+          <View style={{ alignItems: 'flex-end' }}>
+            <Text style={{ color: MUSGO, fontSize: 26, fontWeight: '900' }}>R$ 9,90</Text>
+            <View style={{ backgroundColor: CLARO, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4, marginTop: 4 }}>
+              <Text style={{ color: ESCURO, fontSize: 11.5, fontWeight: '900' }}>Preço fechado</Text>
+            </View>
           </View>
         </View>
       </View>
@@ -139,12 +130,16 @@ function Pagina2({ width }) {
 
 function Pagina3({ width }) {
   const dias = [['SEG', '12'], ['TER', '13'], ['QUA', '14'], ['QUI', '15'], ['SEX', '16']];
+  const codigos = [
+    ['qrcode', 'Código de embarque', 'Mostre ao motorista', 'AEL • 4827'],
+    ['package-variant-closed', 'Código de entrega', 'Acompanhe seu pedido', 'ENT • 9031'],
+  ];
   return (
     <View style={{ width, paddingHorizontal: 24, justifyContent: 'center' }}>
       <Text style={titulo}>Agende ou negocie{'\n'}<Text style={destaque}>o preço</Text></Text>
-      <Text style={texto}>Marque a corrida para depois ou ofereça um preço, do seu jeito.</Text>
+      <Text style={texto}>Você escolhe o melhor horário e combina do seu jeito.</Text>
 
-      <View style={[cartao, { padding: 16, marginTop: 20 }]}>
+      <View style={[cartao, { padding: 16, marginTop: 18 }]}>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
             <Icon name="calendar-check-outline" size={20} color={MUSGO} />
@@ -173,21 +168,32 @@ function Pagina3({ width }) {
           </View>
         </View>
         <View style={{ alignSelf: 'flex-end', backgroundColor: CLARO2, borderRadius: 16, paddingHorizontal: 13, paddingVertical: 9, marginTop: 12 }}>
-          <Text style={{ color: TEXTO, fontSize: 13.5 }}>Posso fazer por um preço menor?</Text>
+          <Text style={{ color: TEXTO, fontSize: 13.5 }}>Posso fazer por R$ 11,00?</Text>
         </View>
         <View style={{ alignSelf: 'flex-start', backgroundColor: MUSGO, borderRadius: 16, paddingHorizontal: 13, paddingVertical: 9, marginTop: 8 }}>
-          <Text style={{ color: BRANCO, fontSize: 13.5, fontWeight: '800' }}>Fechado! Te espero no horário.</Text>
+          <Text style={{ color: BRANCO, fontSize: 13.5, fontWeight: '800' }}>Fechado! Te espero às 14h.</Text>
+        </View>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 12 }}>
+          <View style={{ flex: 1, borderWidth: 1, borderColor: LINHA, borderRadius: 999, paddingHorizontal: 14, paddingVertical: 9 }}>
+            <Text style={{ color: SUAVE, fontSize: 13 }}>Negocie o preço...</Text>
+          </View>
+          <View style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: MUSGO, alignItems: 'center', justifyContent: 'center' }}>
+            <Icon name="send" size={17} color={BRANCO} />
+          </View>
         </View>
       </View>
 
       <View style={{ flexDirection: 'row', gap: 12, marginTop: 12 }}>
-        {[['key-outline', 'Código de embarque', 'Mostre ao motorista'], ['package-variant-closed', 'Código de entrega', 'Acompanhe seu pedido']].map(([icon, nome, detalhe]) => (
-          <View key={nome} style={[cartao, { flex: 1, alignItems: 'center', padding: 14 }]}>
-            <View style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: CLARO2, alignItems: 'center', justifyContent: 'center' }}>
-              <Icon name={icon} size={23} color={MUSGO} />
+        {codigos.map(([icon, nome, detalhe, codigo]) => (
+          <View key={nome} style={[cartao, { flex: 1, alignItems: 'center', padding: 13 }]}>
+            <View style={{ width: 42, height: 42, borderRadius: 21, backgroundColor: CLARO2, alignItems: 'center', justifyContent: 'center' }}>
+              <Icon name={icon} size={22} color={MUSGO} />
             </View>
-            <Text style={{ color: ESCURO, fontSize: 13, fontWeight: '900', textAlign: 'center', marginTop: 8 }}>{nome}</Text>
-            <Text style={{ color: SUAVE, fontSize: 11, textAlign: 'center', marginTop: 3 }}>{detalhe}</Text>
+            <Text style={{ color: ESCURO, fontSize: 13, fontWeight: '900', textAlign: 'center', marginTop: 7 }}>{nome}</Text>
+            <Text style={{ color: SUAVE, fontSize: 11, textAlign: 'center', marginTop: 2 }}>{detalhe}</Text>
+            <View style={{ backgroundColor: CLARO2, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4, marginTop: 8 }}>
+              <Text style={{ color: ESCURO, fontSize: 11.5, fontWeight: '900' }}>{codigo}</Text>
+            </View>
           </View>
         ))}
       </View>
@@ -216,13 +222,19 @@ function Escolha({ icon, nome, detalhe, principal, onPress, label }) {
 function Pagina4({ width, onChoose }) {
   return (
     <View style={{ width, paddingHorizontal: 24, justifyContent: 'center' }}>
-      <Text style={[titulo, { textAlign: 'center' }]}>Escolha seu{'\n'}<Text style={destaque}>caminho</Text></Text>
+      <View style={{ backgroundColor: MUSGO, borderRadius: 26, paddingHorizontal: 18, paddingVertical: 14, overflow: 'hidden' }}>
+        <View style={{ position: 'absolute', top: -45, right: -25, width: 130, height: 130, borderRadius: 65, backgroundColor: '#6b7f3e' }} />
+        <Text style={{ color: BEGE, fontSize: 13, fontWeight: '900', letterSpacing: 1.5 }}>AEL • CARROS & MOTOS</Text>
+        <Text style={{ color: BRANCO, fontSize: 15, fontWeight: '700', marginTop: 4 }}>Mobilidade • Corrida • Entrega • Paragominas - PA</Text>
+      </View>
+
+      <Text style={[titulo, { textAlign: 'center', marginTop: 22 }]}>Escolha seu{'\n'}<Text style={destaque}>caminho</Text></Text>
       <Text style={[texto, { textAlign: 'center' }]}>Como você quer usar a AEL?</Text>
 
       <View style={{ marginTop: 14 }}>
         <Escolha principal icon="car-outline" nome="Quero pedir corrida" detalhe="Moto, carro ou entrega"
           label="Quero pedir corrida" onPress={() => onChoose('passenger')} />
-        <Escolha icon="steering" nome="Quero ser motorista" detalhe="Cadastre sua moto ou carro"
+        <Escolha icon="steering" nome="Quero ser motorista" detalhe="Cadastre-se e comece a ganhar"
           label="Quero ser motorista" onPress={() => onChoose('driver')} />
         <TouchableOpacity accessibilityRole="button" accessibilityLabel="Já tenho conta. Entrar" onPress={() => onChoose('login')}
           style={[cartao, { flexDirection: 'row', alignItems: 'center', gap: 14, padding: 14, marginTop: 12 }]}>
@@ -241,7 +253,7 @@ function Pagina4({ width, onChoose }) {
       </View>
 
       <View style={{ flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 8, marginTop: 20 }}>
-        {[['shield-check-outline', 'Seguro'], ['clock-outline', 'Rápido'], ['heart-outline', 'Feito para Paragominas']].map(([icon, nome]) => (
+        {[['shield-check-outline', 'Seguro'], ['clock-outline', 'Rápido'], ['heart-outline', 'Feito para você']].map(([icon, nome]) => (
           <View key={nome} style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
             <Icon name={icon} size={16} color={MUSGO} />
             <Text style={{ color: SUAVE, fontSize: 11.5, fontWeight: '700' }}>{nome}</Text>
@@ -253,16 +265,17 @@ function Pagina4({ width, onChoose }) {
 }
 
 /**
- * Apresentação de boas-vindas em 4 telinhas deslizando pro lado, antes do login.
+ * Apresentação de boas-vindas premium em 4 telinhas deslizando pro lado, antes do login.
  * A última telinha mantém a escolha de sempre: passageiro, motorista ou entrar.
  */
 export default function Welcome({ onChoose }) {
   const { top, bottom } = useSafeAreaInsets();
-  const { width } = useWindowDimensions();
+  const { width, height } = useWindowDimensions();
   const [pagina, setPagina] = useState(0);
   const rolagem = useRef(null);
   const irPara = (i) => { rolagem.current?.scrollTo({ x: i * width, animated: true }); setPagina(i); };
   const aoRolar = (e) => setPagina(Math.round(e.nativeEvent.contentOffset.x / width));
+  const fotoAltura = height < 730 ? 195 : 252;
 
   return (
     <View style={{ flex: 1, backgroundColor: BEGE }}>
@@ -274,7 +287,7 @@ export default function Welcome({ onChoose }) {
 
       <ScrollView ref={rolagem} horizontal pagingEnabled showsHorizontalScrollIndicator={false}
         onMomentumScrollEnd={aoRolar} style={{ flex: 1 }}>
-        <Pagina1 width={width} />
+        <Pagina1 width={width} fotoAltura={fotoAltura} />
         <Pagina2 width={width} />
         <Pagina3 width={width} />
         <Pagina4 width={width} onChoose={onChoose} />
@@ -295,7 +308,7 @@ export default function Welcome({ onChoose }) {
             </View>
           </TouchableOpacity>
         ) : (
-          <Text style={{ color: SUAVE, fontSize: 13, textAlign: 'center', marginTop: 16 }}>Feito para Paragominas</Text>
+          <Text style={{ color: SUAVE, fontSize: 13, textAlign: 'center', marginTop: 16 }}>Termos de uso • Privacidade</Text>
         )}
       </View>
     </View>
