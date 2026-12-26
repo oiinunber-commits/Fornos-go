@@ -15,7 +15,7 @@ import Searching from './Searching';
 import MapScreen from '../MapScreen';
 import SearchScreen, { short } from '../SearchScreen';
 import RideMap, { useMyPosition } from '../RideMap';
-import { WELCOME_CARRO, WELCOME_ENTREGA, WELCOME_MOTO } from '../welcomeCards';
+import { HOME_CARRO, HOME_ENTREGA, HOME_MOTO } from '../homeCards';
 import { ACTIVE, Btn, C, CategoryIcon, Chips, Choice, firstName, FONT, Icon, Input, keep, Logo, money, Page, PlaceRow, rideCode, s, scheduleText, Sheet, STATUS, waitingSchedule, useAction, usePolling } from '../ui';
 import { prefs } from '../theme';
 import Details, { myDetails } from './Details';
@@ -356,9 +356,9 @@ function NewRide({ userId, name, face, onFace, onBell, me, city, recents, favori
                 <Icon name={v === 'car' ? 'car' : v === 'delivery' ? 'package-variant-closed' : 'motorbike'} size={16} color="#556B2F" />
               </View>
               <Text numberOfLines={1} adjustsFontSizeToFit style={{ color: '#6b7258', fontFamily: FONT, fontSize: 10.5, marginTop: 1 }}>{seats}</Text>
-              <View style={{ height: 88, borderRadius: 16, backgroundColor: '#f3efe3', overflow: 'hidden', alignItems: 'center', justifyContent: 'center', marginTop: 7 }}>
-                <Image source={{ uri: v === 'car' ? WELCOME_CARRO : v === 'delivery' ? WELCOME_ENTREGA : WELCOME_MOTO }} resizeMode="contain" accessibilityIgnoresInvertColors
-                  accessibilityLabel={v === 'car' ? 'Motorista com carro verde musgo' : v === 'delivery' ? 'Entregador entregando pacote' : 'Motoboy de capacete na moto'} style={{ width: '100%', height: '100%' }} />
+              <View style={{ height: 118, borderRadius: 16, backgroundColor: '#f3efe3', overflow: 'hidden', alignItems: 'center', justifyContent: 'center', marginTop: 7 }}>
+                <Image source={{ uri: v === 'car' ? HOME_CARRO : v === 'delivery' ? HOME_ENTREGA : HOME_MOTO }} resizeMode="cover" accessibilityIgnoresInvertColors
+                  accessibilityLabel={v === 'car' ? 'Mulher de roupa branca ao lado do carro verde musgo' : v === 'delivery' ? 'Entregador de verde com bau ao lado da moto' : 'Homem de preto com capacete ao lado da moto'} style={{ width: '100%', height: '100%' }} />
               </View>
               {on && <View style={{ position: 'absolute', top: 7, right: 7, width: 22, height: 22, borderRadius: 11, backgroundColor: '#556B2F', alignItems: 'center', justifyContent: 'center' }}><Icon name="check-bold" size={14} color="#f6f5ef" /></View>}
               <Text numberOfLines={1} adjustsFontSizeToFit style={{ color: '#2f3d1c', fontFamily: FONT, fontSize: 21, fontWeight: '900', marginTop: 7 }}>{prices ? money(v === 'delivery' ? Math.max(Number(prices.moto_base) - Number(prices.delivery_discount ?? 1.9), Number(prices.delivery_min_fare ?? 4.5)) : prices[(v === 'car' ? 'car' : 'moto') + '_base']) : ' '}</Text>
