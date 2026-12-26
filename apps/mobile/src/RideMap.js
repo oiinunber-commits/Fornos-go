@@ -127,7 +127,7 @@ export default function RideMap({ data, recenter, onCenter, onHand }) {
   useEffect(() => { if (ready && recenter) web.current?.injectJavaScript('window.recenter();true'); }, [recenter]);
   return (
     <View style={[StyleSheet.absoluteFill, { backgroundColor: '#f1efe4' }]}>
-      <WebView ref={web} originWhitelist={['*']} source={{ html, baseUrl: ORIGIN }} style={{ backgroundColor: '#f1efe4' }} overScrollMode="never"
+      <WebView ref={web} originWhitelist={['*']} source={{ html, baseUrl: ORIGIN }} style={{ backgroundColor: '#f1efe4' }} overScrollMode="never" nestedScrollEnabled scrollEnabled
         onRenderProcessGone={() => { setReady(false); web.current?.reload(); }}
         onMessage={({ nativeEvent }) => {
           const m = JSON.parse(nativeEvent.data);

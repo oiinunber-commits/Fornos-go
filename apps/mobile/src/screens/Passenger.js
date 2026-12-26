@@ -321,8 +321,8 @@ function NewRide({ userId, name, face, onFace, onBell, me, city, recents, favori
               <Text numberOfLines={1} adjustsFontSizeToFit style={{ color: '#33401d', fontFamily: FONT, fontSize: 13, fontWeight: '700', marginTop: 6 }}>{label}</Text>
             </TouchableOpacity>))}
         </View>
-        <View style={{ height: 176, borderRadius: 26, overflow: 'hidden', backgroundColor: '#eef0e2', marginBottom: 14, borderWidth: 1, borderColor: '#e2e4d2' }}>
-          <View pointerEvents="none" style={{ flex: 1 }}>
+        <View style={{ height: 150, borderRadius: 26, overflow: 'hidden', backgroundColor: '#eef0e2', marginBottom: 14, borderWidth: 1, borderColor: '#e2e4d2' }}>
+          <View style={{ flex: 1 }}>
             <RideMap data={{ me, pickup: pair(from), nearby, home: pair(city) || me, top: 0, bottom: 0 }} />
           </View>
           <View style={{ position: 'absolute', right: 12, top: 12, width: 40, height: 40, borderRadius: 20, backgroundColor: '#fffdf6', alignItems: 'center', justifyContent: 'center', elevation: 2 }}>
@@ -351,7 +351,7 @@ function NewRide({ userId, name, face, onFace, onBell, me, city, recents, favori
                 <View style={{ width: 26, height: 26, borderRadius: 13, borderWidth: 2, borderColor: on ? '#e8edd9' : C.edge, backgroundColor: on ? '#e8edd9' : 'transparent', alignItems: 'center', justifyContent: 'center' }}>{on && <Icon name="check-bold" size={15} color="#33401d" />}</View>
               </View>
             </> : <>
-              <View style={{ height: 92, borderRadius: 16, backgroundColor: '#f3efe3', overflow: 'hidden' }}>
+              <View style={{ height: 76, borderRadius: 16, backgroundColor: '#f3efe3', overflow: 'hidden' }}>
                 <Image source={{ uri: v === 'car' ? HOME_CARRO : v === 'delivery' ? HOME_ENTREGA : HOME_MOTO }} resizeMode="contain" accessibilityIgnoresInvertColors
                   accessibilityLabel={v === 'car' ? 'Carro verde musgo moderno' : v === 'delivery' ? 'Moto de entrega com bau verde musgo' : 'Moto verde musgo simples, sem bau'} style={{ width: '100%', height: '100%' }} />
               </View>

@@ -16,9 +16,10 @@ export default function MapScreen({ map, onCenter, children, own, face, toPickup
   useEffect(() => { const t = setTimeout(() => Animated.timing(slide, { toValue: held ? 1 : 0, duration: held ? 180 : 240, useNativeDriver: true }).start(), held ? 0 : 200); return () => clearTimeout(t); }, [held]);
   const down = { transform: [{ translateY: slide.interpolate({ inputRange: [0, 1], outputRange: [0, sheet + 80] }) }] };
   const trip = map.driver && map.focus;
+  // hook sempre na mesma ordem: retorno antecipado antes dele fechava o app ao trocar de tela
+  const route = useRoute(map.plain || map.picking || map.searching ? null : trip ? map.driver : map.pickup, trip ? (map.focus === 'a' ? map.pickup : map.dest) : map.dest);
   // telas aprovadas em bege ocupam a tela toda, sem o mapa atrás
   if (map.plain) return <View style={{ flex: 1, backgroundColor: '#f7f3e8' }}>{children}</View>;
-  const route = useRoute(map.picking || map.searching ? null : trip ? map.driver : map.pickup, trip ? (map.focus === 'a' ? map.pickup : map.dest) : map.dest);
   return (
     <View style={{ flex: 1, justifyContent: 'flex-end' }}>
       <RideMap data={{ ...map, home, route: route?.line, top: top + 6, bottom: Math.round(Math.max(0, sheet - 8)) }} recenter={recenter} onCenter={onCenter} onHand={setHeld} />
