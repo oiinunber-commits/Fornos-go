@@ -406,11 +406,12 @@ function Favorites({ favorites, recents, me, onStar, onGo, onForget }) {
   const act = (icon, label, fn) => <TouchableOpacity accessibilityLabel={label} disabled={busy} onPress={fn} style={{ padding: 8 }}><Icon name={icon} color={C.muted} size={26} /></TouchableOpacity>;
   return (
     <Page title="Favoritos" top={top}>
-      {!favorites.length && <Text style={s.muted}>Toque no + para guardar um lugar aonde você vai sempre.</Text>}
-      <Btn title="Adicionar favorito" secondary onPress={() => setAdding(true)} />
-      {favorites.map((p) => <PlaceRow key={p.id} icon="star" color={C.ink} title={short(p)[0]} detail={short(p)[1]} onPress={() => onGo(p)} right={act('trash-can-outline', 'Remover', () => toggle(p))} />)}
+      <Text style={s.muted}>Toque no + para guardar um lugar aonde você vai sempre.</Text>
+      <Btn title="Adicionar favorito" onPress={() => setAdding(true)} />
+      {!!favorites.length && <Text style={s.heading}>Seus lugares</Text>}
+      {favorites.map((p) => <View key={p.id} style={[s.card, { borderRadius: 22, paddingVertical: 2, paddingHorizontal: 14, marginVertical: 5, elevation: 2, shadowColor: '#33401d', shadowOpacity: 0.08, shadowRadius: 8, shadowOffset: { width: 0, height: 3 } }]}><PlaceRow icon="star" color={C.ink} title={short(p)[0]} detail={short(p)[1]} onPress={() => onGo(p)} right={act('trash-can-outline', 'Remover', () => toggle(p))} /></View>)}
       {!!others.length && <Text style={s.heading}>Lugares recentes</Text>}
-      {others.map((p) => <PlaceRow key={p.text} icon="history" title={short(p)[0]} detail={short(p)[1]} onPress={() => onGo(p)} right={<View style={{ flexDirection: 'row' }}>{act('plus-circle-outline', 'Salvar', () => toggle(p))}{act('trash-can-outline', 'Excluir', () => onForget(p))}</View>} />)}
+      {others.map((p) => <View key={p.text} style={[s.card, { borderRadius: 22, paddingVertical: 2, paddingHorizontal: 14, marginVertical: 5, elevation: 2, shadowColor: '#33401d', shadowOpacity: 0.08, shadowRadius: 8, shadowOffset: { width: 0, height: 3 } }]}><PlaceRow icon="history" color={C.ink} title={short(p)[0]} detail={short(p)[1]} onPress={() => onGo(p)} right={<View style={{ flexDirection: 'row' }}>{act('plus-circle-outline', 'Salvar', () => toggle(p))}{act('trash-can-outline', 'Excluir', () => onForget(p))}</View>} /></View>)}
       {!favorites.length && !others.length && <Text style={s.muted}>Seus lugares aparecem aqui depois da primeira corrida.</Text>}
       <Modal visible={adding} animationType="slide" onRequestClose={() => setAdding(false)} statusBarTranslucent>
         {adding && <SearchScreen field="fav" near={me && { lat: me[0], lng: me[1] }} recents={recents} favorites={[]} onClose={() => setAdding(false)} onPick={(p) => { setAdding(false); if (!favorites.some((f) => f.text === p.text)) toggle(p); }} />}

@@ -41,8 +41,9 @@ function Report({ ride, by, onClose }) {
 }
 
 const Act = ({ icon, color = C.muted, label, onPress }) => (
-  <TouchableOpacity accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={{ flex: 1, alignItems: 'center', paddingTop: 10, paddingBottom: 2 }}>
-    <Icon name={icon} color={color} size={24} /><Text style={{ color: C.muted, fontSize: 12, marginTop: 3, textAlign: 'center' }}>{label}</Text>
+  <TouchableOpacity accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={{ flex: 1, alignItems: 'center', paddingTop: 12, paddingBottom: 2 }}>
+    <View style={{ width: 42, height: 42, borderRadius: 21, backgroundColor: C.circle, alignItems: 'center', justifyContent: 'center' }}><Icon name={icon} color={color} size={22} /></View>
+    <Text style={{ color: C.muted, fontSize: 12, marginTop: 5, textAlign: 'center' }}>{label}</Text>
   </TouchableOpacity>
 );
 
@@ -64,7 +65,7 @@ export function Activity({ rides, driver, onRepeat, favorites = [], onStar, onHi
         {(rides || []).filter((r) => only === 'all' || r.status === only).map((r) => {
           const over = ['completed', 'cancelled'].includes(r.status), star = favorites.some((f) => f.text === r.destination_text);
           return (
-            <View style={[s.card, { borderRadius: 26, padding: 18 }]} key={r.id}>
+            <View style={[s.card, { borderRadius: 26, padding: 18, elevation: 2, shadowColor: '#33401d', shadowOpacity: 0.08, shadowRadius: 8, shadowOffset: { width: 0, height: 3 } }]} key={r.id}>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 12 }}>
                 <CategoryIcon kind={r.ride_deliveries ? 'delivery' : r.category === 'car' ? 'car' : 'moto'} size={52} />
                 <View style={{ flex: 1 }}><Text style={{ color: C.white, fontSize: 20, fontWeight: '900' }}>{money(r.final_fare ?? r.estimated_fare)}</Text>
@@ -79,8 +80,8 @@ export function Activity({ rides, driver, onRepeat, favorites = [], onStar, onHi
               {driver && r.driver_net != null && <Text style={[s.muted, { marginBottom: 0 }]}>Sua parte {money(r.driver_net)}</Text>}
               {/* o motorista só vê o código depois: antes ele precisa ouvir do passageiro */}
               {(over || !driver) && <Text style={[s.muted, { marginTop: 4, marginBottom: 4 }]}>{over ? 'Código da corrida' : 'Fale ao motorista o código'} <Text style={{ color: C.white, fontWeight: '900', letterSpacing: 1.5 }}>{rideCode(r.id)}</Text></Text>}
-              {onRepeat && over && r.destination_lat != null && <Btn title="Ir de novo" secondary onPress={() => onRepeat({ lat: r.destination_lat, lng: r.destination_lng, text: r.destination_text })} />}
-              {over && <View style={{ flexDirection: 'row' }}>
+              {onRepeat && over && r.destination_lat != null && <Btn title="Ir de novo" onPress={() => onRepeat({ lat: r.destination_lat, lng: r.destination_lng, text: r.destination_text })} />}
+              {over && <View style={{ flexDirection: 'row', borderTopWidth: 1, borderTopColor: C.edge, marginTop: 6 }}>
                 {!!onStar && r.destination_lat != null && <Act icon={star ? 'star' : 'star-outline'} color={star ? C.gold : C.muted} label={star ? 'Favorito' : 'Favoritar'} onPress={() => onStar({ lat: r.destination_lat, lng: r.destination_lng, text: r.destination_text })} />}
                 {!!onHide && <Act icon="trash-can-outline" label="Excluir" onPress={() => hide(r)} />}
                 <Act icon="alert-circle-outline" label="Reportar problema" onPress={() => setReport(r)} />
