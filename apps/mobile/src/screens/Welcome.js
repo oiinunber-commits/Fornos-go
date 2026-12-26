@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { TouchableOpacity } from '../Toque';
 import { CategoryIcon, Icon, Logo } from '../ui';
 import { WELCOME_STREET } from '../welcomeArt';
+import { WELCOME_MOTO, WELCOME_CARRO, WELCOME_ENTREGA } from '../welcomeCards';
 import { ESCOLHA_ENTRAR, ESCOLHA_MOTORISTA, ESCOLHA_PASSAGEIRO } from '../welcomeEscolhaArt';
 
 const MUSGO = '#556B2F', ESCURO = '#33401d', BEGE = '#f6f5ef', TEXTO = '#2c331f', SUAVE = '#6b7258';
@@ -50,9 +51,9 @@ function Rota() {
 
 function Pagina1({ width, height, top, u, aoPular }) {
   const categorias = [
-    ['motorbike', 'Moto', 'Rápido e econômico'],
-    ['car-outline', 'Carro', 'Para o seu dia a dia'],
-    ['package-variant-closed', 'Entrega', 'Seus pedidos a caminho'],
+    [WELCOME_MOTO, 'Moto', 'Rápido e econômico'],
+    [WELCOME_CARRO, 'Carro', 'Para o seu dia a dia'],
+    [WELCOME_ENTREGA, 'Entrega', 'Seus pedidos a caminho'],
   ];
   const fotoAltura = Math.max(210, Math.min(330, height * 0.40));
   return (
@@ -80,9 +81,11 @@ function Pagina1({ width, height, top, u, aoPular }) {
         <Text style={[titulo(u), { marginTop: 2 }]}>A AEL chegou para inovar <Text style={destaque}>Paragominas</Text></Text>
         <Text style={texto(u)}>Mobilidade, entregas e praticidade em um só app, feito para a nossa cidade.</Text>
         <View style={{ flexDirection: 'row', gap: 9, marginTop: 14 * u }}>
-          {categorias.map(([icon, nome, detalhe]) => (
-            <View key={nome} style={[cartao, { flex: 1, alignItems: 'center', paddingVertical: 12 * u, paddingHorizontal: 5 }]}>
-              <Icon name={icon} size={28 * u} color={MUSGO} />
+          {categorias.map(([foto, nome, detalhe]) => (
+            <View key={nome} style={[cartao, { flex: 1, alignItems: 'center', paddingVertical: 9 * u, paddingHorizontal: 5, overflow: 'hidden' }]}>
+              <Image source={{ uri: foto }} resizeMode="contain" accessibilityIgnoresInvertColors
+                accessibilityLabel={nome + ' da AEL com pessoa'}
+                style={{ width: '100%', height: 62 * u, borderRadius: 13, backgroundColor: '#f3efe3' }} />
               <Text style={{ color: ESCURO, fontSize: 14, fontWeight: '900', marginTop: 5 }}>{nome}</Text>
               <Text style={{ color: SUAVE, fontSize: 10, lineHeight: 13, textAlign: 'center', marginTop: 2 }}>{detalhe}</Text>
             </View>
