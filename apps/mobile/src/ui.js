@@ -52,12 +52,18 @@ export function Page({ title, children, top }) {
     </ScrollView>
   );
 }
-/** Logo da AEL só com o nome, sem desenho. */
+/** Logo da AEL só com o nome, sem desenho. Letra por letra, com margem:
+ *  num texto só, a caixa cortava o L final em alguns celulares ("AE"). */
 export function Logo({ size = 44, color, style }) {
+  const ink = color || (C.light ? '#33401d' : '#e8edd9');
   return (
-    <View accessibilityLabel="AEL Carros e Motos" style={[{ alignItems: 'center' }, style]}>
-      <Text style={{ color: color || (C.light ? '#33401d' : '#e8edd9'), fontSize: size, fontWeight: '900', letterSpacing: 2, lineHeight: size + 4 }}>AEL</Text>
-      <Text style={{ color: '#556B2F', fontSize: Math.max(11, size * 0.32), fontWeight: '800', letterSpacing: 3 }}>CARROS & MOTOS</Text>
+    <View accessibilityLabel="AEL Carros e Motos" style={[{ alignItems: 'center', paddingHorizontal: 10 }, style]}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 4 }}>
+        {['A', 'E', 'L'].map((letter, i) => (
+          <Text key={letter} allowFontScaling={false} style={{ color: ink, fontFamily: 'sans-serif', fontSize: size, fontWeight: '900', lineHeight: size + 6, marginLeft: i ? 3 : 0, paddingHorizontal: 1 }}>{letter}</Text>
+        ))}
+      </View>
+      <Text allowFontScaling={false} style={{ color: '#556B2F', fontFamily: 'sans-serif', fontSize: Math.max(11, size * 0.32), fontWeight: '800', letterSpacing: 3, paddingHorizontal: 6, textAlign: 'center' }}>CARROS & MOTOS</Text>
     </View>
   );
 }
