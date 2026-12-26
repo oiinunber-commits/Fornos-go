@@ -342,7 +342,10 @@ function NewRide({ userId, name, me, city, recents, favorites, target, center, s
       {!!to && <>
         {quote && <Text style={[s.muted, { textAlign: 'center', marginTop: 6, marginBottom: 0 }]}>{Number(quote[category].distance_km).toFixed(1).replace('.', ',')} km pelas ruas · preço fechado{prices?.surge_on ? ` · +${Number(prices.surge_percent)}% (chuva ou horário de pico)` : ''}</Text>}
         {Number(quote?.[category].debt) > 0 && <Text style={{ color: C.amber, fontSize: 13, textAlign: 'center', marginTop: 4 }}>Inclui {money(quote[category].debt)} de taxa de cancelamento da corrida anterior. Ela vai para o motorista que foi buscar você.</Text>}
-        <Text accessibilityRole="button" onPress={() => setCategory(parcel ? 'moto' : 'delivery')} style={{ color: C.white, textAlign: 'center', textDecorationLine: 'underline', paddingVertical: 8 }}>{parcel ? 'Quero uma corrida, não entrega' : 'Mandar um pacote para lá'}</Text>
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel={parcel ? 'Quero uma corrida, não entrega' : 'Mandar um pacote para lá'} onPress={() => setCategory(parcel ? 'moto' : 'delivery')} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, backgroundColor: '#556B2F', borderWidth: 2, borderColor: '#e8edd9', borderRadius: 999, paddingVertical: 16, paddingHorizontal: 18, marginTop: 10, marginBottom: 6 }}>
+          <Icon name={parcel ? 'swap-horizontal' : 'package-variant-closed'} color="#f6f5ef" size={24} />
+          <Text style={{ color: '#f6f5ef', fontSize: 17, fontWeight: '900', textAlign: 'center' }}>{parcel ? 'Quero uma corrida, não entrega' : 'Mandar um pacote para lá'}</Text>
+        </TouchableOpacity>
         {parcel && <View style={s.card}>
           <Text style={[s.bold, { fontSize: 18 }]}>AEL Entrega</Text>
           <Choice value={pack.mode} onChange={(mode) => setPack({ ...pack, mode, payer: mode === 'send' ? 'sender' : 'receiver' })}
