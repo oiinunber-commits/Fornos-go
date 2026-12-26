@@ -1,10 +1,11 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Alert, Animated, Easing, KeyboardAvoidingView, Modal, PanResponder, Platform, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Alert, Animated, Easing, Image, KeyboardAvoidingView, Modal, PanResponder, Platform, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { TouchableOpacity } from './Toque';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { StatusBar } from 'expo-status-bar';
 import { C, s } from './theme';
+import { CAR_ART, MOTO_ART } from './categoryArt';
 
 export { C, s };
 /** "EVANDERSOM SILVA" vira "Evandersom". */
@@ -60,9 +61,18 @@ export function Logo({ size = 44, color, style }) {
     </View>
   );
 }
-/** Ícone de moto, carro ou entrega em círculo musgo/bege (sem imagem da marca antiga). */
-export function CategoryIcon({ kind, size = 64, selected, style }) {
+/** Moto e carro de lado nos cartões de categoria; entrega mantém o ícone de pacote. */
+export function CategoryIcon({ kind, size = 64, selected, style, wide }) {
   const icon = kind === 'car' ? 'car' : kind === 'delivery' ? 'package-variant-closed' : 'motorbike';
+  if (wide) {
+    const art = kind === 'car' ? CAR_ART : kind === 'moto' ? MOTO_ART : null;
+    return (
+      <View style={[{ width: Math.round(size * 1.62), height: size, borderRadius: 18, backgroundColor: '#f6f5ef', borderWidth: 1, borderColor: selected ? '#e8edd9' : '#e6e9da', overflow: 'hidden', alignItems: 'center', justifyContent: 'center' }, style]}>
+        {art ? <Image source={{ uri: art }} resizeMode="cover" accessibilityIgnoresInvertColors style={{ width: '100%', height: '100%' }} />
+          : <Icon name={icon} size={Math.round(size * 0.58)} color="#556B2F" />}
+      </View>
+    );
+  }
   return (
     <View style={[{ width: size, height: size, borderRadius: size / 2, backgroundColor: selected ? '#f6f5ef' : '#e6e9da', alignItems: 'center', justifyContent: 'center' }, style]}>
       <Icon name={icon} size={Math.round(size * 0.55)} color="#556B2F" />

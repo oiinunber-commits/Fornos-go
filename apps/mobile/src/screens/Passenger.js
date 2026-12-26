@@ -281,8 +281,8 @@ function NewRide({ userId, name, me, city, recents, favorites, target, center, s
       <View style={{ flexDirection: to ? 'column' : 'row', gap: 8 }}>
         {[['moto', 'Moto', '1 pessoa'], ['car', 'Carro', 'até 4 pessoas'], ['delivery', 'Entrega', 'até 10 kg']].filter(([v]) => !to || (v === 'delivery') === parcel).map(([v, label, seats]) => { const on = category === v; return (
           <TouchableOpacity key={v} accessibilityRole="button" accessibilityState={{ selected: on }} onPress={() => setCategory(v)}
-            style={[{ backgroundColor: on ? '#556B2F' : C.panel, borderRadius: 24, borderWidth: 2, borderColor: on ? '#556B2F' : C.edge }, to ? { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8, paddingHorizontal: 12 } : { flex: 1, paddingVertical: 9, paddingHorizontal: 5 }]}>
-            {!!to && <CategoryIcon kind={v} size={58} selected={on} />}
+            style={[{ backgroundColor: on ? '#556B2F' : C.panel, borderRadius: 26, borderWidth: 2, borderColor: on ? '#556B2F' : C.edge }, to ? { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 9, paddingHorizontal: 10 } : { flex: 1, paddingVertical: 8, paddingHorizontal: 5 }]}>
+            {!!to && <CategoryIcon kind={v} size={54} selected={on} wide />}
             {to ? <>
               <View style={{ flex: 1 }}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}><Text style={{ color: on ? '#fff' : C.white, fontWeight: '800', fontSize: 16 }}>{label}</Text>
@@ -292,7 +292,7 @@ function NewRide({ userId, name, me, city, recents, favorites, target, center, s
               </View>
               <Text style={{ color: on ? '#fff' : C.white, fontWeight: '900', fontSize: 23 }}>{quote ? money(v === 'delivery' ? deliveryFare(quote[v].fare) : Number(quote[v].fare)) : '…'}</Text>
             </> : <>
-              <CategoryIcon kind={v} size={66} selected={on} style={{ alignSelf: 'center' }} />
+              <CategoryIcon kind={v} size={50} selected={on} wide style={{ alignSelf: 'center' }} />
               {on && <View style={{ position: 'absolute', top: 7, right: 7, width: 22, height: 22, borderRadius: 11, backgroundColor: '#f6f5ef', alignItems: 'center', justifyContent: 'center' }}><Icon name="check-bold" size={14} color="#556B2F" /></View>}
               <View style={{ paddingHorizontal: 5, marginTop: 6 }}>
                 <Text style={{ color: on ? '#fff' : C.white, fontWeight: '800', fontSize: 16 }}>{label}</Text>
