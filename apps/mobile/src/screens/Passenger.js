@@ -353,7 +353,7 @@ function NewRide({ userId, name, face, onFace, onBell, me, city, recents, favori
             </> : <>
               <View style={{ height: 92, borderRadius: 16, backgroundColor: '#f3efe3', overflow: 'hidden' }}>
                 <Image source={{ uri: v === 'car' ? HOME_CARRO : v === 'delivery' ? HOME_ENTREGA : HOME_MOTO }} resizeMode="contain" accessibilityIgnoresInvertColors
-                  accessibilityLabel={v === 'car' ? 'Foto de motorista ao lado do carro verde musgo' : v === 'delivery' ? 'Foto de entregador entregando pacote ao lado da moto' : 'Foto de motoboy de capacete na moto verde musgo'} style={{ width: '100%', height: '100%' }} />
+                  accessibilityLabel={v === 'car' ? 'Carro verde musgo moderno' : v === 'delivery' ? 'Moto de entrega com bau verde musgo' : 'Moto verde musgo simples, sem bau'} style={{ width: '100%', height: '100%' }} />
               </View>
               {on && <View style={{ position: 'absolute', top: 16, right: 14, width: 22, height: 22, borderRadius: 11, backgroundColor: '#556B2F', borderWidth: 1.5, borderColor: '#f6f5ef', alignItems: 'center', justifyContent: 'center' }}><Icon name="check-bold" size={14} color="#f6f5ef" /></View>}
               <Text numberOfLines={1} adjustsFontSizeToFit style={{ color: on ? '#f6f5ef' : '#2f3d1c', fontFamily: FONT, fontWeight: '900', fontSize: 18, marginTop: 8 }}>{label}</Text>
