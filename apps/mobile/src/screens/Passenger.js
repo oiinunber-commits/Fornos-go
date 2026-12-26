@@ -563,7 +563,7 @@ function ActiveRide({ ride, reload, setMap }) {
   </Sheet>;
 
   if (ride.status === 'requested') return <><Searching {...{ ride, near, waited }} arrive={near?.length ? minutesFor(kmBetween({ lat: ride.pickup_lat, lng: ride.pickup_lng }, near[0])) : null}
-    onCancel={<><Btn title={pack ? 'Cancelar entrega' : 'Cancelar corrida'} secondary disabled={busy} onPress={cancel} /><Text style={[s.note, { textAlign: 'center', marginTop: 4 }]}>Cancelar agora é grátis.</Text></>} />{reasonSheet}</>;
+    onCancel={<><Btn title={pack ? 'Cancelar entrega' : 'Cancelar corrida'} secondary disabled={busy} onPress={cancel} style={{ backgroundColor: '#e6e9da', borderColor: '#cfd4bd', marginTop: 14 }} textStyle={{ color: '#33401d' }} /><Text style={{ color: '#6b7258', fontFamily: 'Roboto', fontSize: 12, textAlign: 'center', marginTop: 2 }}>Cancelar agora é grátis.</Text></>} />{reasonSheet}</>;
 
   return (
     <>

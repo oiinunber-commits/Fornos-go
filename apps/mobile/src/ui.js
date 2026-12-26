@@ -131,11 +131,11 @@ export function Sheet({ title, onClose, children }) {
     </Modal>
   );
 }
-export function Btn({ title, onPress, secondary, disabled, big }) {
+export function Btn({ title, onPress, secondary, disabled, big, style, textStyle }) {
   return (
     <TouchableOpacity accessibilityRole="button" onPress={onPress} disabled={disabled}
-      style={[s.btn, big && { padding: 22 }, secondary && s.secondary, disabled && { opacity: 0.5 }]}>
-      <Text style={[s.btnText, { textAlign: 'center' }, secondary && { color: C.white }, big && { fontSize: 20 }]}>{title}</Text>
+      style={[s.btn, big && { padding: 22 }, secondary && s.secondary, style, disabled && { opacity: 0.5 }]}>
+      <Text style={[s.btnText, { textAlign: 'center' }, secondary && { color: C.white }, big && { fontSize: 20 }, textStyle]}>{title}</Text>
     </TouchableOpacity>
   );
 }

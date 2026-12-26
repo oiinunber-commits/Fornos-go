@@ -34,7 +34,7 @@ export default function MapScreen({ map, onCenter, children, own, face, toPickup
         <Icon name="crosshairs-gps" size={24} color="#fff" />
       </TouchableOpacity>
       <View onLayout={(e) => setSheet(e.nativeEvent.layout.height)}
-        style={{ backgroundColor: C.bg, borderTopLeftRadius: 34, borderTopRightRadius: 34, borderTopWidth: 1, borderColor: C.line, maxHeight: height * 0.7, elevation: 12, overflow: 'hidden' }}>
+        style={{ backgroundColor: C.bg, borderTopLeftRadius: 34, borderTopRightRadius: 34, borderTopWidth: 1, borderColor: C.line, maxHeight: height * (map.searching ? 0.84 : 0.7), elevation: 12, overflow: 'hidden' }}>
         {own ? children : <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 16, paddingBottom: 14 }}>{children}</ScrollView>}
       </View>
       </Animated.View>
