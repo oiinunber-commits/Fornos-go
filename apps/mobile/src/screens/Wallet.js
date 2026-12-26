@@ -32,7 +32,7 @@ export default function Wallet() {
   };
   usePolling(load, 5000);
   if (!w) return <Page title="Ganhos" top={top}><ActivityIndicator color={C.white} /></Page>;
-  const bal = Number(w.balance), fee = Number(w.app_fee ?? 0.7), waiting = payout?.status === 'requested';
+  const bal = Number(w.balance), fee = Number(w.app_fee ?? 0.5), waiting = payout?.status === 'requested';
   const open = (m) => { setMode(mode === m ? null : m); setPix(null); setAmount(m === 'out' ? bal.toFixed(2).replace('.', ',') : ''); };
   const topup = (v) => run(async () => { if (!v) throw new Error('Informe o valor'); setPix(await createPix({ topup: v })); });
   const ask = () => run(async () => {

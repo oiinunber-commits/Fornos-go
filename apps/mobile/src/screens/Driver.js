@@ -209,7 +209,7 @@ function Available({ userId, driver, reload, onWallet, lastDone, today }) {
       </View>
       {driver.is_online && !list.some((r) => !ignored.includes(r.id)) && <Text style={s.muted}>Nenhuma corrida no momento.</Text>}
       <Text style={s.muted}>{driver.is_online ? 'O celular toca quando aparecer uma corrida perto, mesmo com a tela apagada.' : 'Fique online para receber corridas.'}</Text>
-      {low && <PlaceRow icon="wallet" color={C.amber} title={Number(wallet.balance) >= Number(wallet.app_fee ?? 0.7) ? 'Crédito acabando' : 'Sem crédito'} detail={Number(wallet.balance) >= Number(wallet.app_fee ?? 0.7) ? `Seu crédito está acabando: cada corrida usa ${money(wallet.app_fee ?? 0.7)} dele. Toque para recarregar.` : 'Recarregue para receber corridas. Toque aqui.'} onPress={onWallet} />}
+      {low && <PlaceRow icon="wallet" color={C.amber} title={Number(wallet.balance) >= Number(wallet.app_fee ?? 0.5) ? 'Crédito acabando' : 'Sem crédito'} detail={Number(wallet.balance) >= Number(wallet.app_fee ?? 0.5) ? `Seu crédito está acabando: cada corrida usa ${money(wallet.app_fee ?? 0.5)} dele. Toque para recarregar.` : 'Recarregue para receber corridas. Toque aqui.'} onPress={onWallet} />}
       {pix?.direct && !pix.pix_key && <PlaceRow icon="cash-fast" color={C.amber} title="Falta sua chave Pix" detail="Sem ela você não recebe corridas em Pix. Toque para cadastrar." onPress={onWallet} />}
       {!!toRate && <Rate by="driver" ride={toRate} onDone={() => setToRate(null)} />}
       {'photo_path' in driver && <Photo driver={driver} busy={sending} pick={pickPhoto} />}
