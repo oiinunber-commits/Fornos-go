@@ -15,13 +15,13 @@ import Searching from './Searching';
 import MapScreen from '../MapScreen';
 import SearchScreen, { short } from '../SearchScreen';
 import { useMyPosition } from '../RideMap';
-import { ACTIVE, ART, Btn, C, Chips, Choice, firstName, Icon, Input, keep, money, Page, PlaceRow, rideCode, s, Sheet, STATUS, useAction, usePolling } from '../ui';
+import { ACTIVE, Btn, C, CategoryIcon, Chips, Choice, firstName, Icon, Input, keep, money, Page, PlaceRow, rideCode, s, Sheet, STATUS, useAction, usePolling } from '../ui';
 import { prefs } from '../theme';
 import Details, { myDetails } from './Details';
 import { Activity, Finished, Menu, QuickChat, Rate, Tabs } from './Shared';
 
 const TABS = [['home', 'home-variant', 'Início'], ['rides', 'clipboard-text-outline', 'Atividade'], ['fav', 'star', 'Favoritos'], ['menu', 'menu', 'Menu']];
-const SITE = 'https://oiinunber-commits.github.io/Fornos-go/';
+const SITE = 'https://oiinunber-commits.github.io/AEL-APP/';
 const DRAFT = 'pedido-em-aberto';
 const NO_PACK = { item: '', name: '', phone: '', payer: 'sender' };
 const pair = (p) => p && [p.lat, p.lng];
@@ -244,7 +244,7 @@ function NewRide({ userId, name, me, city, recents, favorites, target, center, s
         {[['moto', 'Moto', '1 pessoa'], ['car', 'Carro', 'até 4 pessoas'], ['delivery', 'Entrega', 'até 10 kg']].filter(([v]) => !to || (v === 'delivery') === parcel).map(([v, label, seats]) => { const on = category === v; return (
           <TouchableOpacity key={v} accessibilityRole="button" accessibilityState={{ selected: on }} onPress={() => setCategory(v)}
             style={[{ backgroundColor: on ? '#556B2F' : C.panel, borderRadius: 24, borderWidth: 2, borderColor: on ? '#556B2F' : C.edge }, to ? { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8, paddingHorizontal: 12 } : { flex: 1, paddingVertical: 9, paddingHorizontal: 5 }]}>
-            {!!to && <Image source={ART[v]} resizeMode="contain" style={{ width: 96, height: 55 }} />}
+            {!!to && <CategoryIcon kind={v} size={58} selected={on} />}
             {to ? <>
               <View style={{ flex: 1 }}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}><Text style={{ color: on ? '#fff' : C.white, fontWeight: '800', fontSize: 16 }}>{label}</Text>
@@ -254,7 +254,7 @@ function NewRide({ userId, name, me, city, recents, favorites, target, center, s
               </View>
               <Text style={{ color: on ? '#fff' : C.white, fontWeight: '900', fontSize: 18 }}>{quote ? money(quote[v].fare) : '…'}</Text>
             </> : <>
-              <Image source={ART[v]} resizeMode="contain" style={{ width: '100%', height: 66 }} />
+              <CategoryIcon kind={v} size={66} selected={on} style={{ alignSelf: 'center' }} />
               {on && <View style={{ position: 'absolute', top: 7, right: 7, width: 22, height: 22, borderRadius: 11, backgroundColor: '#f6f5ef', alignItems: 'center', justifyContent: 'center' }}><Icon name="check-bold" size={14} color="#556B2F" /></View>}
               <View style={{ paddingHorizontal: 5, marginTop: 6 }}>
                 <Text style={{ color: on ? '#fff' : C.white, fontWeight: '800', fontSize: 16 }}>{label}</Text>
