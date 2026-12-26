@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import * as h from './helpers.mjs';
 const { as, sql, user, driver, ride, accept, go, cancel } = h;
 let adm;
-before(async () => { await h.setup(); adm = await user('admin'); await sql(`update platform_settings set commission_percent=10`); });
+before(async () => { await h.setup(); adm = await user('admin'); await sql(`update platform_settings set app_fee=1`); });
 after(() => h.pool.end());
 const bal = async (d) => (await as(d, `select * from my_wallet()`))[0].balance;
 const setBal = async (d, v) => { const x = v - await bal(d); if (x) await as(adm, `select admin_adjust_wallet($1,$2,'teste')`, [d, x]); };
@@ -19,7 +19,7 @@ test('sem crédito não vê nem aceita dinheiro, mas aceita Pix (modo antigo)', 
   await accept(d, c.id); for (const s of ['arrived', 'in_progress', 'completed']) await go(d, c.id, s);
   await go(d, c.id, 'completed');
   const [r] = await sql(`select platform_fee f, final_fare v from rides where id=$1`, [c.id]);
-  assert.equal(r.f, +(r.v * 0.1).toFixed(2)); assert.equal(await bal(d), +(5 - r.f).toFixed(2)); await cancel(q, x.id);
+  assert.equal(r.f, 1); assert.equal(await bal(d), +(5 - r.f).toFixed(2)); await cancel(q, x.id);
   await sql(`update platform_settings set pix_direct=true`);
 });
 test('saque: 10 toques geram um; nunca passa do saldo; recusado devolve', async () => {
@@ -179,7 +179,7 @@ test('troco, outra pessoa, novo destino, mensagens, não apareceu, 1 estrela, pi
   await sql(`insert into rides(passenger_id,origin_text,destination_text,category,payment_method,pickup_lat,pickup_lng,destination_lat,destination_lng,distance_km,estimated_fare,status,accepted_at,cancelled_by,cancel_reason) select passenger_id,origin_text,destination_text,category,payment_method,pickup_lat,pickup_lng,destination_lat,destination_lng,distance_km,estimated_fare,'cancelled',now(),passenger_id,'x' from rides, generate_series(1,2) where id=$1`, [r2.id]);
   await assert.rejects(ask(), /cancelou várias/);
   const f0 = Number((await as(x, `select fare from quote_ride('car',-2.99,-47.35,-3.0,-47.36)`))[0].fare); await as(adm, `update platform_settings set surge_on=true, surge_percent=50 where id=1 returning 1`);
-  assert.ok(Math.abs(Number((await as(x, `select fare from quote_ride('car',-2.99,-47.35,-3.0,-47.36)`))[0].fare) - f0 * 1.5) < 0.011); await sql(`update platform_settings set surge_on=false`);
+  assert.ok(Math.abs(Number((await as(x, `select fare from quote_ride('car',-2.99,-47.35,-3.0,-47.36)`))[0].fare) - ((f0 - 1) * 1.5 + 1)) < 0.011); // o acréscimo não pega a taxa do app await sql(`update platform_settings set surge_on=false`);
   assert.equal((await as(p, `select admin_stats() s`))[0].s, null); assert.ok((await as(adm, `select admin_stats() s`))[0].s.no_show >= 1);
 });
 
@@ -206,9 +206,9 @@ test('entrega: vai de moto, aparece como entrega, só o motorista da vez vê que
   for (const to of ['arrived', 'in_progress', 'completed']) await h.go(d, r.id, to); assert.deepEqual([await see(p), await see(d)], [1, 0]);
 });
 
-test('preço: o início cobre os primeiros km e depois soma por km', async () => {
+test('preço: o início cobre os primeiros km, depois soma por km, e a taxa do app vai dentro', async () => {
   const p = await h.user(), q = async (km) => Number((await as(p, `select fare from quote_ride('moto',-2.99,-47.35,$1,-47.35,$2)`, [-2.99 - km / 130, km]))[0].fare);
   await sql(`update platform_settings set moto_base=5.5, per_km=1.9, moto_free_km=1.9, surge_on=false`);
-  assert.deepEqual([await q(1), await q(2.3), await q(3.7), await q(5)], [5.5, 6.26, 8.92, 11.39]);
+  assert.deepEqual([await q(1), await q(2.3), await q(3.7), await q(5)], [6.5, 7.26, 9.92, 12.39]);
   await sql(`update platform_settings set moto_free_km=0`);
 });
