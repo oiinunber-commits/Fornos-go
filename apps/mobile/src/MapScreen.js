@@ -26,7 +26,7 @@ export default function MapScreen({ map, onCenter, children, own, face, toPickup
       {!route && !map.picking && map.chrome !== false && <View pointerEvents="none" style={{ position: 'absolute', top: top + 14, left: 14, backgroundColor: '#33401d', borderRadius: 16, paddingVertical: 8, paddingHorizontal: 14, elevation: 5 }}>
         <Text style={{ color: '#f6f5ef', fontFamily: 'Roboto', fontSize: 18, fontWeight: '900', letterSpacing: 1 }}>AEL</Text>
       </View>}
-      {!route && !map.picking && map.chrome !== false && !!face && <TouchableOpacity accessibilityRole="button" accessibilityLabel="Abrir o menu" onPress={face.onPress} style={{ position: 'absolute', top: top + 14, right: 14, width: 52, height: 52, borderRadius: 26, borderWidth: 2, borderColor: '#556B2F', backgroundColor: '#f6f5ef', alignItems: 'center', justifyContent: 'center', overflow: 'hidden', elevation: 5 }}>
+      {!route && !map.picking && (map.chrome !== false || map.faceOnly) && !!face && <TouchableOpacity accessibilityRole="button" accessibilityLabel="Abrir o menu" onPress={face.onPress} style={{ position: 'absolute', top: top + 14, right: 14, width: 52, height: 52, borderRadius: 26, borderWidth: 2, borderColor: '#556B2F', backgroundColor: '#f6f5ef', alignItems: 'center', justifyContent: 'center', overflow: 'hidden', elevation: 5 }}>
         {face.uri ? <Image source={{ uri: face.uri }} style={{ width: 52, height: 52 }} /> : <Text style={{ color: '#556B2F', fontFamily: 'Roboto', fontSize: 20, fontWeight: '900' }}>{(face.name || '?').trim().charAt(0).toUpperCase()}</Text>}
       </TouchableOpacity>}
       {!!route && <View style={{ position: 'absolute', top: top + 34, alignSelf: 'center', backgroundColor: '#556B2F', borderRadius: 999, paddingVertical: 9, paddingHorizontal: 18, elevation: 6 }}>
@@ -37,7 +37,7 @@ export default function MapScreen({ map, onCenter, children, own, face, toPickup
         <Icon name="crosshairs-gps" size={24} color="#fff" />
       </TouchableOpacity>}
       <View onLayout={(e) => setSheet(e.nativeEvent.layout.height)}
-        style={{ backgroundColor: C.bg, borderTopLeftRadius: 34, borderTopRightRadius: 34, borderTopWidth: 1, borderColor: C.line, maxHeight: height * (map.searching ? 0.84 : 0.7), elevation: 12, overflow: 'hidden' }}>
+        style={{ backgroundColor: '#fffdf6', borderTopLeftRadius: 34, borderTopRightRadius: 34, borderTopWidth: 1, borderColor: C.line, maxHeight: height * (map.searching ? 0.84 : map.sheetRatio || 0.7), elevation: 12, overflow: 'hidden' }}>
         {own ? children : <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 16, paddingBottom: 14 }}>{children}</ScrollView>}
       </View>
       </Animated.View>
