@@ -3,7 +3,7 @@
     "name": "AEL",
     "slug": "fornos-go",
     "scheme": "fornosgo",
-    "version": "1.26.21",
+    "version": "1.26.22",
     "orientation": "portrait",
     "userInterfaceStyle": "light",
     "backgroundColor": "#f6f5ef",
@@ -13,7 +13,7 @@
     ],
     "android": {
       "package": "br.com.fornosgo.app",
-      "versionCode": 71,
+      "versionCode": 72,
       "adaptiveIcon": {
         "foregroundImage": "./assets/icon-foreground.png",
         "backgroundColor": "#2f3d1c"

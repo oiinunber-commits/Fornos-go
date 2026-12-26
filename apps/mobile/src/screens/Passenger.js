@@ -285,7 +285,7 @@ function NewRide({ userId, name, me, city, recents, favorites, target, center, s
       <View style={{ flexDirection: to ? 'column' : 'row', gap: 8 }}>
         {[['moto', 'Moto', '1 pessoa'], ['car', 'Carro', 'até 4 pessoas'], ['delivery', 'Entrega', 'até 10 kg']].filter(([v]) => !to || (v === 'delivery') === parcel).map(([v, label, seats]) => { const on = category === v; return (
           <TouchableOpacity key={v} accessibilityRole="button" accessibilityState={{ selected: on }} onPress={() => setCategory(v)}
-            style={[{ backgroundColor: on ? '#556B2F' : C.panel, borderRadius: 26, borderWidth: 2, borderColor: on ? '#556B2F' : C.edge }, to ? { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 9, paddingHorizontal: 10 } : { flex: 1, paddingVertical: 8, paddingHorizontal: 5 }]}>
+            style={[{ backgroundColor: on ? '#556B2F' : C.panel, borderRadius: 26, borderWidth: 2, borderColor: on ? '#556B2F' : C.edge }, to ? { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 9, paddingHorizontal: 10 } : { flex: 1, flexBasis: 0, minWidth: 0, paddingVertical: 8, paddingHorizontal: 5 }]}>
             {!!to && <CategoryIcon kind={v} size={54} selected={on} wide />}
             {to ? <>
               <View style={{ flex: 1 }}>
@@ -296,13 +296,13 @@ function NewRide({ userId, name, me, city, recents, favorites, target, center, s
               </View>
               <Text style={{ color: on ? '#fff' : C.white, fontWeight: '900', fontSize: 23 }}>{quote ? money(v === 'delivery' ? deliveryFare(quote[v].fare) : Number(quote[v].fare)) : '…'}</Text>
             </> : <>
-              <CategoryIcon kind={v} size={50} selected={on} wide style={{ alignSelf: 'center' }} />
+              <CategoryIcon kind={v} size={50} selected={on} wide style={{ alignSelf: 'stretch', width: '100%' }} />
               {on && <View style={{ position: 'absolute', top: 7, right: 7, width: 22, height: 22, borderRadius: 11, backgroundColor: '#f6f5ef', alignItems: 'center', justifyContent: 'center' }}><Icon name="check-bold" size={14} color="#556B2F" /></View>}
               <View style={{ paddingHorizontal: 5, marginTop: 6 }}>
-                <Text style={{ color: on ? '#fff' : C.white, fontWeight: '800', fontSize: 16 }}>{label}</Text>
-                <Text style={{ color: on ? '#e8edd9' : C.muted, fontSize: 12 }}>a partir de</Text>
-                <Text style={{ color: on ? '#fff' : C.white, fontSize: 18, fontWeight: '900' }}>{prices ? money(prices[(v === 'car' ? 'car' : 'moto') + '_base']) : ' '}</Text>
-                <Text style={{ color: on ? '#e8edd9' : C.muted, fontSize: 11, marginTop: 2 }}>{eta[v] ? `em ~${eta[v]} min` : near(v)}</Text>
+                <Text numberOfLines={1} adjustsFontSizeToFit style={{ color: on ? '#fff' : C.white, fontWeight: '800', fontSize: 16 }}>{label}</Text>
+                <Text numberOfLines={1} style={{ color: on ? '#e8edd9' : C.muted, fontSize: 12 }}>a partir de</Text>
+                <Text numberOfLines={1} adjustsFontSizeToFit style={{ color: on ? '#fff' : C.white, fontSize: 18, fontWeight: '900' }}>{prices ? money(prices[(v === 'car' ? 'car' : 'moto') + '_base']) : ' '}</Text>
+                <Text numberOfLines={1} adjustsFontSizeToFit style={{ color: on ? '#e8edd9' : C.muted, fontSize: 11, marginTop: 2 }}>{eta[v] ? `em ~${eta[v]} min` : near(v)}</Text>
               </View>
             </>}
           </TouchableOpacity>); })}
@@ -313,7 +313,7 @@ function NewRide({ userId, name, me, city, recents, favorites, target, center, s
       </View>
       {!to && <View style={{ backgroundColor: C.panel, borderWidth: 1, borderColor: C.edge, borderRadius: 24, padding: 16, marginTop: 10 }}>
         <Text style={{ color: C.white, fontSize: 17, fontWeight: '900', marginBottom: 8 }}>Por que a AEL?</Text>
-        {[['tag-outline', 'Taxa de só R$ 0,50 por corrida'], ['cash-check', 'O motorista recebe a corrida cheia'], ['map-marker-radius-outline', 'Feita para Paragominas']].map(([icon, text]) => (
+        {[['shield-check-outline', 'Preço fechado, sem surpresa'], ['cash-check', 'Pix ou dinheiro, você escolhe'], ['map-marker-radius-outline', 'Feita para Paragominas']].map(([icon, text]) => (
           <View key={text} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 4 }}>
             <View style={{ width: 34, height: 34, borderRadius: 17, backgroundColor: '#e6e9da', alignItems: 'center', justifyContent: 'center' }}><Icon name={icon} size={19} color="#556B2F" /></View>
             <Text style={{ flex: 1, color: C.white, fontSize: 14, fontWeight: '700' }}>{text}</Text>
