@@ -206,7 +206,7 @@ function Rides({ d, load, top }) {
 const FIELDS = [['moto_base', 'Preço inicial da moto (R$)'], ['per_km', 'Preço por km da moto (R$)'], ['moto_free_km', 'Km já incluídos no início da moto'], ['car_base', 'Preço inicial do carro (R$)'], ['car_per_km', 'Preço por km do carro (R$)'], ['car_free_km', 'Km já incluídos no início do carro'], ['surge_percent', 'Acréscimo de chuva ou pico (%)'], ['app_fee', 'Taxa do app por corrida (R$, dentro do preço)'], ['cancel_fee', 'Taxa de cancelamento (R$, 0 = desligada, até 10)'],
   ['route_factor', 'Ajuste da distância (1,30 = +30%)'], ['max_ride_km', 'Distância máxima da corrida (km)'], ['driver_radius_km', 'Distância para chamar motorista (km)'],
   ['min_topup', 'Recarga mínima (R$)'], ['min_payout', 'Saque mínimo (R$)'],
-  ['delivery_medium_fee', 'Entrega pacote médio: acréscimo (R$)'], ['delivery_large_fee', 'Entrega pacote grande: acréscimo (R$)'],
+  ['delivery_discount', 'Entrega: desconto sobre a moto (R$)'], ['delivery_min_fare', 'Entrega: valor mínimo (R$)'], ['delivery_medium_fee', 'Entrega pacote médio: acréscimo (R$)'], ['delivery_large_fee', 'Entrega pacote grande: acréscimo (R$)'],
   ['negotiate_min_percent', 'Negocia: oferta mínima (% do preço normal)'], ['negotiate_max_percent', 'Negocia: oferta máxima (% do preço normal)']];
 const FLAGS = [['negotiate_on', 'Preço negociável ligado (passageiro pode oferecer outro preço)'], ['surge_on', 'Chuva ou horário de pico: cobrar o acréscimo agora'], ['cash_requires_credit', 'Exigir crédito do motorista para receber corridas'], ['pix_direct', 'Pix da corrida vai direto para o motorista']];
 /** Lugares que faltam na busca. Entram na hora para todo mundo. */

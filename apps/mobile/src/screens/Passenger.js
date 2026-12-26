@@ -174,9 +174,11 @@ function NewRide({ userId, name, me, city, recents, favorites, target, center, s
   const choose = (field, p) => {
     if (field === 'casa' || field === 'trab') { const next = { ...spots, [field]: { lat: p.lat, lng: p.lng, text: p.text } }; setSpots(next); setSearch(null); AsyncStorage.setItem('atalhos-' + userId, JSON.stringify(next)).catch(() => {}); return; }
     field === 'from' ? setFrom({ ...p, chosen: true }) : setTo(p); setSearch(null); setPicking(null); };
-  const parcel = category === 'delivery'; // a entrega vai de moto, pelo mesmo preço
+  const parcel = category === 'delivery'; // a entrega vai de moto, com desconto para ganhar da concorrência
   const sizeFee = parcel ? Number(pack.size === 'medium' ? prices?.delivery_medium_fee ?? 2 : pack.size === 'large' ? prices?.delivery_large_fee ?? 4 : 0) : 0;
-  const normalFare = quote ? +(Number(quote[category].fare) + sizeFee).toFixed(2) : null;
+  // entrega: desconto sobre o preço da moto, com valor mínimo para o motorista
+  const deliveryFare = (fare) => Math.max(+(Number(fare) + sizeFee - Number(prices?.delivery_discount ?? 1.9)).toFixed(2), Number(prices?.delivery_min_fare ?? 4.5) + Number(quote?.delivery?.debt ?? 0));
+  const normalFare = quote ? (parcel ? deliveryFare(quote[category].fare) : +Number(quote[category].fare).toFixed(2)) : null;
   const finalFare = offer ?? normalFare;
   const request = (whenDate) => run(async () => {
     const q = quote[category];
@@ -284,7 +286,7 @@ function NewRide({ userId, name, me, city, recents, favorites, target, center, s
                 <Text style={{ color: on ? '#e8edd9' : C.muted, fontSize: 12, marginTop: 2 }}>{seats}</Text>
                 <Text style={{ color: on ? '#f6f5ef' : C.ink, fontSize: 14, fontWeight: '800', marginTop: 2 }}>{eta[v] ? `chega em ${eta[v]} min · ${clock(eta[v])}` : near(v)}</Text>
               </View>
-              <Text style={{ color: on ? '#fff' : C.white, fontWeight: '900', fontSize: 23 }}>{quote ? money(Number(quote[v].fare) + (v === 'delivery' ? sizeFee : 0)) : '…'}</Text>
+              <Text style={{ color: on ? '#fff' : C.white, fontWeight: '900', fontSize: 23 }}>{quote ? money(v === 'delivery' ? deliveryFare(quote[v].fare) : Number(quote[v].fare)) : '…'}</Text>
             </> : <>
               <CategoryIcon kind={v} size={66} selected={on} style={{ alignSelf: 'center' }} />
               {on && <View style={{ position: 'absolute', top: 7, right: 7, width: 22, height: 22, borderRadius: 11, backgroundColor: '#f6f5ef', alignItems: 'center', justifyContent: 'center' }}><Icon name="check-bold" size={14} color="#556B2F" /></View>}
