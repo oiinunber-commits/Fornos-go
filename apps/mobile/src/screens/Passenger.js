@@ -29,7 +29,7 @@ const pair = (p) => p && [p.lat, p.lng];
 
 export default function Passenger({ userId, profile, onProfile, onSignOut }) {
   const [tab, setTab] = useState('home'), [rides, setRides] = useState(null), [favorites, setFavorites] = useState([]);
-  const [target, setTarget] = useState(null), [map, setMap] = useState({ plain: true }), [center, setCenter] = useState(null);
+  const [target, setTarget] = useState(null), [map, setMap] = useState({ plain: true }), [center, setCenter] = useState(null), [tap, setTap] = useState(null);
   const riding = !!rides?.some((r) => ['accepted', 'arrived', 'in_progress'].includes(r.status));
   const gps = useMyPosition(true, riding), seen = useRef(null), [done, setDone] = useState(null);
   // cidade escolhida nas Configurações: vale quando o GPS está desligado ou a pessoa está em outra cidade
@@ -87,10 +87,10 @@ export default function Passenger({ userId, profile, onProfile, onSignOut }) {
   return (
     <View style={{ flex: 1 }}>
       <View style={{ flex: 1 }}>
-        <MapScreen face={{ uri: face, name: profile.full_name, onPress: () => setTab('menu') }} own={!!rides && !active} toPickup="até você" map={{ ...map, me: active ? gps : me, city: active ? null : city }} onCenter={setCenter}>
+        <MapScreen face={{ uri: face, name: profile.full_name, onPress: () => setTab('menu') }} own={!!rides && !active} toPickup="até você" map={{ ...map, me: active ? gps : me, city: active ? null : city }} onCenter={setCenter} onPin={(coord, src) => setTap({ coord, src, at: Date.now() })}>
           {!rides ? <ActivityIndicator color={C.white} style={{ margin: 30 }} />
             : active ? <ActiveRide key={active.id} ride={active} reload={load} setMap={setMap} />
-            : <NewRide key={prefs.city?.name || 'gps'} {...{ userId, me, city, recents, favorites, target, center, setCenter, setMap, scheduled }} face={face} onFace={() => setTab('menu')} onBell={() => setTab('rides')} name={firstName(profile.full_name)} lastDone={done ? null : rides.find((r) => r.status === 'completed')?.id} reload={load} />}
+            : <NewRide key={prefs.city?.name || 'gps'} {...{ userId, me, city, recents, favorites, target, center, setCenter, setMap, scheduled, tap }} face={face} onFace={() => setTab('menu')} onBell={() => setTab('rides')} name={firstName(profile.full_name)} lastDone={done ? null : rides.find((r) => r.status === 'completed')?.id} reload={load} />}
         </MapScreen>
         {tab !== 'home' && <View style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }}>
           {tab === 'rides' && <Activity rides={shown} favorites={favorites} onRepeat={goTo} onStar={(p) => runStar(() => star(p))} onHide={(r) => forget({ ...gone, rides: [...gone.rides, r.id].slice(-200) })} />}
@@ -105,9 +105,10 @@ export default function Passenger({ userId, profile, onProfile, onSignOut }) {
   );
 }
 
-function NewRide({ userId, name, me, city, recents, favorites, target, center, setCenter, setMap, scheduled = [], reload, lastDone }) {
+function NewRide({ userId, name, me, city, recents, favorites, target, center, setCenter, setMap, scheduled = [], reload, lastDone, tap }) {
   const [from, setFrom] = useState(null), [to, setTo] = useState(null);
   const [search, setSearch] = useState(null), [picking, setPicking] = useState(null), [pinText, setPinText] = useState(''), [quick, setQuick] = useState(''), [mapTouch, setMapTouch] = useState(false);
+  const [pending, setPending] = useState(null), [pendingText, setPendingText] = useState('');
   const [category, setCategory] = useState('moto'), [pack, setPack] = useState(NO_PACK), [payment, setPayment] = useState('pix');
   const [prices, setPrices] = useState(null), [change, setChange] = useState(0), [other, setOther] = useState(null), [quote, setQuote] = useState(null), [error, setError] = useState(''), [retry, setRetry] = useState(0);
   const [nearby, setNearby] = useState([]), [busy, run] = useAction();
@@ -139,9 +140,9 @@ function NewRide({ userId, name, me, city, recents, favorites, target, center, s
   usePolling(async () => { const p = from || here || city; if (p) setNearby(keep(await rpc('nearby_drivers', { p_lat: p.lat, p_lng: p.lng }))); }, 15000);
 
   useEffect(() => {
-    setMap(picking ? { picking: true, center: pair(picking === 'from' ? from || here || city : to || from || here || city) }
-      : { plain: false, chrome: false, faceOnly: !to, sheetRatio: to ? 0.7 : 0.54, pickup: pair(from), dest: pair(to), nearby: to ? [] : nearby });
-  }, [picking, from, to, nearby]);
+    setMap(picking ? { picking: true, tapable: true, center: pair(picking === 'from' ? from || here || city : to || from || here || city) }
+      : { plain: false, chrome: false, faceOnly: !to, sheetRatio: to ? 0.7 : 0.54, tapable: true, pending: pair(pending), pickup: pair(from), dest: pair(to), nearby: to ? [] : nearby });
+  }, [picking, from, to, nearby, pending]);
   useEffect(() => {
     if (!picking || !center) return;
     setPinText('Procurando endereço…');
@@ -149,6 +150,29 @@ function NewRide({ userId, name, me, city, recents, favorites, target, center, s
     const t = setTimeout(() => describe(center).then((x) => alive && setPinText(x)), 400);
     return () => { alive = false; clearTimeout(t); };
   }, [center, picking]);
+  useEffect(() => {
+    if (!pending) return;
+    setPendingText('Procurando endereço…');
+    let alive = true;
+    const t = setTimeout(() => describe(pending).then((x) => alive && setPendingText(x)).catch(() => alive && setPendingText('Ponto no mapa')), 350);
+    return () => { alive = false; clearTimeout(t); };
+  }, [pending]);
+  // tocou no mapa ou arrastou o pino verde: move o ponto e anota o lugar
+  const seenTap = useRef(0);
+  useEffect(() => {
+    if (!tap || tap.at === seenTap.current) return;
+    seenTap.current = tap.at;
+    const { coord, src } = tap;
+    if (picking || src === 'pick') { setCenter(coord); return; }
+    if (src === 'a') {
+      setFrom({ ...coord, chosen: true, text: 'Ponto no mapa' });
+      describe(coord).then((text) => setFrom((f) => (f && f.lat === coord.lat && f.lng === coord.lng ? { ...f, text } : f))).catch(() => {});
+    } else if (src === 'b') {
+      setTo({ ...coord, text: 'Ponto no mapa' });
+      describe(coord).then((text) => setTo((t) => (t && t.lat === coord.lat && t.lng === coord.lng ? { ...t, text } : t))).catch(() => {});
+    } else setPending(coord);
+  }, [tap]);
+  useEffect(() => { if (to) setPending(null); }, [!!to]);
   useEffect(() => { // botão voltar do Android
     const h = BackHandler.addEventListener('hardwareBackPress', () => {
       if (picking) { setPicking(null); return true; }
@@ -174,9 +198,9 @@ function NewRide({ userId, name, me, city, recents, favorites, target, center, s
   useEffect(() => { AsyncStorage.getItem('atalhos-' + userId).then((v) => v && setSpots(JSON.parse(v))).catch(() => {}); }, []);
   const choose = (field, p) => {
     if (field === 'casa' || field === 'trab') { const next = { ...spots, [field]: { lat: p.lat, lng: p.lng, text: p.text } }; setSpots(next); setSearch(null); AsyncStorage.setItem('atalhos-' + userId, JSON.stringify(next)).catch(() => {}); return; }
-    field === 'from' ? setFrom({ ...p, chosen: true }) : setTo(p); setSearch(null); setPicking(null); };
+    field === 'from' ? setFrom({ ...p, chosen: true }) : setTo(p); setSearch(null); setPicking(null); setPending(null); };
   // pino no mapa: limpa o ponto antigo para nunca confirmar o lugar errado
-  const openPicking = (field) => { setCenter(null); setPinText('Procurando endereço…'); setPicking(field); };
+  const openPicking = (field) => { setCenter(null); setPinText('Procurando endereço…'); setPending(null); setPicking(field); };
   const parcel = category === 'delivery'; // a entrega vai de moto, com desconto para ganhar da concorrência
   const sizeFee = parcel ? Number(pack.size === 'medium' ? prices?.delivery_medium_fee ?? 2 : pack.size === 'large' ? prices?.delivery_large_fee ?? 4 : 0) : 0;
   // entrega: desconto sobre o preço da moto, com valor mínimo para o motorista
@@ -211,10 +235,13 @@ function NewRide({ userId, name, me, city, recents, favorites, target, center, s
     [{ text: 'Voltar' }, { text: 'Cancelar agendamento', style: 'destructive', onPress: () => run(async () => { await rpc('cancel_ride', { p_ride: r.id, p_reason: 'Agendamento cancelado pelo passageiro' }); await reload(); }) }]);
 
   if (picking) return (
-    <View style={{ padding: 16 }}>
-      <Text style={[s.heading, { marginTop: 0 }]}>{picking === 'from' ? 'Ajustar a partida no mapa' : 'Ajustar o destino no mapa'}</Text>
-      <Text style={s.muted}>Arraste o mapa e deixe o pino verde no lugar certinho. O endereço atualiza sozinho.</Text>
-      <Text numberOfLines={2} style={s.bold}>{pinText || 'Procurando endereço…'}</Text>
+    <View style={{ padding: 16, paddingBottom: 20 }}>
+      <Text style={[s.heading, { marginTop: 0 }]}>{picking === 'from' ? 'Ajustar a partida no mapa' : 'Escolher o destino no mapa'}</Text>
+      <Text style={s.muted}>Toque no lugar ou arraste o pino verde até ele. Arrastar o mapa também funciona. O endereço atualiza sozinho.</Text>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: '#e6e9da', borderRadius: 18, paddingHorizontal: 14, paddingVertical: 12, marginBottom: 6 }}>
+        <Icon name="map-marker" size={24} color="#556B2F" />
+        <Text numberOfLines={2} style={[s.bold, { flex: 1, marginBottom: 0 }]}>{pinText || 'Procurando endereço…'}</Text>
+      </View>
       <Btn title={picking === 'from' ? 'Confirmar partida aqui' : 'Confirmar destino aqui'} disabled={!center} onPress={() => choose(picking, { ...center, text: pinText.startsWith('Procurando') ? 'Ponto no mapa' : pinText })} />
       <Btn title="Voltar" secondary onPress={() => setPicking(null)} />
     </View>
@@ -236,6 +263,18 @@ function NewRide({ userId, name, me, city, recents, favorites, target, center, s
           onMap={['casa', 'trab'].includes(search) ? undefined : () => { openPicking(search); setSearch(null); setQuick(''); }} onClose={() => { setSearch(null); setQuick(''); }} />}
       </Modal>
       <ScrollView scrollEnabled={!mapTouch} style={{ flexGrow: 0, flexShrink: 1, backgroundColor: 'transparent' }} keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingHorizontal: 18, paddingTop: 8, paddingBottom: to ? 6 : 16 }}>
+      {!!pending && !to && <View style={{ backgroundColor: '#101c0d', borderRadius: 24, padding: 16, marginBottom: 12 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+          <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: '#556B2F', alignItems: 'center', justifyContent: 'center' }}><Icon name="map-marker" color="#fff" /></View>
+          <View style={{ flex: 1 }}>
+            <Text style={{ color: '#f6f5ef', fontWeight: '900', fontSize: 16 }}>Destino marcado no mapa</Text>
+            <Text numberOfLines={2} style={{ color: '#e8edd9', fontSize: 13, marginTop: 2 }}>{pendingText || 'Procurando endereço…'}</Text>
+          </View>
+        </View>
+        <Text style={{ color: '#d8dec4', fontSize: 12.5, marginTop: 8 }}>Arraste o pino verde ou toque em outro lugar para mudar.</Text>
+        <Btn big style={{ backgroundColor: '#556B2F' }} title="Confirmar destino aqui" onPress={() => { setTo({ ...pending, text: pendingText.startsWith('Procurando') ? 'Ponto no mapa' : pendingText }); setPending(null); }} />
+        <Btn title="Cancelar" secondary onPress={() => setPending(null)} />
+      </View>}
       {scheduled.map((r) => <View key={r.id} style={{ backgroundColor: '#e6e9da', borderWidth: 1.5, borderColor: '#556B2F', borderRadius: 24, padding: 16, marginBottom: 12 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
           <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: '#556B2F', alignItems: 'center', justifyContent: 'center' }}><Icon name="calendar-clock" color="#fff" /></View>
@@ -250,6 +289,7 @@ function NewRide({ userId, name, me, city, recents, favorites, target, center, s
         <View style={{ alignSelf: 'center', width: 44, height: 5, borderRadius: 3, backgroundColor: '#d8dec4', marginBottom: 12 }} />
         <Text style={{ color: '#101c0d', fontFamily: FONT, fontSize: 28, lineHeight: 34, fontWeight: '900' }}>Para onde você vai?</Text>
         <Text style={{ color: '#6b7258', fontFamily: FONT, fontSize: 13, marginTop: 2 }}>Olá{name ? `, ${name}` : ''} · {city?.name || 'Paragominas'}, PA · preço fechado, sem surpresa</Text>
+        <Text style={{ color: '#556B2F', fontFamily: FONT, fontSize: 12.5, fontWeight: '700', marginTop: 3 }}>Toque no mapa para marcar o destino no pino verde</Text>
       </View>}
       {!!to ? <View style={{ backgroundColor: C.panel, borderWidth: 1, borderColor: C.line, borderRadius: 26, paddingHorizontal: 16, paddingVertical: 12, marginBottom: 10 }}>
         <TouchableOpacity accessibilityRole="button" accessibilityLabel="Editar partida" onPress={() => setSearch('from')} style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
@@ -310,7 +350,7 @@ function NewRide({ userId, name, me, city, recents, favorites, target, center, s
               <Text numberOfLines={1} adjustsFontSizeToFit style={{ color: '#101c0d', fontFamily: FONT, fontSize: 13, fontWeight: '700', marginTop: 6 }}>{label}</Text>
             </TouchableOpacity>))}
         </View>
-        <TouchableOpacity accessibilityRole="button" accessibilityLabel="Escolher o local no mapa" onPress={() => openPicking('from')}
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel="Escolher o local no mapa" onPress={() => openPicking('to')}
           style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: '#101c0d', borderRadius: 999, paddingVertical: 13, marginBottom: 14, elevation: 3 }}>
           <Icon name="map-marker-radius" size={19} color="#f6f5ef" />
           <Text style={{ color: '#f6f5ef', fontFamily: FONT, fontSize: 14, fontWeight: '900' }}>Escolher no mapa</Text>
