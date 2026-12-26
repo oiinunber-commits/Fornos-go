@@ -30,8 +30,8 @@ export default function MapScreen({ map, onCenter, onPin, children, own, face, t
       {/* o painel fica sempre visível: arrastar o mapa não esconde mais a parte de baixo */}
       <View style={{ maxHeight: '100%' }}>
       {<TouchableOpacity accessibilityRole="button" accessibilityLabel="Centralizar o mapa" onPress={() => setRecenter((n) => n + 1)}
-        style={{ alignSelf: 'flex-start', margin: 14, width: 52, height: 52, borderRadius: 26, backgroundColor: '#556B2F', alignItems: 'center', justifyContent: 'center', elevation: 5 }}>
-        <Icon name="crosshairs-gps" size={24} color="#fff" />
+        style={{ alignSelf: 'flex-end', margin: 14, width: 52, height: 52, borderRadius: 26, backgroundColor: '#ffffff', alignItems: 'center', justifyContent: 'center', elevation: 5 }}>
+        <Icon name="crosshairs-gps" size={26} color="#101c0d" />
       </TouchableOpacity>}
       <View onLayout={(e) => setSheet(e.nativeEvent.layout.height)}
         style={{ backgroundColor: '#ffffff', borderTopLeftRadius: 34, borderTopRightRadius: 34, borderTopWidth: 1, borderColor: C.line, maxHeight: height * (map.searching ? 0.84 : map.sheetRatio || 0.7), elevation: 12, overflow: 'hidden' }}>
