@@ -55,7 +55,7 @@ function Pagina1({ width, height, top, u, aoPular }) {
     [WELCOME_CARRO, 'Carro', 'Para o seu dia a dia'],
     [WELCOME_ENTREGA, 'Entrega', 'Seus pedidos a caminho'],
   ];
-  const fotoAltura = Math.max(190, Math.min(290, height * 0.34));
+  const fotoAltura = Math.max(175, Math.min(255, height * 0.30));
   return (
     <View style={{ width }}>
       <View style={{ paddingTop: top + 10, paddingHorizontal: 22, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
@@ -69,7 +69,7 @@ function Pagina1({ width, height, top, u, aoPular }) {
             style={{ color: MUSGO, fontSize: 14, fontWeight: '800', paddingVertical: 5 }}>Pular</Text>
         </View>
       </View>
-      <View style={{ width: '100%', marginTop: 12, overflow: 'hidden', backgroundColor: CLARO2 }}>
+      <View style={{ width: '100%', marginTop: 10, overflow: 'hidden' }}>
         <Image source={{ uri: WELCOME_STREET }} resizeMode="cover" accessibilityIgnoresInvertColors
           accessibilityLabel="Rua de Paragominas com carro e moto da AEL"
           style={{ width: '100%', height: fotoAltura }} />
@@ -304,8 +304,6 @@ export default function Welcome({ onChoose }) {
   return (
     <View style={{ flex: 1, backgroundColor: BEGE }}>
       <StatusBar style={pagina === 0 || pagina === 3 ? 'light' : 'dark'} />
-      <View style={{ position: 'absolute', top: -100, right: -80, width: 240, height: 240, borderRadius: 120, backgroundColor: CLARO2 }} />
-      <View style={{ position: 'absolute', bottom: -130, left: -90, width: 270, height: 270, borderRadius: 135, backgroundColor: '#e9ecd9' }} />
 
       {pagina === 1 || pagina === 2 ? (
         <Cabecalho pagina={pagina} top={top} u={u} aoPular={() => irPara(3)} />
