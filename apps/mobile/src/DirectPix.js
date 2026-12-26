@@ -16,7 +16,7 @@ export default function DirectPix({ pix, amount }) {
       <QrCode text={code} />
       <Text style={[s.muted, { textAlign: 'center' }]}>Outra pessoa vai pagar? É só apontar a câmera.</Text>
       <Btn title="Copiar só a chave" secondary onPress={() => copy(pix.pix_key, 'Chave copiada', `Faça um Pix de ${money(amount)} e confira o nome do motorista.`)} />
-      <Text style={s.muted}>Pague na hora, sem agendar. O motorista confere no banco dele e encerra a corrida. Sem taxa para você.</Text>
+      <Text style={s.muted}>Pague na hora, sem agendar. O motorista confere no banco dele e encerra a corrida.</Text>
     </View>
   );
 }

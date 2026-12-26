@@ -140,12 +140,12 @@ function Money({ d, load, top }) {
       <View style={s.card}>
         <Text style={s.muted}>Sua taxa neste mês</Text>
         <Text style={[s.price, { fontSize: 36, marginVertical: 0, color: C.green }]}>{money(f.fees_month)}</Text>
-        <Line label="Corridas concluídas no mês" value={String(f.rides_month)} />
+        <Line label="Taxas recebidas neste mês" value={`${money(f.fees_month)} em ${f.rides_month} ${Number(f.rides_month) === 1 ? 'corrida' : 'corridas'}`} />
         <Line label="Sua taxa desde o início" value={money(f.fees_total)} />
         <Line label="Saldo dos motoristas (não é seu)" value={money(f.owed_to_drivers)} color={C.amber} />
         <Line label="Saques aguardando" value={money(f.pending_payouts)} />
       </View>
-      <Text style={s.note}>O passageiro paga direto ao motorista. No seu Mercado Pago caem só as recargas, e a sua taxa sai desse crédito a cada corrida. As tarifas do Mercado Pago não estão descontadas aqui.</Text>
+      <Text style={s.note}>A taxa de cada corrida já vem dentro do preço que o passageiro paga. Em dinheiro ou Pix direto, ela sai do crédito que o motorista recarregou; no Pix com divisão, ela cai direto para você. As tarifas do Mercado Pago não estão descontadas aqui.</Text>
       <Text style={s.heading}>Saques para pagar</Text>
       {!open.length && <Text style={s.muted}>Nenhum saque aguardando.</Text>}
       {open.map((p) => <Payout key={p.id} p={p} name={name(p.driver_id)} load={load} />)}
@@ -186,9 +186,11 @@ function Stats() {
 
 function Rides({ d, load, top }) {
   const [busy, run] = useAction();
+  const done = d.rides.filter((r) => r.status === 'completed' && r.platform_fee != null);
   return (
     <Page title="Corridas" top={top}>
       <Stats />
+      {!!done.length && <View style={s.card}><Text style={s.bold}>Taxas recebidas: {money(done.reduce((a, r) => a + Number(r.platform_fee), 0))} em {done.length} {done.length === 1 ? 'corrida concluída' : 'corridas concluídas'}</Text><Text style={s.muted}>Somando só as corridas listadas abaixo. O total do mês fica na aba Financeiro.</Text></View>}
       {!d.rides.length && <Text style={s.muted}>Nenhuma corrida ainda.</Text>}
       {d.rides.map((r) => (
         <View style={s.card} key={r.id}>
@@ -201,7 +203,7 @@ function Rides({ d, load, top }) {
   );
 }
 
-const FIELDS = [['moto_base', 'Preço inicial da moto (R$)'], ['per_km', 'Preço por km da moto (R$)'], ['moto_free_km', 'Km já incluídos no início da moto'], ['car_base', 'Preço inicial do carro (R$)'], ['car_per_km', 'Preço por km do carro (R$)'], ['car_free_km', 'Km já incluídos no início do carro'], ['surge_percent', 'Acréscimo de chuva ou pico (%)'], ['commission_percent', 'Sua taxa (%)'], ['cancel_fee', 'Taxa de cancelamento (R$, 0 = desligada, até 10)'],
+const FIELDS = [['moto_base', 'Preço inicial da moto (R$)'], ['per_km', 'Preço por km da moto (R$)'], ['moto_free_km', 'Km já incluídos no início da moto'], ['car_base', 'Preço inicial do carro (R$)'], ['car_per_km', 'Preço por km do carro (R$)'], ['car_free_km', 'Km já incluídos no início do carro'], ['surge_percent', 'Acréscimo de chuva ou pico (%)'], ['app_fee', 'Taxa do app por corrida (R$, dentro do preço)'], ['cancel_fee', 'Taxa de cancelamento (R$, 0 = desligada, até 10)'],
   ['route_factor', 'Ajuste da distância (1,30 = +30%)'], ['max_ride_km', 'Distância máxima da corrida (km)'], ['driver_radius_km', 'Distância para chamar motorista (km)'],
   ['min_topup', 'Recarga mínima (R$)'], ['min_payout', 'Saque mínimo (R$)']];
 const FLAGS = [['surge_on', 'Chuva ou horário de pico: cobrar o acréscimo agora'], ['cash_requires_credit', 'Exigir crédito do motorista para receber corridas'], ['pix_direct', 'Pix da corrida vai direto para o motorista']];
@@ -283,7 +285,7 @@ function Rates({ d, load, top }) {
     const out = {};
     for (const [k, l] of FIELDS) { if (!(k in d.settings)) continue; const v = Number(String(f[k]).replace(',', '.')); if (String(f[k]).trim() === '' || !Number.isFinite(v) || v < 0) throw new Error(`Confira: ${l}`); out[k] = v; }
     if (out.cancel_fee > 10) throw new Error('A taxa de cancelamento vai até R$ 10');
-    if (out.commission_percent > 50) throw new Error('A taxa vai até 50%');
+    if (out.app_fee > 10) throw new Error('A taxa do app vai até R$ 10');
     for (const [k] of FLAGS) if (k in d.settings) out[k] = f[k];
     const w = f.support_whatsapp.replace(/\D/g, ''); if (w && ![10, 11].includes(w.length)) throw new Error('WhatsApp com DDD, só números'); out.support_whatsapp = w ? '55' + w : null;
     const { error } = await supabase.from('platform_settings').update(out).eq('id', 1).select().single();
