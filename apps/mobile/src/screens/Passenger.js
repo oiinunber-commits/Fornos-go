@@ -385,14 +385,14 @@ function ActiveRide({ ride, reload, setMap }) {
     const mine = await myDetails(ride.passenger_id).catch(() => ({}));
     const support = () => {
       if (!data?.support_whatsapp) return Alert.alert('Ajuda', 'O suporte não está disponível agora. Em perigo, ligue 190.');
-      Linking.openURL(`https://wa.me/${data.support_whatsapp}?text=${encodeURIComponent(`Preciso de ajuda na corrida ${rideCode(ride.id)} do FORNOS GO, de ${ride.origin_text.split(',')[0]} para ${ride.destination_text.split(',')[0]}, ${money(ride.estimated_fare)}. `)}`);
+      Linking.openURL(`https://wa.me/${data.support_whatsapp}?text=${encodeURIComponent(`Preciso de ajuda na corrida ${rideCode(ride.id)} do AEL, de ${ride.origin_text.split(',')[0]} para ${ride.destination_text.split(',')[0]}, ${money(ride.estimated_fare)}. `)}`);
     };
     if (!mine.emergency_phone) return support();
     Alert.alert('Ajuda', 'Em perigo, ligue 190.', [{ text: 'Voltar' }, { text: `Ligar para ${mine.emergency_name}`, onPress: () => Linking.openURL('tel:' + mine.emergency_phone) }, { text: 'Suporte', onPress: support }]);
   };
   const share = async () => {
     const link = await rpc('share_ride', { p_ride: ride.id }).then((t) => `${SITE}app/#acompanhar=${t}`, () => null);
-    return Share.share({ message: `${pack ? 'Entrega a caminho pelo FORNOS GO.' : 'Estou em uma corrida do FORNOS GO.'}\nMotorista: ${contact.name}\nVeículo: ${contact.vehicle_model}, placa ${contact.plate}\nDe ${ride.origin_text}\nPara ${ride.destination_text}${link ? `\nAcompanhe ao vivo: ${link}` : live ? `\nPosição agora: https://www.google.com/maps?q=${live.lat},${live.lng}` : ''}` }).catch(() => {}); };
+    return Share.share({ message: `${pack ? 'Entrega a caminho pelo AEL.' : 'Estou em uma corrida do AEL.'}\nMotorista: ${contact.name}\nVeículo: ${contact.vehicle_model}, placa ${contact.plate}\nDe ${ride.origin_text}\nPara ${ride.destination_text}${link ? `\nAcompanhe ao vivo: ${link}` : live ? `\nPosição agora: https://www.google.com/maps?q=${live.lat},${live.lng}` : ''}` }).catch(() => {}); };
   const paid = payment?.status === 'approved';
   // o QR só vale enquanto for o da cobrança aberta
   const showPix = pix && !paid && (!payment || payment.id === pix.id) && new Date(pix.expires_at) > new Date();
