@@ -36,14 +36,14 @@ export default function Searching({ ride, near, waited, arrive, onCancel }) {
     : `${one === 'moto' ? 'Nenhuma moto online' : 'Nenhum carro online'} agora. Se alguém entrar, recebe o seu pedido na hora.`;
   return (
     <View>
-      <View style={{ alignItems: 'center', justifyContent: 'center', height: 146, marginTop: 2 }}>
+      <View style={{ alignItems: 'center', justifyContent: 'center', height: 168, marginTop: 2 }}>
         {ring(0)}{ring(0.3)}{ring(0.6)}
         <View style={{ width: 94, height: 94, borderRadius: 47, backgroundColor: '#2f3d1c', alignItems: 'center', justifyContent: 'center', borderWidth: 3, borderColor: '#e6e9da' }}>
           <CategoryIcon kind={pack ? 'delivery' : ride.category === 'car' ? 'car' : 'moto'} size={76} />
         </View>
-        <View style={{ position: 'absolute', bottom: 8, backgroundColor: '#556B2F', borderRadius: 999, paddingVertical: 5, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-          <Icon name="shield-check" size={14} color="#f6f5ef" />
-          <Text style={{ color: '#f6f5ef', fontSize: 12, fontWeight: '800' }}>Preço fechado, sem surpresa</Text>
+        <View style={{ position: 'absolute', bottom: 2, backgroundColor: '#556B2F', borderRadius: 999, paddingVertical: 4, paddingHorizontal: 10, flexDirection: 'row', alignItems: 'center', gap: 5 }}>
+          <Icon name="shield-check" size={12} color="#f6f5ef" />
+          <Text style={{ color: '#f6f5ef', fontSize: 11, fontWeight: '800' }}>Preço fechado, sem surpresa</Text>
         </View>
       </View>
       <View style={{ backgroundColor: C.panel, borderRadius: 28, borderWidth: 1, borderColor: C.line, padding: 18 }}>
