@@ -108,7 +108,7 @@ export default function Passenger({ userId, profile, onProfile, onSignOut }) {
 function NewRide({ userId, name, face, onFace, onBell, me, city, recents, favorites, target, center, setCenter, setMap, scheduled = [], reload, lastDone }) {
   const { top } = useSafeAreaInsets();
   const [from, setFrom] = useState(null), [to, setTo] = useState(null);
-  const [search, setSearch] = useState(null), [picking, setPicking] = useState(null), [pinText, setPinText] = useState(''), [quick, setQuick] = useState('');
+  const [search, setSearch] = useState(null), [picking, setPicking] = useState(null), [pinText, setPinText] = useState(''), [quick, setQuick] = useState(''), [mapTouch, setMapTouch] = useState(false);
   const [category, setCategory] = useState('moto'), [pack, setPack] = useState(NO_PACK), [payment, setPayment] = useState('pix');
   const [prices, setPrices] = useState(null), [change, setChange] = useState(0), [other, setOther] = useState(null), [quote, setQuote] = useState(null), [error, setError] = useState(''), [retry, setRetry] = useState(0);
   const [nearby, setNearby] = useState([]), [busy, run] = useAction();
@@ -236,7 +236,7 @@ function NewRide({ userId, name, face, onFace, onBell, me, city, recents, favori
           onPick={(p) => { setQuick(''); choose(search, p); }}
           onMap={['casa', 'trab'].includes(search) ? undefined : () => { openPicking(search); setSearch(null); setQuick(''); }} onClose={() => { setSearch(null); setQuick(''); }} />}
       </Modal>
-      <ScrollView style={{ flexGrow: 0, flexShrink: 1, backgroundColor: to ? 'transparent' : '#f7f3e8' }} keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingHorizontal: 18, paddingTop: to ? 16 : top + 8, paddingBottom: to ? 6 : 16 }}>
+      <ScrollView scrollEnabled={!mapTouch} style={{ flexGrow: 0, flexShrink: 1, backgroundColor: to ? 'transparent' : '#f7f3e8' }} keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingHorizontal: 18, paddingTop: to ? 16 : top + 8, paddingBottom: to ? 6 : 16 }}>
       {scheduled.map((r) => <View key={r.id} style={{ backgroundColor: '#e6e9da', borderWidth: 1.5, borderColor: '#556B2F', borderRadius: 24, padding: 16, marginBottom: 12 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
           <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: '#556B2F', alignItems: 'center', justifyContent: 'center' }}><Icon name="calendar-clock" color="#fff" /></View>
@@ -321,10 +321,19 @@ function NewRide({ userId, name, face, onFace, onBell, me, city, recents, favori
               <Text numberOfLines={1} adjustsFontSizeToFit style={{ color: '#33401d', fontFamily: FONT, fontSize: 13, fontWeight: '700', marginTop: 6 }}>{label}</Text>
             </TouchableOpacity>))}
         </View>
-        <View style={{ height: 150, borderRadius: 26, overflow: 'hidden', backgroundColor: '#eef0e2', marginBottom: 14, borderWidth: 1, borderColor: '#e2e4d2' }}>
+        <View onTouchStart={() => setMapTouch(true)} onTouchEnd={() => setMapTouch(false)} onTouchCancel={() => setMapTouch(false)}
+          style={{ height: 170, borderRadius: 26, overflow: 'hidden', backgroundColor: '#eef0e2', marginBottom: 14, borderWidth: 1, borderColor: '#e2e4d2' }}>
           <View style={{ flex: 1 }}>
             <RideMap data={{ me, pickup: pair(from), nearby, home: pair(city) || me, top: 0, bottom: 0 }} />
           </View>
+          <View pointerEvents="none" style={{ position: 'absolute', left: '50%', top: '50%', marginLeft: -17, marginTop: -42, alignItems: 'center' }}>
+            <Icon name="map-marker" size={38} color="#556B2F" />
+          </View>
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel="Escolher o local no mapa" onPress={() => openPicking('from')}
+            style={{ position: 'absolute', left: 12, bottom: 12, flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: '#33401d', borderRadius: 999, paddingHorizontal: 14, paddingVertical: 9, elevation: 3 }}>
+            <Icon name="map-marker-radius" size={17} color="#f6f5ef" />
+            <Text style={{ color: '#f6f5ef', fontFamily: FONT, fontSize: 13, fontWeight: '900' }}>Escolher no mapa</Text>
+          </TouchableOpacity>
           <View style={{ position: 'absolute', right: 12, top: 12, width: 40, height: 40, borderRadius: 20, backgroundColor: '#fffdf6', alignItems: 'center', justifyContent: 'center', elevation: 2 }}>
             <Icon name="navigation-variant-outline" size={20} color="#33401d" />
           </View>
