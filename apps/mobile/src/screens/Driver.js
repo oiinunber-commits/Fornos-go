@@ -1,6 +1,7 @@
-import React, { useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, Image, Linking, Text, View } from 'react-native';
+import React, { useEffect, useRef, useState } from 'react';
+import { ActivityIndicator, Alert, Animated, Image, Linking, PanResponder, Text, View } from 'react-native';
 import { TouchableOpacity } from '../Toque';
+import { click } from '../lib/toque';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { getPhoto, SELFIE } from '../lib/foto';
 import * as Location from 'expo-location';
@@ -154,6 +155,67 @@ function Offer({ ride: r, busy, onAccept, onIgnore }) {
   );
 }
 
+/** Chavinha online/offline que arrasta de verdade: direita fica online, esquerda fica offline.
+    Soltando no meio, vale o lado mais perto. Toque simples também funciona. */
+function DragSwitch({ online, busy, onChange }) {
+  const TRAVEL = 28; // distância que a bolinha anda dentro da chavinha
+  const pos = useRef(new Animated.Value(online ? 1 : 0)).current;
+  const value = useRef(online ? 1 : 0), start = useRef(0), dragging = useRef(false);
+  const [shown, setShown] = useState(!!online);
+  const shownRef = useRef(!!online);
+  const props = useRef({});
+  props.current = { online: !!online, busy, onChange };
+  const show = (v) => { const s = v >= 0.5; if (s !== shownRef.current) { shownRef.current = s; setShown(s); } };
+  const spring = (to) => { value.current = to; show(to);
+    Animated.spring(pos, { toValue: to, useNativeDriver: false, speed: 22, bounciness: 6 }).start(); };
+  const finish = async (target) => {
+    const cur = props.current;
+    if (cur.busy || target === cur.online) return spring(cur.online ? 1 : 0);
+    click(); spring(target ? 1 : 0);
+    // se não puder ficar online (foto, consentimento, erro), a chavinha volta sozinha
+    const ok = await cur.onChange(target).catch(() => false);
+    if (!ok) spring(props.current.online ? 1 : 0);
+  };
+  const responder = useRef(PanResponder.create({
+    onStartShouldSetPanResponder: () => !props.current.busy,
+    onMoveShouldSetPanResponder: () => !props.current.busy,
+    onPanResponderTerminationRequest: () => false,
+    onPanResponderGrant: () => { dragging.current = true; pos.stopAnimation((v) => { start.current = v; value.current = v; }); },
+    onPanResponderMove: (_, g) => {
+      const v = Math.min(1, Math.max(0, start.current + g.dx / TRAVEL));
+      value.current = v; pos.setValue(v); show(v);
+    },
+    onPanResponderRelease: (_, g) => {
+      dragging.current = false;
+      if (Math.abs(g.dx) < 5) return finish(!props.current.online); // toque simples
+      finish(value.current >= 0.5); // soltou: vale o lado mais perto
+    },
+    onPanResponderTerminate: () => { dragging.current = false; spring(props.current.online ? 1 : 0); },
+  })).current;
+  // estado real mudou por fora (botão Ficar online, consentimento aceito, etc.): acompanha
+  useEffect(() => { if (!dragging.current) spring(online ? 1 : 0); }, [!!online]);
+  return (
+    <>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: C.circle, borderRadius: 999, paddingVertical: 6, paddingHorizontal: 12 }}>
+        <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: shown ? '#556B2F' : C.idle }} />
+        <Text style={{ color: C.white, fontFamily: FONT, fontSize: 14, fontWeight: '800' }}>{shown ? 'Online' : 'Offline'}</Text>
+      </View>
+      <View {...responder.panHandlers} accessible accessibilityRole="switch"
+        accessibilityLabel={online ? 'Arrastar para ficar offline' : 'Arrastar para ficar online'}
+        accessibilityState={{ checked: !!online, disabled: busy }}
+        onAccessibilityTap={() => finish(!online)}
+        style={{ width: 72, height: 44, alignItems: 'center', justifyContent: 'center', opacity: busy ? 0.5 : 1 }}>
+        <Animated.View style={{ width: 64, height: 36, borderRadius: 18, borderWidth: 1, borderColor: C.secondLine, justifyContent: 'center', paddingHorizontal: 3,
+          backgroundColor: pos.interpolate({ inputRange: [0, 1], outputRange: [C.circle, '#556B2F'], extrapolate: 'clamp' }) }}>
+          <Animated.View style={{ width: 28, height: 28, borderRadius: 14,
+            backgroundColor: pos.interpolate({ inputRange: [0, 1], outputRange: ['#556B2F', '#f6f5ef'], extrapolate: 'clamp' }),
+            transform: [{ translateX: pos.interpolate({ inputRange: [0, 1], outputRange: [0, TRAVEL], extrapolate: 'clamp' }) }] }} />
+        </Animated.View>
+      </View>
+    </>
+  );
+}
+
 function Available({ userId, driver, reload, onWallet, lastDone, today }) {
   const [toRate, setToRate] = useState(null);
   useEffect(() => { if (lastDone) rpc('ride_to_rate').then((r) => setToRate(r[0] || null), () => {}); }, [lastDone]);
@@ -166,21 +228,22 @@ function Available({ userId, driver, reload, onWallet, lastDone, today }) {
     const p = await Location.getLastKnownPositionAsync().catch(() => null);
     setList(keep(await rpc('available_rides', { p_lat: p?.coords.latitude ?? null, p_lng: p?.coords.longitude ?? null })));
   }, 5000);
-  const goOnline = () => run(async () => {
+  const goOnline = async () => { let ok = false; await run(async () => {
     await startTracking();
     try { await rpc('set_driver_online', { p_online: true }); } catch (e) { await stopTracking(); throw e; }
-    await reload();
-  });
-  const goOffline = () => run(async () => { await rpc('set_driver_online', { p_online: false }); await stopTracking(); await reload(); });
+    await reload(); ok = true;
+  }); return ok; };
+  const goOffline = async () => { let ok = false; await run(async () => { await rpc('set_driver_online', { p_online: false }); await stopTracking(); await reload(); ok = true; }); return ok; };
   const [sending, pickPhoto] = usePhoto(userId, reload);
   const toggle = async () => {
     if (driver.is_online) return goOffline();
-    if ('photo_path' in driver && !driver.photo_path) return Alert.alert('Coloque sua foto primeiro', 'O passageiro precisa ver quem vai buscar ele. Use uma foto do seu rosto, sem capacete e sem óculos escuros.', [{ text: 'Agora não' }, { text: 'Enviar foto', onPress: pickPhoto }]);
+    if ('photo_path' in driver && !driver.photo_path) { Alert.alert('Coloque sua foto primeiro', 'O passageiro precisa ver quem vai buscar ele. Use uma foto do seu rosto, sem capacete e sem óculos escuros.', [{ text: 'Agora não' }, { text: 'Enviar foto', onPress: pickPhoto }]); return false; }
     if (await hasConsent()) return goOnline();
     // aviso destacado exigido pelo Google Play antes da permissão
     Alert.alert('Uso da sua localização',
       'O AEL coleta sua localização enquanto você está online ou em corrida, mesmo com o app fechado ou a tela apagada, para mostrar corridas próximas e deixar o passageiro acompanhar sua chegada. Uma notificação fica visível o tempo todo. A coleta para quando você fica offline.',
       [{ text: 'Agora não' }, { text: 'Concordo', onPress: async () => { await giveConsent(); goOnline(); } }]);
+    return false;
   };
   const accept = (id) => run(async () => {
     try { await rpc('accept_ride', { p_ride: id }); await silence(); } catch (e) { setList((l) => l.filter((r) => r.id !== id)); throw e; }
@@ -200,14 +263,7 @@ function Available({ userId, driver, reload, onWallet, lastDone, today }) {
       {/* Cartão flutuante sobre o mapa, igual à opção 2 aprovada */}
       <View style={{ backgroundColor: C.panel, borderColor: C.line, borderWidth: 1, borderRadius: 28, padding: 18, marginBottom: 10, elevation: 8, shadowColor: '#33401d', shadowOpacity: 0.18, shadowRadius: 14, shadowOffset: { width: 0, height: 6 } }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: C.circle, borderRadius: 999, paddingVertical: 6, paddingHorizontal: 12 }}>
-            <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: driver.is_online ? '#556B2F' : C.idle }} />
-            <Text style={{ color: C.white, fontFamily: FONT, fontSize: 14, fontWeight: '800' }}>{driver.is_online ? 'Online' : 'Offline'}</Text>
-          </View>
-          <TouchableOpacity accessibilityRole="switch" accessibilityLabel={driver.is_online ? 'Ficar offline' : 'Ficar online'} accessibilityState={{ checked: !!driver.is_online, disabled: busy }} disabled={busy} onPress={toggle}
-            style={{ width: 58, height: 34, borderRadius: 17, backgroundColor: driver.is_online ? '#556B2F' : C.circle, borderWidth: 1, borderColor: C.secondLine, justifyContent: 'center', paddingHorizontal: 3, opacity: busy ? 0.5 : 1 }}>
-            <View style={{ width: 26, height: 26, borderRadius: 13, backgroundColor: driver.is_online ? '#f6f5ef' : '#556B2F', alignSelf: driver.is_online ? 'flex-end' : 'flex-start' }} />
-          </TouchableOpacity>
+          <DragSwitch online={!!driver.is_online} busy={busy} onChange={(target) => target === !!driver.is_online ? Promise.resolve(true) : toggle()} />
         </View>
         <Text style={{ color: C.muted, fontFamily: FONT, fontSize: 14, marginTop: 16 }}>Ganhos de hoje</Text>
         <Text numberOfLines={1} adjustsFontSizeToFit style={{ color: C.light ? '#33401d' : '#e8edd9', fontFamily: FONT, fontSize: 40, fontWeight: '900', lineHeight: 46 }}>{money(ganhosHoje)}</Text>
