@@ -180,11 +180,11 @@ test('Divisão: conectar exige motorista e link de uso único; conta não serve 
   await assert.rejects(h.as(d, `select mp_seller_get('1')`), /permission denied/);
   await assert.rejects(h.as(d, `select mp_connect_save($1,'1','a','b',now())`, [d]), /permission denied/);
 });
-test('Divisão: Pix cai na conta do motorista com 10% separados e não entra na carteira', async () => {
-  await sql(`update platform_settings set commission_percent=10`);
+test('Divisão: Pix cai na conta do motorista com a taxa de R$ 1 separada e não entra na carteira', async () => {
+  await sql(`update platform_settings set app_fee=1`);
   const { p, d, r } = await start(); const { acc: a } = await connect(d); const b = await bal(d);
   const c = await create(p, r.id); const m = remote(c.id);
-  assert.equal(m.owner, `s-${a}`); assert.equal(m.application_fee, +(r.estimated_fare * 0.1).toFixed(2));
+  assert.equal(m.owner, `s-${a}`); assert.equal(m.application_fee, 1);
   m.status = 'approved'; assert.equal((await hook(m.id)).result, 'approved');
   await go(d, r.id, 'in_progress'); const f = await go(d, r.id, 'completed');
   assert.equal(f.platform_fee, m.application_fee); assert.equal(await bal(d), b);

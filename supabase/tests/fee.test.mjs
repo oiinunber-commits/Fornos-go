@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import * as h from './helpers.mjs';
 const { as, sql, user, driver, ride, accept, go } = h;
 let adm;
-before(async () => { await h.setup(); adm = await user('admin'); await sql(`update platform_settings set commission_percent=10, cash_requires_credit=true`); });
+before(async () => { await h.setup(); adm = await user('admin'); await sql(`update platform_settings set app_fee=1, cash_requires_credit=true`); });
 after(() => h.pool.end());
 const bal = async (d) => (await as(d, `select * from my_wallet()`))[0].balance;
 const quote = async (p) => (await as(p, `select * from quote_ride('moto',-2.9957,-47.3527,-3.0157,-47.3627)`))[0];
@@ -39,7 +39,7 @@ for (const pay of ['cash', 'pix']) test(`cobra uma vez na próxima corrida e vai
   await drop(p, r.id); assert.equal((await quote(p)).debt, 3); // pediu e desistiu: continua devendo, sem dobrar
   r = await ride(p, pay); const a0 = await bal(a), b0 = await bal(b); await all(b, r.id); await go(b, r.id, 'completed');
   const [x] = await sql(`select * from rides where id=$1`, [r.id]);
-  assert.equal(x.final_fare, +(base + 3).toFixed(2)); assert.equal(x.platform_fee, +(base * 0.1).toFixed(2)); assert.equal(x.driver_net, +(base - x.platform_fee).toFixed(2));
+  assert.equal(x.final_fare, +(base + 3).toFixed(2)); assert.equal(x.platform_fee, 1); assert.equal(x.driver_net, +(base - 1).toFixed(2));
   assert.equal(await bal(a), +(a0 + 3).toFixed(2)); assert.equal(await bal(b), +(b0 - 3 - x.platform_fee).toFixed(2));
   assert.equal((await quote(p)).debt, 0);
 });
@@ -50,7 +50,7 @@ test('passageiro não apareceu: só cobra se o GPS estava no local', async () =>
     await as(d, `select passenger_no_show($1)`, [r.id]); assert.equal((await quote(p)).debt, fee);
   }
 });
-test('crédito precisa cobrir comissão e taxa', async () => {
+test('crédito precisa cobrir a taxa do app e a de cancelamento', async () => {
   const a = await driver(adm), b = await driver(adm), p = await user(); let r = await ride(p); await accept(a, r.id); await late(r.id); await drop(p, r.id);
   r = await ride(p); const v = 2 - await bal(b); await as(adm, `select admin_adjust_wallet($1,$2,'teste')`, [b, v]);
   assert.ok(!(await as(b, `select id from available_rides(-2.99,-47.35)`)).some((x) => x.id === r.id)); await assert.rejects(accept(b, r.id), /crédito não cobre/);
@@ -63,7 +63,7 @@ test('preço por cidade: vale onde começa; fora dela, o geral; só administrado
   await assert.rejects(add(p, 'X1', -2.99, -47.35), /row-level security/);
   await add(adm, 'Ulianópolis', -3.75, -47.49); assert.equal((await quote(p)).fare, g.fare);
   await assert.rejects(add(adm, 'ulianópolis ', -3.75, -47.49), /duplicate/);
-  const [u] = await as(p, `select * from quote_ride('moto',-3.75,-47.49,-3.77,-47.49)`); assert.equal(u.fare, +(10 + 2 * u.distance_km).toFixed(2));
+  const [u] = await as(p, `select * from quote_ride('moto',-3.75,-47.49,-3.77,-47.49)`); assert.equal(u.fare, +(10 + 2 * u.distance_km + 1).toFixed(2)); // + R$ 1 da taxa do app
   assert.equal((await as(p, `select * from price_at(-3.75,-47.49)`))[0].city, 'Ulianópolis'); assert.equal((await as(p, `select * from price_at(-2.99,-47.35)`))[0].city, null);
   assert.deepEqual(Object.keys((await as(p, `select * from service_cities()`)).find((c) => c.name === 'Ulianópolis')), ['name', 'lat', 'lng']);
   assert.equal((await as(p, `select * from city_prices`)).length, 0); assert.equal((await as(p, `select * from price_at(null,null)`))[0].moto_base, (await sql(`select moto_base m from platform_settings`))[0].m);
