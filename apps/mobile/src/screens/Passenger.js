@@ -249,6 +249,25 @@ function NewRide({ userId, name, me, city, recents, favorites, target, center, s
         <Text style={{ color: '#e8edd9', fontSize: 12, fontWeight: '800', letterSpacing: 1 }}>AEL • CARROS & MOTOS ✦</Text>
         <Text numberOfLines={1} style={{ color: '#fff', fontSize: 27, fontWeight: '900', marginTop: 6 }}>{name ? `Olá, ${name}` : 'Olá'}</Text>
         <Text style={{ color: '#f6f5ef', fontSize: 19, fontWeight: '700', marginTop: 2 }}>Bora pra onde?</Text></View>}
+      {!!to ? <View style={{ backgroundColor: C.panel, borderWidth: 1, borderColor: C.line, borderRadius: 26, paddingHorizontal: 16, paddingVertical: 12, marginBottom: 10 }}>
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel="Editar partida" onPress={() => setSearch('from')} style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+          <Icon name="circle-outline" size={22} color="#556B2F" />
+          <View style={{ flex: 1 }}><Text style={{ color: C.muted, fontSize: 12 }}>De</Text>
+            <Text numberOfLines={1} style={{ color: C.white, fontWeight: '800', fontSize: 16 }}>{from ? short(from)[0] : 'Escolha onde buscar você'}</Text></View>
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel="Ajustar partida no mapa" onPress={() => openPicking('from')} style={{ width: 38, height: 38, borderRadius: 19, backgroundColor: '#e6e9da', alignItems: 'center', justifyContent: 'center' }}><Icon name="crosshairs-gps" size={19} color="#556B2F" /></TouchableOpacity>
+        </TouchableOpacity>
+        <View style={{ height: 1, backgroundColor: C.edge, marginVertical: 10, marginLeft: 34 }} />
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel="Editar destino" onPress={() => setSearch('to')} style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+          <Icon name="map-marker" size={24} color="#33401d" />
+          <View style={{ flex: 1 }}><Text style={{ color: C.muted, fontSize: 12 }}>Para</Text>
+            <Text numberOfLines={1} style={{ color: C.white, fontWeight: '800', fontSize: 16 }}>{short(to)[0]}</Text>
+            {!!short(to)[1] && <Text numberOfLines={1} style={{ color: C.muted, fontSize: 12 }}>{short(to)[1]}</Text>}</View>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel="Ajustar destino no mapa" onPress={() => openPicking('to')} style={{ width: 38, height: 38, borderRadius: 19, backgroundColor: '#e6e9da', alignItems: 'center', justifyContent: 'center' }}><Icon name="pencil-outline" size={19} color="#556B2F" /></TouchableOpacity>
+            <TouchableOpacity accessibilityLabel="Limpar destino" onPress={() => setTo(null)} style={{ padding: 4 }}><Icon name="close" color={C.muted} /></TouchableOpacity>
+          </View>
+        </TouchableOpacity>
+      </View> : <>
       <TouchableOpacity accessibilityRole="button" style={box} onPress={() => setSearch('from')}>
         <Icon name="circle-slice-8" color={C.green} />
         <View style={{ flex: 1 }}><Text style={{ color: C.muted, fontSize: 12 }}>Partida</Text>
@@ -262,6 +281,7 @@ function NewRide({ userId, name, me, city, recents, favorites, target, center, s
           {!!to && !!short(to)[1] && <Text numberOfLines={1} style={{ color: C.muted, fontSize: 12 }}>{short(to)[1]}</Text>}</View>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}><TouchableOpacity accessibilityRole="button" accessibilityLabel="Ajustar destino no mapa" onPress={() => openPicking('to')} style={{ width: 40, height: 40, borderRadius: 13, borderWidth: 1, borderColor: C.line, alignItems: 'center', justifyContent: 'center' }}><Icon name="map-marker-radius" color={C.ink} /></TouchableOpacity>{!!to && <TouchableOpacity accessibilityLabel="Limpar destino" onPress={() => setTo(null)} style={{ padding: 4 }}><Icon name="close" color={C.muted} /></TouchableOpacity>}</View>
       </TouchableOpacity>
+      </>}
       {failed && !!to && <View style={[s.card, { marginTop: 0, borderColor: C.danger }]}><Text style={[s.price, { fontSize: 19, marginVertical: 0 }]}>Nenhum motorista disponível</Text>
         <Text style={[s.muted, { marginBottom: 0 }]}>Ninguém aceitou em 1 minuto. Você não pagou nada. Tente novamente ou troque moto por carro.</Text>
         <Btn title="Tentar novamente" disabled={busy || !quote} onPress={() => request()} /></View>}
@@ -283,18 +303,22 @@ function NewRide({ userId, name, me, city, recents, favorites, target, center, s
           </TouchableOpacity>))}
       </ScrollView>}
       <View style={{ flexDirection: to ? 'column' : 'row', gap: 8 }}>
-        {[['moto', 'Moto', '1 pessoa'], ['car', 'Carro', 'até 4 pessoas'], ['delivery', 'Entrega', 'até 10 kg']].filter(([v]) => !to || (v === 'delivery') === parcel).map(([v, label, seats]) => { const on = category === v; return (
+        {!!to && <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 2, marginBottom: 8 }}><Text style={{ color: C.white, fontSize: 24, fontWeight: '900' }}>Escolha como quer ir</Text><Text style={{ color: '#556B2F', fontSize: 18, fontWeight: '900', letterSpacing: 1 }}>AEL</Text></View>}
+        {[['moto', 'Moto', 'Motoboy · 1 pessoa'], ['car', 'Carro', 'Carro moderno · até 4 pessoas'], ['delivery', 'Entrega', 'Motoboy entregando pacote']].map(([v, label, seats]) => { const on = category === v; return (
           <TouchableOpacity key={v} accessibilityRole="button" accessibilityState={{ selected: on }} onPress={() => setCategory(v)}
-            style={[{ backgroundColor: on ? '#556B2F' : C.panel, borderRadius: 26, borderWidth: 2, borderColor: on ? '#556B2F' : C.edge }, to ? { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 9, paddingHorizontal: 10 } : { flex: 1, flexBasis: 0, minWidth: 0, paddingVertical: 8, paddingHorizontal: 5 }]}>
-            {!!to && <CategoryIcon kind={v} size={54} selected={on} wide />}
+            style={[{ backgroundColor: on ? (to ? '#33401d' : '#556B2F') : C.panel, borderRadius: 26, borderWidth: 2, borderColor: on ? (to ? '#33401d' : '#556B2F') : C.edge }, to ? { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10, paddingHorizontal: 12 } : { flex: 1, flexBasis: 0, minWidth: 0, paddingVertical: 8, paddingHorizontal: 5 }]}>
+            {!!to && <CategoryIcon kind={v} size={64} selected={on} wide />}
             {to ? <>
-              <View style={{ flex: 1 }}>
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}><Text style={{ color: on ? '#fff' : C.white, fontWeight: '800', fontSize: 16 }}>{label}</Text>
-                  {fast === v && <Text style={{ color: C.on, backgroundColor: C.red, borderRadius: 7, paddingHorizontal: 7, paddingVertical: 2, fontSize: 11, fontWeight: '800', overflow: 'hidden' }}>Mais rápido</Text>}</View>
-                <Text style={{ color: on ? '#e8edd9' : C.muted, fontSize: 12, marginTop: 2 }}>{seats}</Text>
-                <Text style={{ color: on ? '#f6f5ef' : C.ink, fontSize: 14, fontWeight: '800', marginTop: 2 }}>{eta[v] ? `chega em ${eta[v]} min · ${clock(eta[v])}` : near(v)}</Text>
+              <View style={{ flex: 1, minWidth: 0 }}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}><Text numberOfLines={1} adjustsFontSizeToFit style={{ color: on ? '#f6f5ef' : C.white, fontWeight: '900', fontSize: 30 }}>{label}</Text>
+                  {fast === v && <Text style={{ color: '#33401d', backgroundColor: '#e6e9da', borderRadius: 7, paddingHorizontal: 7, paddingVertical: 2, fontSize: 11, fontWeight: '800', overflow: 'hidden' }}>Mais rápido</Text>}</View>
+                <Text numberOfLines={1} style={{ color: on ? '#e8edd9' : C.muted, fontSize: 12, marginTop: 1 }}>{seats}</Text>
+                <Text style={{ color: on ? '#f6f5ef' : C.ink, fontSize: 14, fontWeight: '800', marginTop: 2 }}>{eta[v] ? `◷ ${eta[v]} min · chega ${clock(eta[v])}` : near(v)}</Text>
               </View>
-              <Text style={{ color: on ? '#fff' : C.white, fontWeight: '900', fontSize: 23 }}>{quote ? money(v === 'delivery' ? deliveryFare(quote[v].fare) : Number(quote[v].fare)) : '…'}</Text>
+              <View style={{ alignItems: 'flex-end', gap: 6 }}>
+                <Text numberOfLines={1} style={{ color: on ? '#f6f5ef' : C.white, fontWeight: '900', fontSize: 24 }}>{quote ? money(v === 'delivery' ? deliveryFare(quote[v].fare) : Number(quote[v].fare)) : '…'}</Text>
+                <View style={{ width: 26, height: 26, borderRadius: 13, borderWidth: 2, borderColor: on ? '#e8edd9' : C.edge, backgroundColor: on ? '#e8edd9' : 'transparent', alignItems: 'center', justifyContent: 'center' }}>{on && <Icon name="check-bold" size={15} color="#33401d" />}</View>
+              </View>
             </> : <>
               <CategoryIcon kind={v} size={50} selected={on} wide style={{ alignSelf: 'stretch', width: '100%' }} />
               {on && <View style={{ position: 'absolute', top: 7, right: 7, width: 22, height: 22, borderRadius: 11, backgroundColor: '#f6f5ef', alignItems: 'center', justifyContent: 'center' }}><Icon name="check-bold" size={14} color="#556B2F" /></View>}
@@ -340,12 +364,8 @@ function NewRide({ userId, name, me, city, recents, favorites, target, center, s
         <Icon name="chevron-right" color={C.muted} />
       </TouchableOpacity>}
       {!!to && <>
-        {quote && <Text style={[s.muted, { textAlign: 'center', marginTop: 6, marginBottom: 0 }]}>{Number(quote[category].distance_km).toFixed(1).replace('.', ',')} km pelas ruas · preço fechado{prices?.surge_on ? ` · +${Number(prices.surge_percent)}% (chuva ou horário de pico)` : ''}</Text>}
+        {quote && <Text style={[s.muted, { textAlign: 'center', marginTop: 6, marginBottom: 0 }]}>{Number(quote[category].distance_km).toFixed(1).replace('.', ',')} km pelas ruas · {Math.max(1, Math.round(Number(quote[category].distance_km) * 2))} min de viagem · preço fechado{prices?.surge_on ? ` · +${Number(prices.surge_percent)}% (chuva ou horário de pico)` : ''}</Text>}
         {Number(quote?.[category].debt) > 0 && <Text style={{ color: C.amber, fontSize: 13, textAlign: 'center', marginTop: 4 }}>Inclui {money(quote[category].debt)} de taxa de cancelamento da corrida anterior. Ela vai para o motorista que foi buscar você.</Text>}
-        <TouchableOpacity accessibilityRole="button" accessibilityLabel={parcel ? 'Quero uma corrida, não entrega' : 'Mandar um pacote para lá'} onPress={() => setCategory(parcel ? 'moto' : 'delivery')} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, backgroundColor: '#556B2F', borderWidth: 2, borderColor: '#e8edd9', borderRadius: 999, paddingVertical: 16, paddingHorizontal: 18, marginTop: 10, marginBottom: 6 }}>
-          <Icon name={parcel ? 'swap-horizontal' : 'package-variant-closed'} color="#f6f5ef" size={24} />
-          <Text style={{ color: '#f6f5ef', fontSize: 17, fontWeight: '900', textAlign: 'center' }}>{parcel ? 'Quero uma corrida, não entrega' : 'Mandar um pacote para lá'}</Text>
-        </TouchableOpacity>
         {parcel && <View style={s.card}>
           <Text style={[s.bold, { fontSize: 18 }]}>AEL Entrega</Text>
           <Choice value={pack.mode} onChange={(mode) => setPack({ ...pack, mode, payer: mode === 'send' ? 'sender' : 'receiver' })}
@@ -365,7 +385,7 @@ function NewRide({ userId, name, me, city, recents, favorites, target, center, s
           <Text style={[s.note, { marginTop: 4 }]}>Precisa caber na moto e pesar até 10 kg. Não pode mandar dinheiro, arma, droga nem animal.</Text>
         </View>}
         {!!quote && prices?.negotiate_on !== false && <View style={s.card}>
-          <Text style={s.bold}>Quer negociar o preço?</Text>
+          <Text style={[s.bold, { fontSize: 18 }]}>Negociar preço</Text>
           <Text style={[s.muted, { marginTop: 2 }]}>Preço normal {money(normalFare)}. Use o menos e o mais para oferecer um valor e o motorista aceita se quiser. Se ninguém aceitar, peça pelo preço normal.</Text>
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: '#e6e9da', borderRadius: 999, padding: 6, marginTop: 10 }}>
             <TouchableOpacity accessibilityRole="button" accessibilityLabel="Diminuir a oferta em 50 centavos" disabled={finalFare <= offerMin} onPress={() => stepOffer(-0.5)}
@@ -387,6 +407,8 @@ function NewRide({ userId, name, me, city, recents, favorites, target, center, s
                 return [v, money(v)]; }).filter(([v], i, a) => v !== normalFare && a.findIndex(([x]) => x === v) === i)]} />
           {!!offer && <Text style={{ color: '#556B2F', fontWeight: '800' }}>Você oferece {money(offer)} · preço fechado, sem surpresa</Text>}
         </View>}
+        <View style={{ marginTop: 10, marginBottom: 2 }}><Text style={{ color: C.muted, fontSize: 12 }}>Pagamento</Text>
+          <Text style={{ color: C.white, fontWeight: '900', fontSize: 17 }}>Pix ou dinheiro</Text></View>
         <Choice value={payment} onChange={setPayment} options={[['pix', 'Pix'], ['cash', 'Dinheiro']]} />
         <Text style={{ color: C.muted, fontSize: 12, textAlign: 'center', marginBottom: 2 }}>{parcel ? (pack.payer === 'sender' ? 'Pague ao motorista quando ele pegar o pacote.' : 'Quem recebe paga ao motorista na entrega. Combine antes com a pessoa.') : payment === 'cash' ? 'Pague diretamente ao motorista no destino.' : prices?.pix_direct === false ? 'O código Pix aparece aqui quando ele chegar.' : 'Pague diretamente ao motorista no destino. A chave Pix aparece aqui durante a viagem.'}</Text>
         {payment === 'cash' && !!quote && <Chips value={change} onChange={setChange} options={[[0, 'Sem troco'], ...[20, 50, 100].filter((n) => n > finalFare).map((n) => [n, `Troco p/ ${n}`])]} />}
@@ -400,7 +422,7 @@ function NewRide({ userId, name, me, city, recents, favorites, target, center, s
       </ScrollView>
       {!!to && <View style={{ paddingHorizontal: 16, paddingTop: 4, paddingBottom: 8, borderTopWidth: 1, borderColor: C.edge }}>
         {error ? <><Text style={s.bold}>{error}</Text><Btn title="Calcular de novo" secondary onPress={() => setRetry((n) => n + 1)} /></>
-          : <><Btn title={busy ? 'Pedindo…' : quote ? `Pedir agora · ${money(finalFare)}` : from ? 'Calculando…' : 'Escolha a partida'} disabled={busy || !quote} onPress={() => request()} />
+          : <><Btn big style={{ backgroundColor: '#33401d', borderRadius: 999 }} textStyle={{ color: '#f6f5ef', fontSize: 20 }} title={busy ? 'Pedindo…' : quote ? `Pedir ${{ moto: 'Moto', car: 'Carro', delivery: 'Entrega' }[category]} · ${money(finalFare)}` : from ? 'Calculando…' : 'Escolha a partida'} disabled={busy || !quote} onPress={() => request()} />
             {!parcel && <Btn title="Agendar para depois" secondary disabled={busy || !quote} onPress={() => setSched(true)} />}</>}
         {sched && !!quote && <Sheet title="Agendar corrida" onClose={() => setSched(false)}>
           <Text style={s.muted}>Escolha o dia e a hora. Vamos chamar um motorista perto do horário, e você paga só na hora da corrida, {money(finalFare)}.</Text>
