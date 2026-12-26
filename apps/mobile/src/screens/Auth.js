@@ -20,7 +20,7 @@ const PT = {
 const translate = (e) => new Error(PT[e.code] || 'Não foi possível entrar. Confira a internet e tente de novo.');
 
 const Field = ({ icon, right, ...props }) => (
-  <View style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: C.panel, borderColor: C.secondLine, borderWidth: 1, borderRadius: 16, marginVertical: 6, paddingLeft: 14 }}>
+  <View style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: '#fffdf6', borderColor: '#e8e6d8', borderWidth: 1, borderRadius: 20, marginVertical: 6, paddingLeft: 14 }}>
     <Icon name={icon} color={C.muted} /><TextInput placeholderTextColor={C.hint} {...props} style={{ flex: 1, minWidth: 0, color: C.white, fontSize: 16, paddingVertical: 15, paddingHorizontal: 12, outlineStyle: Platform.OS === 'web' ? 'none' : undefined }} />{right}
   </View>);
 
