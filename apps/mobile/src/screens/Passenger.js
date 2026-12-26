@@ -105,7 +105,7 @@ export default function Passenger({ userId, profile, onProfile, onSignOut }) {
 
 function NewRide({ userId, name, me, city, recents, favorites, target, center, setMap, reload, lastDone }) {
   const [from, setFrom] = useState(null), [to, setTo] = useState(null);
-  const [search, setSearch] = useState(null), [picking, setPicking] = useState(null), [pinText, setPinText] = useState('');
+  const [search, setSearch] = useState(null), [picking, setPicking] = useState(null), [pinText, setPinText] = useState(''), [quick, setQuick] = useState('');
   const [category, setCategory] = useState('moto'), [pack, setPack] = useState(NO_PACK), [payment, setPayment] = useState('pix');
   const [prices, setPrices] = useState(null), [change, setChange] = useState(0), [other, setOther] = useState(null), [quote, setQuote] = useState(null), [error, setError] = useState(''), [retry, setRetry] = useState(0);
   const [nearby, setNearby] = useState([]), [busy, run] = useAction();
@@ -206,9 +206,10 @@ function NewRide({ userId, name, me, city, recents, favorites, target, center, s
   const near = (v) => (eta[v] ? `chega em ~${eta[v]} min` : v !== 'car' ? 'nenhuma perto agora' : 'nenhum perto agora');
   return (
     <>
-      <Modal visible={!!search} animationType="slide" onRequestClose={() => setSearch(null)} statusBarTranslucent>
-        {!!search && <SearchScreen field={['casa', 'trab'].includes(search) ? 'fav' : search} near={from || here || city} {...{ recents, favorites }} onPick={(p) => choose(search, p)}
-          onMap={['casa', 'trab'].includes(search) ? undefined : () => { setPicking(search); setSearch(null); }} onClose={() => setSearch(null)} />}
+      <Modal visible={!!search} animationType="slide" onRequestClose={() => { setSearch(null); setQuick(''); }} statusBarTranslucent>
+        {!!search && <SearchScreen field={['casa', 'trab'].includes(search) ? 'fav' : search} near={from || here || city} {...{ recents, favorites }} initial={search === 'to' ? quick : ''}
+          onPick={(p) => { setQuick(''); choose(search, p); }}
+          onMap={['casa', 'trab'].includes(search) ? undefined : () => { setPicking(search); setSearch(null); setQuick(''); }} onClose={() => { setSearch(null); setQuick(''); }} />}
       </Modal>
       <ScrollView style={{ flexGrow: 0, flexShrink: 1 }} keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 16, paddingBottom: to ? 6 : 14 }}>
       {!!toRate && !to && <Rate by="passenger" ride={toRate} onDone={() => setToRate(null)} />}
@@ -240,6 +241,15 @@ function NewRide({ userId, name, me, city, recents, favorites, target, center, s
             <View style={{ flex: 1 }}><Text style={{ color: C.white, fontWeight: '800' }}>{label}</Text><Text numberOfLines={1} style={{ color: C.muted, fontSize: 12 }}>{p ? short(p)[0] : 'Adicionar'}</Text></View>
           </TouchableOpacity>); })}
       </View>}
+      {!to && <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 10 }} contentContainerStyle={{ gap: 8, paddingRight: 4 }}>
+        {[['Centro', 'city-variant-outline'], ['Rodoviária', 'bus-stop'], ['UPA 24h', 'hospital-box-outline'], ['Mercado', 'cart-outline']].map(([label, icon]) => (
+          <TouchableOpacity key={label} accessibilityRole="button" accessibilityLabel={`Buscar destino: ${label}`}
+            onPress={() => { setQuick(label); setSearch('to'); }}
+            style={{ flexDirection: 'row', alignItems: 'center', gap: 7, backgroundColor: '#e6e9da', borderWidth: 1, borderColor: '#cfd4bd', borderRadius: 999, paddingHorizontal: 14, paddingVertical: 9 }}>
+            <Icon name={icon} size={18} color="#556B2F" />
+            <Text style={{ color: '#33401d', fontWeight: '800', fontSize: 14 }}>{label}</Text>
+          </TouchableOpacity>))}
+      </ScrollView>}
       <View style={{ flexDirection: to ? 'column' : 'row', gap: 8 }}>
         {[['moto', 'Moto', '1 pessoa'], ['car', 'Carro', 'até 4 pessoas'], ['delivery', 'Entrega', 'até 10 kg']].filter(([v]) => !to || (v === 'delivery') === parcel).map(([v, label, seats]) => { const on = category === v; return (
           <TouchableOpacity key={v} accessibilityRole="button" accessibilityState={{ selected: on }} onPress={() => setCategory(v)}
@@ -250,21 +260,33 @@ function NewRide({ userId, name, me, city, recents, favorites, target, center, s
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}><Text style={{ color: on ? '#fff' : C.white, fontWeight: '800', fontSize: 16 }}>{label}</Text>
                   {fast === v && <Text style={{ color: C.on, backgroundColor: C.red, borderRadius: 7, paddingHorizontal: 7, paddingVertical: 2, fontSize: 11, fontWeight: '800', overflow: 'hidden' }}>Mais rápido</Text>}</View>
                 <Text style={{ color: on ? '#e8edd9' : C.muted, fontSize: 12, marginTop: 2 }}>{seats}</Text>
-                <Text style={{ color: on ? '#e8edd9' : C.muted, fontSize: 12 }}>{eta[v] ? `${eta[v]} min · ${clock(eta[v])}` : near(v)}</Text>
+                <Text style={{ color: on ? '#f6f5ef' : C.ink, fontSize: 14, fontWeight: '800', marginTop: 2 }}>{eta[v] ? `chega em ${eta[v]} min · ${clock(eta[v])}` : near(v)}</Text>
               </View>
-              <Text style={{ color: on ? '#fff' : C.white, fontWeight: '900', fontSize: 18 }}>{quote ? money(quote[v].fare) : '…'}</Text>
+              <Text style={{ color: on ? '#fff' : C.white, fontWeight: '900', fontSize: 23 }}>{quote ? money(quote[v].fare) : '…'}</Text>
             </> : <>
               <CategoryIcon kind={v} size={66} selected={on} style={{ alignSelf: 'center' }} />
               {on && <View style={{ position: 'absolute', top: 7, right: 7, width: 22, height: 22, borderRadius: 11, backgroundColor: '#f6f5ef', alignItems: 'center', justifyContent: 'center' }}><Icon name="check-bold" size={14} color="#556B2F" /></View>}
               <View style={{ paddingHorizontal: 5, marginTop: 6 }}>
                 <Text style={{ color: on ? '#fff' : C.white, fontWeight: '800', fontSize: 16 }}>{label}</Text>
                 <Text style={{ color: on ? '#e8edd9' : C.muted, fontSize: 12 }}>a partir de</Text>
-                <Text style={{ color: on ? '#fff' : C.white, fontSize: 15, fontWeight: '800' }}>{prices ? money(prices[(v === 'car' ? 'car' : 'moto') + '_base']) : ' '}</Text>
+                <Text style={{ color: on ? '#fff' : C.white, fontSize: 18, fontWeight: '900' }}>{prices ? money(prices[(v === 'car' ? 'car' : 'moto') + '_base']) : ' '}</Text>
                 <Text style={{ color: on ? '#e8edd9' : C.muted, fontSize: 11, marginTop: 2 }}>{eta[v] ? `em ~${eta[v]} min` : near(v)}</Text>
               </View>
             </>}
           </TouchableOpacity>); })}
       </View>
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, alignSelf: 'center', backgroundColor: '#e6e9da', borderRadius: 999, paddingHorizontal: 14, paddingVertical: 8, marginTop: 10 }}>
+        <Icon name="shield-check-outline" size={18} color="#556B2F" />
+        <Text style={{ color: '#33401d', fontWeight: '800', fontSize: 13 }}>Preço fechado, sem surpresa</Text>
+      </View>
+      {!to && <View style={{ backgroundColor: C.panel, borderWidth: 1, borderColor: C.edge, borderRadius: 24, padding: 16, marginTop: 10 }}>
+        <Text style={{ color: C.white, fontSize: 17, fontWeight: '900', marginBottom: 8 }}>Por que a AEL?</Text>
+        {[['tag-outline', 'Taxa de só R$ 0,70 por corrida'], ['cash-check', 'O motorista recebe a corrida cheia'], ['map-marker-radius-outline', 'Feita para Paragominas']].map(([icon, text]) => (
+          <View key={text} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 4 }}>
+            <View style={{ width: 34, height: 34, borderRadius: 17, backgroundColor: '#e6e9da', alignItems: 'center', justifyContent: 'center' }}><Icon name={icon} size={19} color="#556B2F" /></View>
+            <Text style={{ flex: 1, color: C.white, fontSize: 14, fontWeight: '700' }}>{text}</Text>
+          </View>))}
+      </View>}
       {!!to && <>
         {quote && <Text style={[s.muted, { textAlign: 'center', marginTop: 6, marginBottom: 0 }]}>{Number(quote[category].distance_km).toFixed(1).replace('.', ',')} km pelas ruas · preço fechado{prices?.surge_on ? ` · +${Number(prices.surge_percent)}% (chuva ou horário de pico)` : ''}</Text>}
         {Number(quote?.[category].debt) > 0 && <Text style={{ color: C.amber, fontSize: 13, textAlign: 'center', marginTop: 4 }}>Inclui {money(quote[category].debt)} de taxa de cancelamento da corrida anterior. Ela vai para o motorista que foi buscar você.</Text>}
