@@ -14,8 +14,9 @@ import DirectPix from '../DirectPix';
 import Searching from './Searching';
 import MapScreen from '../MapScreen';
 import SearchScreen, { short } from '../SearchScreen';
-import { useMyPosition } from '../RideMap';
-import { ACTIVE, Btn, C, CategoryIcon, Chips, Choice, firstName, Icon, Input, keep, money, Page, PlaceRow, rideCode, s, scheduleText, Sheet, STATUS, waitingSchedule, useAction, usePolling } from '../ui';
+import RideMap, { useMyPosition } from '../RideMap';
+import { WELCOME_CARRO, WELCOME_ENTREGA, WELCOME_MOTO } from '../welcomeCards';
+import { ACTIVE, Btn, C, CategoryIcon, Chips, Choice, firstName, FONT, Icon, Input, keep, Logo, money, Page, PlaceRow, rideCode, s, scheduleText, Sheet, STATUS, waitingSchedule, useAction, usePolling } from '../ui';
 import { prefs } from '../theme';
 import Details, { myDetails } from './Details';
 import { Activity, Finished, Menu, QuickChat, Rate, Tabs } from './Shared';
@@ -28,7 +29,7 @@ const pair = (p) => p && [p.lat, p.lng];
 
 export default function Passenger({ userId, profile, onProfile, onSignOut }) {
   const [tab, setTab] = useState('home'), [rides, setRides] = useState(null), [favorites, setFavorites] = useState([]);
-  const [target, setTarget] = useState(null), [map, setMap] = useState({}), [center, setCenter] = useState(null);
+  const [target, setTarget] = useState(null), [map, setMap] = useState({ plain: true }), [center, setCenter] = useState(null);
   const riding = !!rides?.some((r) => ['accepted', 'arrived', 'in_progress'].includes(r.status));
   const gps = useMyPosition(true, riding), seen = useRef(null), [done, setDone] = useState(null);
   // cidade escolhida nas Configurações: vale quando o GPS está desligado ou a pessoa está em outra cidade
@@ -89,7 +90,7 @@ export default function Passenger({ userId, profile, onProfile, onSignOut }) {
         <MapScreen face={{ uri: face, name: profile.full_name, onPress: () => setTab('menu') }} own={!!rides && !active} toPickup="até você" map={{ ...map, me: active ? gps : me, city: active ? null : city }} onCenter={setCenter}>
           {!rides ? <ActivityIndicator color={C.white} style={{ margin: 30 }} />
             : active ? <ActiveRide key={active.id} ride={active} reload={load} setMap={setMap} />
-            : <NewRide key={prefs.city?.name || 'gps'} {...{ userId, me, city, recents, favorites, target, center, setCenter, setMap, scheduled }} name={firstName(profile.full_name)} lastDone={done ? null : rides.find((r) => r.status === 'completed')?.id} reload={load} />}
+            : <NewRide key={prefs.city?.name || 'gps'} {...{ userId, me, city, recents, favorites, target, center, setCenter, setMap, scheduled }} face={face} onFace={() => setTab('menu')} onBell={() => setTab('rides')} name={firstName(profile.full_name)} lastDone={done ? null : rides.find((r) => r.status === 'completed')?.id} reload={load} />}
         </MapScreen>
         {tab !== 'home' && <View style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }}>
           {tab === 'rides' && <Activity rides={shown} favorites={favorites} onRepeat={goTo} onStar={(p) => runStar(() => star(p))} onHide={(r) => forget({ ...gone, rides: [...gone.rides, r.id].slice(-200) })} />}
@@ -104,7 +105,8 @@ export default function Passenger({ userId, profile, onProfile, onSignOut }) {
   );
 }
 
-function NewRide({ userId, name, me, city, recents, favorites, target, center, setCenter, setMap, scheduled = [], reload, lastDone }) {
+function NewRide({ userId, name, face, onFace, onBell, me, city, recents, favorites, target, center, setCenter, setMap, scheduled = [], reload, lastDone }) {
+  const { top } = useSafeAreaInsets();
   const [from, setFrom] = useState(null), [to, setTo] = useState(null);
   const [search, setSearch] = useState(null), [picking, setPicking] = useState(null), [pinText, setPinText] = useState(''), [quick, setQuick] = useState('');
   const [category, setCategory] = useState('moto'), [pack, setPack] = useState(NO_PACK), [payment, setPayment] = useState('pix');
@@ -139,7 +141,7 @@ function NewRide({ userId, name, me, city, recents, favorites, target, center, s
 
   useEffect(() => {
     setMap(picking ? { picking: true, center: pair(picking === 'from' ? from || here || city : to || from || here || city) }
-      : { pickup: pair(from), dest: pair(to), nearby: to ? [] : nearby });
+      : { plain: !to, pickup: pair(from), dest: pair(to), nearby: to ? [] : nearby });
   }, [picking, from, to, nearby]);
   useEffect(() => {
     if (!picking || !center) return;
@@ -234,7 +236,7 @@ function NewRide({ userId, name, me, city, recents, favorites, target, center, s
           onPick={(p) => { setQuick(''); choose(search, p); }}
           onMap={['casa', 'trab'].includes(search) ? undefined : () => { openPicking(search); setSearch(null); setQuick(''); }} onClose={() => { setSearch(null); setQuick(''); }} />}
       </Modal>
-      <ScrollView style={{ flexGrow: 0, flexShrink: 1 }} keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 16, paddingBottom: to ? 6 : 14 }}>
+      <ScrollView style={{ flexGrow: 0, flexShrink: 1, backgroundColor: to ? 'transparent' : '#f7f3e8' }} keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingHorizontal: 18, paddingTop: to ? 16 : top + 8, paddingBottom: to ? 6 : 16 }}>
       {scheduled.map((r) => <View key={r.id} style={{ backgroundColor: '#e6e9da', borderWidth: 1.5, borderColor: '#556B2F', borderRadius: 24, padding: 16, marginBottom: 12 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
           <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: '#556B2F', alignItems: 'center', justifyContent: 'center' }}><Icon name="calendar-clock" color="#fff" /></View>
@@ -245,10 +247,32 @@ function NewRide({ userId, name, me, city, recents, favorites, target, center, s
         <Btn title="Cancelar agendamento" secondary disabled={busy} onPress={() => cancelScheduled(r)} />
       </View>)}
       {!!toRate && !to && <Rate by="passenger" ride={toRate} onDone={() => setToRate(null)} />}
-      {!to && !toRate && <View style={{ marginBottom: 14, backgroundColor: '#556B2F', borderRadius: 28, paddingHorizontal: 20, paddingVertical: 18 }}>
-        <Text style={{ color: '#e8edd9', fontSize: 12, fontWeight: '800', letterSpacing: 1 }}>AEL • CARROS & MOTOS ✦</Text>
-        <Text numberOfLines={1} style={{ color: '#fff', fontSize: 27, fontWeight: '900', marginTop: 6 }}>{name ? `Olá, ${name}` : 'Olá'}</Text>
-        <Text style={{ color: '#f6f5ef', fontSize: 19, fontWeight: '700', marginTop: 2 }}>Bora pra onde?</Text></View>}
+      {!to && <>
+        <View style={{ flexDirection: 'row', alignItems: 'flex-start', marginBottom: 4 }}>
+          <Logo size={36} color="#33401d" style={{ alignItems: 'flex-start', paddingHorizontal: 0, marginLeft: -6 }} />
+          <View style={{ flex: 1 }} />
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel="Avisos e suas corridas" onPress={onBell} style={{ width: 46, height: 46, borderRadius: 23, backgroundColor: '#fffdf6', alignItems: 'center', justifyContent: 'center', elevation: 2, marginRight: 10 }}>
+            <Icon name="bell-outline" size={24} color="#33401d" />
+            <View style={{ position: 'absolute', top: 9, right: 11, width: 9, height: 9, borderRadius: 5, backgroundColor: '#556B2F', borderWidth: 1.5, borderColor: '#fffdf6' }} />
+          </TouchableOpacity>
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel="Abrir o menu" onPress={onFace} style={{ width: 50, height: 50, borderRadius: 25, borderWidth: 2, borderColor: '#556B2F', backgroundColor: '#e6e9da', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
+            {face ? <Image source={{ uri: face }} style={{ width: 50, height: 50 }} /> : <Text style={{ color: '#33401d', fontFamily: FONT, fontSize: 20, fontWeight: '900' }}>{(name || '?').charAt(0).toUpperCase()}</Text>}
+          </TouchableOpacity>
+        </View>
+        {!toRate && <>
+          <Text style={{ color: '#33401d', fontFamily: FONT, fontSize: 19, fontWeight: '600', marginTop: 8 }}>Olá{name ? `, ${name}` : ''}</Text>
+          <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 8 }}>
+            <Text numberOfLines={1} adjustsFontSizeToFit style={{ flex: 1, color: '#2f3d1c', fontFamily: FONT, fontSize: 39, lineHeight: 45, fontWeight: '900' }}>Bora pra onde?</Text>
+            <View style={{ alignItems: 'flex-end', paddingBottom: 4 }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3, backgroundColor: '#fffdf6', borderRadius: 999, paddingHorizontal: 9, paddingVertical: 5 }}>
+                <Icon name="map-marker" size={14} color="#33401d" />
+                <Text allowFontScaling={false} style={{ color: '#33401d', fontFamily: FONT, fontSize: 11.5, fontWeight: '800' }}>{city?.name || 'Paragominas'}, PA</Text>
+              </View>
+              <Text allowFontScaling={false} style={{ color: '#6b7258', fontFamily: FONT, fontSize: 10.5, marginTop: 3 }}>seu destino, seu preço</Text>
+            </View>
+          </View>
+        </>}
+      </>}
       {!!to ? <View style={{ backgroundColor: C.panel, borderWidth: 1, borderColor: C.line, borderRadius: 26, paddingHorizontal: 16, paddingVertical: 12, marginBottom: 10 }}>
         <TouchableOpacity accessibilityRole="button" accessibilityLabel="Editar partida" onPress={() => setSearch('from')} style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
           <Icon name="circle-outline" size={22} color="#556B2F" />
@@ -268,45 +292,52 @@ function NewRide({ userId, name, me, city, recents, favorites, target, center, s
           </View>
         </TouchableOpacity>
       </View> : <>
-      <TouchableOpacity accessibilityRole="button" style={box} onPress={() => setSearch('from')}>
-        <Icon name="circle-slice-8" color={C.green} />
-        <View style={{ flex: 1 }}><Text style={{ color: C.muted, fontSize: 12 }}>Partida</Text>
-          <Text numberOfLines={1} style={{ color: C.white, fontWeight: '700' }}>{from ? short(from)[0] : me ? 'Localizando…' : 'Escolha onde buscar você'}</Text>
-          {!to && !!from && !!short(from)[1] && <Text numberOfLines={1} style={{ color: C.muted, fontSize: 12 }}>{short(from)[1]}</Text>}</View>
-        <TouchableOpacity accessibilityRole="button" accessibilityLabel="Ajustar partida no mapa" onPress={() => openPicking('from')} style={{ width: 40, height: 40, borderRadius: 13, borderWidth: 1, borderColor: C.line, alignItems: 'center', justifyContent: 'center' }}><Icon name="map-marker-radius" color={C.ink} /></TouchableOpacity>
+      <TouchableOpacity accessibilityRole="button" accessibilityLabel="Para onde você quer ir?" onPress={() => setSearch('to')}
+        style={{ flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: '#fffdf6', borderRadius: 26, padding: 7, paddingLeft: 9, marginTop: 12, marginBottom: 7, elevation: 3, shadowColor: '#33401d', shadowOpacity: 0.10, shadowRadius: 10, shadowOffset: { width: 0, height: 4 } }}>
+        <View style={{ width: 42, height: 42, borderRadius: 21, backgroundColor: '#33401d', alignItems: 'center', justifyContent: 'center' }}><Icon name="magnify" size={23} color="#f6f5ef" /></View>
+        <Text numberOfLines={1} style={{ flex: 1, color: '#5f6656', fontFamily: FONT, fontSize: 17, fontWeight: '600' }}>Para onde você quer ir?</Text>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: '#33401d', borderRadius: 18, paddingHorizontal: 15, paddingVertical: 12 }}>
+          <Icon name="tune-variant" size={17} color="#f6f5ef" />
+          <Text style={{ color: '#f6f5ef', fontFamily: FONT, fontSize: 15, fontWeight: '800' }}>Buscar</Text>
+        </View>
       </TouchableOpacity>
-      <TouchableOpacity accessibilityRole="button" style={[box, !to && { borderWidth: 1.5, borderColor: C.ink }]} onPress={() => setSearch('to')}>
-        {to ? <Icon name="flag-checkered" color={C.danger} /> : <View style={{ width: 38, height: 38, borderRadius: 19, backgroundColor: C.mine, alignItems: 'center', justifyContent: 'center', marginLeft: -4 }}><Icon name="magnify" color={C.ink} /></View>}
-        <View style={{ flex: 1 }}><Text numberOfLines={2} style={{ color: C.white, fontWeight: '800', fontSize: to ? 15 : 19 }}>{to ? short(to)[0] : 'Para onde?'}</Text>
-          {!!to && !!short(to)[1] && <Text numberOfLines={1} style={{ color: C.muted, fontSize: 12 }}>{short(to)[1]}</Text>}</View>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}><TouchableOpacity accessibilityRole="button" accessibilityLabel="Ajustar destino no mapa" onPress={() => openPicking('to')} style={{ width: 40, height: 40, borderRadius: 13, borderWidth: 1, borderColor: C.line, alignItems: 'center', justifyContent: 'center' }}><Icon name="map-marker-radius" color={C.ink} /></TouchableOpacity>{!!to && <TouchableOpacity accessibilityLabel="Limpar destino" onPress={() => setTo(null)} style={{ padding: 4 }}><Icon name="close" color={C.muted} /></TouchableOpacity>}</View>
-      </TouchableOpacity>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 12, paddingHorizontal: 4 }}>
+        <Icon name="circle-slice-8" size={15} color="#556B2F" />
+        <Text numberOfLines={1} style={{ flex: 1, color: '#6b7258', fontFamily: FONT, fontSize: 12.5 }}>Partida: <Text style={{ color: '#33401d', fontWeight: '800' }}>{from ? short(from)[0] : me ? 'Localizando…' : 'escolha onde buscar você'}</Text></Text>
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel="Trocar a partida" onPress={() => setSearch('from')}><Text style={{ color: '#556B2F', fontFamily: FONT, fontSize: 12.5, fontWeight: '800' }}>Trocar</Text></TouchableOpacity>
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel="Ajustar partida no mapa" onPress={() => openPicking('from')} style={{ padding: 3 }}><Icon name="map-marker-radius" size={18} color="#556B2F" /></TouchableOpacity>
+      </View>
       </>}
       {failed && !!to && <View style={[s.card, { marginTop: 0, borderColor: C.danger }]}><Text style={[s.price, { fontSize: 19, marginVertical: 0 }]}>Nenhum motorista disponível</Text>
         <Text style={[s.muted, { marginBottom: 0 }]}>Ninguém aceitou em 1 minuto. Você não pagou nada. Tente novamente ou troque moto por carro.</Text>
         <Btn title="Tentar novamente" disabled={busy || !quote} onPress={() => request()} /></View>}
-      {!to && <View style={{ flexDirection: 'row', gap: 8, marginBottom: 8 }}>
-        {[['casa', 'home', 'Casa'], ['trab', 'briefcase', 'Trabalho']].map(([id, icon, label]) => { const p = spots[id]; return (
-          <TouchableOpacity key={id} accessibilityRole="button" accessibilityLabel={p ? `Ir para ${label}` : `Cadastrar ${label}`} onPress={() => (p ? setTo(p) : setSearch(id))} onLongPress={() => setSearch(id)}
-            style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: C.panel, borderWidth: 1, borderColor: C.edge, borderRadius: 22, padding: 12 }}>
-            <View style={{ width: 38, height: 38, borderRadius: 19, backgroundColor: C.mine, alignItems: 'center', justifyContent: 'center' }}><Icon name={icon} color={C.ink} /></View>
-            <View style={{ flex: 1 }}><Text style={{ color: C.white, fontWeight: '800' }}>{label}</Text><Text numberOfLines={1} style={{ color: C.muted, fontSize: 12 }}>{p ? short(p)[0] : 'Adicionar'}</Text></View>
-          </TouchableOpacity>); })}
-      </View>}
-      {!to && <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 10 }} contentContainerStyle={{ gap: 8, paddingRight: 4 }}>
-        {[['Centro', 'city-variant-outline'], ['Rodoviária', 'bus-stop'], ['UPA 24h', 'hospital-box-outline'], ['Mercado', 'cart-outline']].map(([label, icon]) => (
-          <TouchableOpacity key={label} accessibilityRole="button" accessibilityLabel={`Buscar destino: ${label}`}
-            onPress={() => { setQuick(label); setSearch('to'); }}
-            style={{ flexDirection: 'row', alignItems: 'center', gap: 7, backgroundColor: '#e6e9da', borderWidth: 1, borderColor: '#cfd4bd', borderRadius: 999, paddingHorizontal: 14, paddingVertical: 9 }}>
-            <Icon name={icon} size={18} color="#556B2F" />
-            <Text style={{ color: '#33401d', fontWeight: '800', fontSize: 14 }}>{label}</Text>
-          </TouchableOpacity>))}
-      </ScrollView>}
+      {!to && <>
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 14, paddingHorizontal: 2 }}>
+          {[['Centro', 'city-variant-outline'], ['Rodoviária', 'bus-stop'], ['UPA', 'hospital-box-outline'], ['Mercado', 'cart-outline']].map(([label, icon]) => (
+            <TouchableOpacity key={label} accessibilityRole="button" accessibilityLabel={`Buscar destino: ${label}`} onPress={() => { setQuick(label === 'UPA' ? 'UPA 24h' : label); setSearch('to'); }} style={{ alignItems: 'center', width: 72 }}>
+              <View style={{ width: 58, height: 58, borderRadius: 29, backgroundColor: '#fffdf6', alignItems: 'center', justifyContent: 'center', elevation: 2 }}>
+                <Icon name={icon} size={28} color="#33401d" />
+              </View>
+              <Text numberOfLines={1} adjustsFontSizeToFit style={{ color: '#33401d', fontFamily: FONT, fontSize: 13, fontWeight: '700', marginTop: 6 }}>{label}</Text>
+            </TouchableOpacity>))}
+        </View>
+        <View style={{ height: 176, borderRadius: 26, overflow: 'hidden', backgroundColor: '#eef0e2', marginBottom: 14, borderWidth: 1, borderColor: '#e2e4d2' }}>
+          <View pointerEvents="none" style={{ flex: 1 }}>
+            <RideMap data={{ me, pickup: pair(from), nearby, home: pair(city) || me, top: 0, bottom: 0 }} />
+          </View>
+          <View style={{ position: 'absolute', right: 12, top: 12, width: 40, height: 40, borderRadius: 20, backgroundColor: '#fffdf6', alignItems: 'center', justifyContent: 'center', elevation: 2 }}>
+            <Icon name="navigation-variant-outline" size={20} color="#33401d" />
+          </View>
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel="Ajustar a partida no mapa" onPress={() => openPicking('from')} style={{ position: 'absolute', right: 12, bottom: 12, width: 42, height: 42, borderRadius: 21, backgroundColor: '#fffdf6', alignItems: 'center', justifyContent: 'center', elevation: 2 }}>
+            <Icon name="crosshairs-gps" size={21} color="#33401d" />
+          </TouchableOpacity>
+        </View>
+      </>}
       <View style={{ flexDirection: to ? 'column' : 'row', gap: 8 }}>
         {!!to && <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 2, marginBottom: 8 }}><Text style={{ color: C.white, fontSize: 24, fontWeight: '900' }}>Escolha como quer ir</Text><Text style={{ color: '#556B2F', fontSize: 18, fontWeight: '900', letterSpacing: 1 }}>AEL</Text></View>}
-        {[['moto', 'Moto', 'Motoboy · 1 pessoa'], ['car', 'Carro', 'Carro moderno · até 4 pessoas'], ['delivery', 'Entrega', 'Motoboy entregando pacote']].map(([v, label, seats]) => { const on = category === v; return (
+        {[['moto', 'Moto', to ? 'Motoboy · 1 pessoa' : 'Rápido e econômico'], ['car', 'Carro', to ? 'Carro moderno · até 4 pessoas' : 'Conforto pra você'], ['delivery', 'Entrega', to ? 'Motoboy entregando pacote' : 'Seus pedidos aqui']].map(([v, label, seats]) => { const on = category === v; return (
           <TouchableOpacity key={v} accessibilityRole="button" accessibilityState={{ selected: on }} onPress={() => setCategory(v)}
-            style={[{ backgroundColor: on ? (to ? '#33401d' : '#556B2F') : C.panel, borderRadius: 26, borderWidth: 2, borderColor: on ? (to ? '#33401d' : '#556B2F') : C.edge }, to ? { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10, paddingHorizontal: 12 } : { flex: 1, flexBasis: 0, minWidth: 0, paddingVertical: 8, paddingHorizontal: 5 }]}>
+            style={[{ backgroundColor: to && on ? '#33401d' : '#fffdf6', borderRadius: 24, borderWidth: 2, borderColor: on ? '#556B2F' : '#e8e6d8' }, to ? { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10, paddingHorizontal: 12 } : { flex: 1, flexBasis: 0, minWidth: 0, paddingVertical: 10, paddingHorizontal: 8, elevation: 2 }]}>
             {!!to && <CategoryIcon kind={v} size={64} selected={on} wide />}
             {to ? <>
               <View style={{ flex: 1, minWidth: 0 }}>
@@ -320,21 +351,41 @@ function NewRide({ userId, name, me, city, recents, favorites, target, center, s
                 <View style={{ width: 26, height: 26, borderRadius: 13, borderWidth: 2, borderColor: on ? '#e8edd9' : C.edge, backgroundColor: on ? '#e8edd9' : 'transparent', alignItems: 'center', justifyContent: 'center' }}>{on && <Icon name="check-bold" size={15} color="#33401d" />}</View>
               </View>
             </> : <>
-              <CategoryIcon kind={v} size={50} selected={on} wide style={{ alignSelf: 'stretch', width: '100%' }} />
-              {on && <View style={{ position: 'absolute', top: 7, right: 7, width: 22, height: 22, borderRadius: 11, backgroundColor: '#f6f5ef', alignItems: 'center', justifyContent: 'center' }}><Icon name="check-bold" size={14} color="#556B2F" /></View>}
-              <View style={{ paddingHorizontal: 5, marginTop: 6 }}>
-                <Text numberOfLines={1} adjustsFontSizeToFit style={{ color: on ? '#fff' : C.white, fontWeight: '800', fontSize: 16 }}>{label}</Text>
-                <Text numberOfLines={1} style={{ color: on ? '#e8edd9' : C.muted, fontSize: 12 }}>a partir de</Text>
-                <Text numberOfLines={1} adjustsFontSizeToFit style={{ color: on ? '#fff' : C.white, fontSize: 18, fontWeight: '900' }}>{prices ? money(prices[(v === 'car' ? 'car' : 'moto') + '_base']) : ' '}</Text>
-                <Text numberOfLines={1} adjustsFontSizeToFit style={{ color: on ? '#e8edd9' : C.muted, fontSize: 11, marginTop: 2 }}>{eta[v] ? `em ~${eta[v]} min` : near(v)}</Text>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+                <Text numberOfLines={1} adjustsFontSizeToFit style={{ color: '#2f3d1c', fontFamily: FONT, fontWeight: '900', fontSize: 17 }}>{label}</Text>
+                <Icon name={v === 'car' ? 'car' : v === 'delivery' ? 'package-variant-closed' : 'motorbike'} size={16} color="#556B2F" />
               </View>
+              <Text numberOfLines={1} adjustsFontSizeToFit style={{ color: '#6b7258', fontFamily: FONT, fontSize: 10.5, marginTop: 1 }}>{seats}</Text>
+              <View style={{ height: 88, borderRadius: 16, backgroundColor: '#f3efe3', overflow: 'hidden', alignItems: 'center', justifyContent: 'center', marginTop: 7 }}>
+                <Image source={{ uri: v === 'car' ? WELCOME_CARRO : v === 'delivery' ? WELCOME_ENTREGA : WELCOME_MOTO }} resizeMode="contain" accessibilityIgnoresInvertColors
+                  accessibilityLabel={v === 'car' ? 'Motorista com carro verde musgo' : v === 'delivery' ? 'Entregador entregando pacote' : 'Motoboy de capacete na moto'} style={{ width: '100%', height: '100%' }} />
+              </View>
+              {on && <View style={{ position: 'absolute', top: 7, right: 7, width: 22, height: 22, borderRadius: 11, backgroundColor: '#556B2F', alignItems: 'center', justifyContent: 'center' }}><Icon name="check-bold" size={14} color="#f6f5ef" /></View>}
+              <Text numberOfLines={1} adjustsFontSizeToFit style={{ color: '#2f3d1c', fontFamily: FONT, fontSize: 21, fontWeight: '900', marginTop: 7 }}>{prices ? money(v === 'delivery' ? Math.max(Number(prices.moto_base) - Number(prices.delivery_discount ?? 1.9), Number(prices.delivery_min_fare ?? 4.5)) : prices[(v === 'car' ? 'car' : 'moto') + '_base']) : ' '}</Text>
+              <Text numberOfLines={1} adjustsFontSizeToFit style={{ color: '#6b7258', fontFamily: FONT, fontSize: 10.5, marginTop: 1 }}>{eta[v] ? `~ ${eta[v]} min perto de você` : near(v)}</Text>
             </>}
           </TouchableOpacity>); })}
       </View>
-      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, alignSelf: 'center', backgroundColor: '#e6e9da', borderRadius: 999, paddingHorizontal: 14, paddingVertical: 8, marginTop: 10 }}>
+      {!to ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: '#33401d', borderRadius: 24, paddingHorizontal: 16, paddingVertical: 14, marginTop: 14 }}>
+        <View style={{ width: 42, height: 42, borderRadius: 12, backgroundColor: '#556B2F', alignItems: 'center', justifyContent: 'center' }}><Icon name="shield-check-outline" size={25} color="#e8dcc0" /></View>
+        <View style={{ flex: 1 }}>
+          <Text style={{ color: '#f6f5ef', fontFamily: FONT, fontSize: 16, fontWeight: '900' }}>Preço fechado</Text>
+          <Text style={{ color: '#d8dec4', fontFamily: FONT, fontSize: 12.5 }}>sem surpresa</Text>
+        </View>
+        <Text style={{ color: '#e8edd9', fontFamily: FONT, fontSize: 11.5, lineHeight: 15, textAlign: 'right', maxWidth: 118 }}>Você sabe quanto vai pagar antes de chamar</Text>
+        <View style={{ width: 30, height: 30, borderRadius: 15, borderWidth: 1.5, borderColor: '#e8dcc0', alignItems: 'center', justifyContent: 'center' }}><Icon name="check" size={17} color="#e8dcc0" /></View>
+      </View> : <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, alignSelf: 'center', backgroundColor: '#e6e9da', borderRadius: 999, paddingHorizontal: 14, paddingVertical: 8, marginTop: 10 }}>
         <Icon name="shield-check-outline" size={18} color="#556B2F" />
         <Text style={{ color: '#33401d', fontWeight: '800', fontSize: 13 }}>Preço fechado, sem surpresa</Text>
-      </View>
+      </View>}
+      {!to && <View style={{ flexDirection: 'row', gap: 8, marginTop: 10 }}>
+        {[['casa', 'home', 'Casa'], ['trab', 'briefcase', 'Trabalho']].map(([id, icon, label]) => { const spotSaved = spots[id]; return (
+          <TouchableOpacity key={id} accessibilityRole="button" accessibilityLabel={spotSaved ? `Ir para ${label}` : `Cadastrar ${label}`} onPress={() => (spotSaved ? setTo(spotSaved) : setSearch(id))} onLongPress={() => setSearch(id)}
+            style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: '#fffdf6', borderWidth: 1, borderColor: '#e8e6d8', borderRadius: 22, padding: 12 }}>
+            <View style={{ width: 38, height: 38, borderRadius: 19, backgroundColor: '#e6e9da', alignItems: 'center', justifyContent: 'center' }}><Icon name={icon} color="#556B2F" /></View>
+            <View style={{ flex: 1 }}><Text style={{ color: '#2f3d1c', fontFamily: FONT, fontWeight: '800' }}>{label}</Text><Text numberOfLines={1} style={{ color: '#6b7258', fontFamily: FONT, fontSize: 12 }}>{spotSaved ? short(spotSaved)[0] : 'Adicionar'}</Text></View>
+          </TouchableOpacity>); })}
+      </View>}
       {!to && <View style={{ backgroundColor: C.panel, borderWidth: 1, borderColor: C.edge, borderRadius: 24, padding: 16, marginTop: 10 }}>
         <Text style={{ color: C.white, fontSize: 17, fontWeight: '900', marginBottom: 8 }}>Por que a AEL?</Text>
         {[['shield-check-outline', 'Preço fechado, sem surpresa'], ['cash-check', 'Pix ou dinheiro, você escolhe'], ['map-marker-radius-outline', 'Feita para Paragominas']].map(([icon, text]) => (
@@ -543,7 +594,7 @@ function ActiveRide({ ride, reload, setMap }) {
   // ao cancelar, sempre pergunta o motivo antes de cancelar de verdade
   const cancel = () => setLeaving(true);
   useEffect(() => {
-    if (ride.status === 'requested') return setMap({ searching: true, pickup: [ride.pickup_lat, ride.pickup_lng], nearby: near });
+    if (ride.status === 'requested') return setMap({ plain: true, searching: true, pickup: [ride.pickup_lat, ride.pickup_lng], nearby: near });
     setMap({ pickup: [ride.pickup_lat, ride.pickup_lng], dest: [ride.destination_lat, ride.destination_lng],
       driver: live && [live.lat, live.lng], vehicle: ride.category, focus: ride.status === 'in_progress' ? 'b' : 'a' });
   }, [live?.lat, live?.lng, ride.status, ride.destination_lat, ride.destination_lng, JSON.stringify(near)]);
@@ -585,7 +636,7 @@ function ActiveRide({ ride, reload, setMap }) {
   </Sheet>;
 
   if (ride.status === 'requested') return <><Searching {...{ ride, near, waited }} arrive={near?.length ? minutesFor(kmBetween({ lat: ride.pickup_lat, lng: ride.pickup_lng }, near[0])) : null}
-    onCancel={<><Btn title={pack ? 'Cancelar entrega' : 'Cancelar corrida'} secondary disabled={busy} onPress={cancel} style={{ backgroundColor: '#e6e9da', borderColor: '#cfd4bd', marginTop: 14 }} textStyle={{ color: '#33401d' }} /><Text style={{ color: '#6b7258', fontFamily: 'Roboto', fontSize: 12, textAlign: 'center', marginTop: 2 }}>Cancelar agora é grátis.</Text></>} />{reasonSheet}</>;
+    onCancel={<><TouchableOpacity accessibilityRole="button" accessibilityLabel={pack ? 'Cancelar entrega' : 'Cancelar corrida'} disabled={busy} onPress={cancel} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, backgroundColor: '#33401d', borderRadius: 999, paddingVertical: 17, marginTop: 16, opacity: busy ? 0.5 : 1 }}><Icon name="close" size={22} color="#f6f5ef" /><Text style={{ color: '#f6f5ef', fontFamily: FONT, fontSize: 18, fontWeight: '800' }}>Cancelar</Text></TouchableOpacity><Text style={{ color: '#6b7258', fontFamily: FONT, fontSize: 13, textAlign: 'center', marginTop: 9 }}>Você pode cancelar sem custo</Text></>} />{reasonSheet}</>;
 
   return (
     <>

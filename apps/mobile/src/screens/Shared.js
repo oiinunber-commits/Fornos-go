@@ -308,11 +308,11 @@ export function QuickChat({ ride, options, title, from, onLast, contact, photo, 
 export function Tabs({ items, tab, onTab }) {
   const { bottom } = useSafeAreaInsets();
   return (
-    <View style={{ backgroundColor: C.bg, paddingHorizontal: 14, paddingTop: 8, paddingBottom: bottom + 10 }}>
-      <View style={{ flexDirection: 'row', backgroundColor: '#3f4d24', borderRadius: 999, padding: 6, elevation: 8 }}>
+    <View style={{ backgroundColor: '#2f3d1c', borderTopLeftRadius: 28, borderTopRightRadius: 28, paddingHorizontal: 14, paddingTop: 10, paddingBottom: bottom + 10, elevation: 8 }}>
+      <View style={{ flexDirection: 'row', padding: 2 }}>
       {items.map(([id, icon, label]) => (
-        <Text key={id} accessibilityRole="tab" accessibilityState={{ selected: tab === id }} onPress={() => { click(); onTab(id); }} style={{ flex: 1, textAlign: 'center', paddingVertical: 8, borderRadius: 999, overflow: 'hidden', backgroundColor: tab === id ? '#f6f5ef' : 'transparent', color: tab === id ? '#556B2F' : '#ffffff', fontFamily: 'Roboto', fontSize: 12, fontWeight: tab === id ? '800' : '600' }}>
-          <Icon name={icon} size={24} color={tab === id ? '#556B2F' : '#ffffff'} />{'\n'}{label}
+        <Text key={id} accessibilityRole="tab" accessibilityState={{ selected: tab === id }} onPress={() => { click(); onTab(id); }} style={{ flex: 1, textAlign: 'center', paddingVertical: 8, borderRadius: 999, overflow: 'hidden', backgroundColor: tab === id ? '#e8dcc0' : 'transparent', color: tab === id ? '#33401d' : '#f6f5ef', fontFamily: 'Roboto', fontSize: 12, fontWeight: tab === id ? '800' : '600' }}>
+          <Icon name={icon} size={24} color={tab === id ? '#33401d' : '#f6f5ef'} />{'\n'}{label}
         </Text>
       ))}
       </View>
