@@ -490,8 +490,8 @@ function ActiveRide({ ride, reload, setMap }) {
     closing.current = true; giveUp().catch(() => { setTimeout(() => { closing.current = false; }, 5000); });
   }, [ride.status, waited]);
   const drop = (why) => run(async () => { await rpc('cancel_ride', { p_ride: ride.id, p_reason: why }); setLeaving(false); await reload(); });
-  // com o motorista a caminho, pergunta o motivo; sem motorista, cancela direto
-  const cancel = () => (ride.status === 'requested' ? Alert.alert('Cancelar corrida?', 'Você não paga nada.', [{ text: 'Voltar' }, { text: 'Cancelar corrida', style: 'destructive', onPress: () => drop('Cancelada pelo passageiro') }]) : setLeaving(true));
+  // ao cancelar, sempre pergunta o motivo antes de cancelar de verdade
+  const cancel = () => setLeaving(true);
   useEffect(() => {
     if (ride.status === 'requested') return setMap({ searching: true, pickup: [ride.pickup_lat, ride.pickup_lng], nearby: near });
     setMap({ pickup: [ride.pickup_lat, ride.pickup_lng], dest: [ride.destination_lat, ride.destination_lng],
@@ -523,8 +523,19 @@ function ActiveRide({ ride, reload, setMap }) {
   // o QR só vale enquanto for o da cobrança aberta
   const showPix = pix && !paid && (!payment || payment.id === pix.id) && new Date(pix.expires_at) > new Date();
 
-  if (ride.status === 'requested') return <Searching {...{ ride, near, waited }} arrive={near?.length ? minutesFor(kmBetween({ lat: ride.pickup_lat, lng: ride.pickup_lng }, near[0])) : null}
-    onCancel={<><Btn title={pack ? 'Cancelar entrega' : 'Cancelar corrida'} secondary disabled={busy} onPress={cancel} /><Text style={[s.note, { textAlign: 'center', marginTop: 4 }]}>Cancelar agora é grátis.</Text></>} />;
+  // motivo do cancelamento: procurando motorista, as perguntas são as da desistência;
+  // com o motorista a caminho, valem os motivos que protegem o passageiro da taxa
+  const reasons = ride.status === 'requested'
+    ? [['timer-sand', 'Demorou muito'], ['sync', 'Mudei de ideia'], ['cash', 'Preço alto'], ['map-marker-alert-outline', 'Pedi errado'], ['dots-horizontal-circle-outline', 'Outro']]
+    : [['timer-sand', 'O motorista está demorando'], ['account-alert-outline', 'O motorista pediu para cancelar'], ['map-marker-alert-outline', 'Coloquei o endereço errado'], ['car-alert', 'O veículo ou a placa é outro'], ['sync', 'Desisti da corrida']];
+  const reasonSheet = leaving && <Sheet title="Por que você desistiu?" onClose={() => setLeaving(false)}>
+    <Text style={s.muted}>{ride.status === 'requested' ? 'Você não paga nada. Conta pra gente o motivo, pra AEL melhorar.' : `${ride.status === 'arrived' ? 'O motorista já chegou e gastou combustível para vir.' : 'O motorista já está vindo e gasta combustível.'} ${charged ? `Cancelar agora custa ${money(fee)}, cobrados na sua próxima corrida. O valor vai para ele. Se o motorista pediu para cancelar ou o veículo é outro, é grátis.` : 'Cancelar agora é grátis.'} Quem cancela 3 vezes assim em 2 horas fica um tempo sem poder pedir.`}</Text>
+    {reasons.map(([icon, t]) => <PlaceRow key={t} icon={icon} color={C.ink} title={t} onPress={busy ? undefined : () => drop('Passageiro: ' + t)} />)}
+    <Btn title={ride.status === 'requested' ? 'Voltar' : 'Continuar com a corrida'} onPress={() => setLeaving(false)} />
+  </Sheet>;
+
+  if (ride.status === 'requested') return <><Searching {...{ ride, near, waited }} arrive={near?.length ? minutesFor(kmBetween({ lat: ride.pickup_lat, lng: ride.pickup_lng }, near[0])) : null}
+    onCancel={<><Btn title={pack ? 'Cancelar entrega' : 'Cancelar corrida'} secondary disabled={busy} onPress={cancel} /><Text style={[s.note, { textAlign: 'center', marginTop: 4 }]}>Cancelar agora é grátis.</Text></>} />{reasonSheet}</>;
 
   return (
     <>
@@ -592,11 +603,7 @@ function ActiveRide({ ride, reload, setMap }) {
           </>
         : <Btn title={busy ? 'Gerando…' : 'Pagar com Pix'} disabled={busy} onPress={() => run(async () => setPix(await createPix({ ride_id: ride.id })))} />)}
       {ride.status !== 'in_progress' && <Btn title="Cancelar corrida" secondary disabled={busy} onPress={cancel} />}
-      {leaving && <Sheet title="Por que vai cancelar?" onClose={() => setLeaving(false)}>
-        <Text style={s.muted}>{ride.status === 'arrived' ? 'O motorista já chegou e gastou combustível para vir.' : 'O motorista já está vindo e gasta combustível.'} {charged ? `Cancelar agora custa ${money(fee)}, cobrados na sua próxima corrida. O valor vai para ele. Se o motorista pediu para cancelar ou o veículo é outro, é grátis.` : 'Cancelar agora é grátis.'} Quem cancela 3 vezes assim em 2 horas fica um tempo sem poder pedir.</Text>
-        {['O motorista está demorando', 'O motorista pediu para cancelar', 'Coloquei o endereço errado', 'O veículo ou a placa é outro', 'Desisti da corrida'].map((t) => <PlaceRow key={t} icon="close-circle-outline" color={C.danger} title={t} onPress={busy ? undefined : () => drop('Passageiro: ' + t)} />)}
-        <Btn title="Continuar com a corrida" onPress={() => setLeaving(false)} />
-      </Sheet>}
+      {reasonSheet}
     </>
   );
 }
