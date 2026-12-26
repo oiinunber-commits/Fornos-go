@@ -3,7 +3,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Alert, Image, Linking, Platform, Text, TextInput, View } from 'react-native';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
-import { rpc, savedSession, supabase } from './src/lib/supabase';
+import { googleEnabled, rpc, savedSession, signInWithGoogle, supabase } from './src/lib/supabase';
 import { stopFollowing } from './src/lib/acompanha';
 import { useOnline } from './src/lib/net';
 import { stopTracking } from './src/lib/tracking';
@@ -66,7 +66,8 @@ function Root() {
     await supabase.auth.signOut({ scope: 'local' });
   };
   // sem conta aberta, começa sempre pelas boas-vindas. Quem escolhe dirigir já entra no cadastro de motorista depois de criar a conta
-  const [first, setFirst] = useState(true), [start, setStart] = useState(null);
+  const [first, setFirst] = useState(true), [start, setStart] = useState(null), [google, setGoogle] = useState(false);
+  useEffect(() => { googleEnabled().then(setGoogle).catch(() => {}); }, []);
   useEffect(() => { if (userId) setFirst(true); }, [userId]); // ao sair da conta, volta para as boas-vindas
   const choose = (what) => {
     if (what === 'driver' && Platform.OS === 'web') return Alert.alert('Motorista só no Android', 'No iPhone dá para pedir corridas. Para dirigir, instale o aplicativo em um celular Android.');
@@ -79,7 +80,7 @@ function Root() {
   };
   const logo = <Logo size={34} style={{ marginBottom: 8 }} />;
   if (opening || session === undefined || (session && !profile && !failed)) return <Connecting />;
-  if (!session) return first ? <Welcome onChoose={choose} /> : <Auth start={start} onBack={() => setFirst(true)} />;
+  if (!session) return first ? <Welcome onChoose={choose} onGoogle={() => (google ? signInWithGoogle().catch(() => Alert.alert('Não foi possível entrar com o Google', 'Tente de novo ou crie sua conta.')) : choose('login'))} /> : <Auth start={start} onBack={() => setFirst(true)} />;
   if (failed) return <Page title={logo} top={top}><Text style={s.muted}>Sem conexão com o servidor.</Text><Btn title="Tentar de novo" onPress={load} /><Btn title="Sair" secondary onPress={signOut} /></Page>;
   if (profile.is_blocked) return <Page title={logo} top={top}>
     <Text style={s.heading}>Conta bloqueada. Fale com o suporte.</Text><Btn title="Falar no WhatsApp" onPress={support} /><Btn title="Sair" secondary onPress={signOut} /></Page>;

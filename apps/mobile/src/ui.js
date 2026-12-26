@@ -92,16 +92,17 @@ export function Connecting() {
   const turn = useRef(new Animated.Value(0)).current;
   useEffect(() => { const spin = Animated.loop(Animated.timing(turn, { toValue: 1, duration: 1000, easing: Easing.linear, useNativeDriver: Platform.OS !== 'web' })); spin.start(); return () => spin.stop(); }, []);
   return (
-    <View style={{ flex: 1, backgroundColor: '#f6f5ef', overflow: 'hidden', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 24 }}>
-      <StatusBar style="dark" />
-      <View style={{ position: 'absolute', top: -90, right: -70, width: 230, height: 230, borderRadius: 115, backgroundColor: '#e4e8d2' }} />
-      <View style={{ position: 'absolute', bottom: -120, left: -80, width: 260, height: 260, borderRadius: 130, backgroundColor: '#e9ecd9' }} />
-      <Logo size={64} color="#33401d" />
-      <Text style={{ color: '#556B2F', fontSize: 17, fontWeight: '700', textAlign: 'center', marginTop: 18 }}>Chegou, chamou, partiu.</Text>
-      <View accessibilityLabel="Carregando" style={{ width: 190, height: 6, borderRadius: 3, backgroundColor: '#e4e8d2', overflow: 'hidden', marginTop: 28 }}>
-        <Animated.View style={{ width: 80, height: 6, borderRadius: 3, backgroundColor: '#556B2F', transform: [{ translateX: turn.interpolate({ inputRange: [0, 1], outputRange: [-80, 190] }) }] }} />
+    <View style={{ flex: 1, backgroundColor: '#2f3d1c', overflow: 'hidden', alignItems: 'center', justifyContent: 'flex-end', paddingHorizontal: 24, paddingBottom: 72 }}>
+      <StatusBar style="light" />
+      <View accessibilityLabel="AEL Carros e Motos" style={{ width: 104, height: 104, borderRadius: 52, backgroundColor: '#f6f5ef', alignItems: 'center', justifyContent: 'center' }}>
+        <Text allowFontScaling={false} style={{ color: '#2f3d1c', fontFamily: FONT, fontSize: 30, fontWeight: '900', letterSpacing: 1 }}>AEL</Text>
       </View>
-      {slow && <Text accessibilityLiveRegion="polite" style={{ color: '#5f6656', fontSize: 13, fontWeight: '600', textAlign: 'center', marginTop: 14 }}>Ainda conectando… Confira a sua internet</Text>}
+      <Text style={{ color: '#f6f5ef', fontFamily: FONT, fontSize: 19, fontWeight: '900', letterSpacing: 2, marginTop: 18 }}>AEL</Text>
+      <Text style={{ color: '#d8dec4', fontFamily: FONT, fontSize: 12, fontWeight: '800', letterSpacing: 3, marginTop: 3 }}>CARROS & MOTOS</Text>
+      <View accessibilityLabel="Carregando" style={{ width: 150, height: 5, borderRadius: 3, backgroundColor: '#46582b', overflow: 'hidden', marginTop: 26 }}>
+        <Animated.View style={{ width: 64, height: 5, borderRadius: 3, backgroundColor: '#e8edd9', transform: [{ translateX: turn.interpolate({ inputRange: [0, 1], outputRange: [-64, 150] }) }] }} />
+      </View>
+      {slow && <Text accessibilityLiveRegion="polite" style={{ color: '#d8dec4', fontSize: 13, fontWeight: '600', textAlign: 'center', marginTop: 14 }}>Ainda conectando… Confira a sua internet</Text>}
     </View>
   );
 }
