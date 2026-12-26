@@ -7,7 +7,7 @@ import { adminDeleteAccount, rpc, supabase } from '../lib/supabase';
 import { describe } from '../lib/places';
 import { useMyPosition } from '../RideMap';
 import SearchScreen from '../SearchScreen';
-import { Btn, C, Choice, Icon, Input, money, Page, PlaceRow, s, STATUS, useAction, usePolling, when } from '../ui';
+import { Btn, C, Choice, Icon, Input, money, Page, PlaceRow, s, STATUS, scheduleText, waitingSchedule, useAction, usePolling, when } from '../ui';
 import { insuranceState } from './Insurance';
 import { Menu, Tabs } from './Shared';
 
@@ -195,7 +195,7 @@ function Rides({ d, load, top }) {
       {d.rides.map((r) => (
         <View style={s.card} key={r.id}>
           <Text style={s.bold}>{r.origin_text.split(',')[0]} → {r.destination_text.split(',')[0]}</Text>
-          <Text style={s.muted}>{when(r.created_at)} · {STATUS[r.status]}{'\n'}{money(r.final_fare ?? r.estimated_fare)} · {r.payment_method === 'pix' ? 'Pix' : 'Dinheiro'}{r.platform_fee != null ? ` · sua taxa ${money(r.platform_fee)}` : ''}</Text>
+          <Text style={s.muted}>{waitingSchedule(r) ? `Agendada para ${scheduleText(r.scheduled_for)}` : `${when(r.created_at)} · ${STATUS[r.status]}`}{'\n'}{money(r.final_fare ?? r.estimated_fare)} · {r.payment_method === 'pix' ? 'Pix' : 'Dinheiro'}{r.platform_fee != null ? ` · sua taxa ${money(r.platform_fee)}` : ''}</Text>
           {!['completed', 'cancelled'].includes(r.status) && <Btn title="Cancelar corrida" secondary disabled={busy} onPress={() => confirm('Cancelar esta corrida?', 'Se o passageiro já pagou, quem devolve é o motorista.', () => run(async () => { await rpc('cancel_ride', { p_ride: r.id, p_reason: 'Cancelada pelo suporte' }); await load(); }))} />}
         </View>
       ))}

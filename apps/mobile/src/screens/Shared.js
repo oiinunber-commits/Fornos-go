@@ -9,7 +9,7 @@ import { click } from '../lib/toque';
 import { tellMessages } from '../lib/mensagens';
 import Details, { myDetails } from './Details';
 import Settings from './Settings';
-import { Bar, Btn, C, CategoryIcon, Chips, Icon, Input, keep, money, Page, PlaceRow, rideCode, s, Sheet, STATUS, useAction, usePolling, when } from '../ui';
+import { Bar, Btn, C, CategoryIcon, Chips, Icon, Input, keep, money, Page, PlaceRow, rideCode, s, scheduleText, Sheet, STATUS, waitingSchedule, useAction, usePolling, when } from '../ui';
 
 
 const PROBLEMS = {
@@ -68,7 +68,7 @@ export function Activity({ rides, driver, onRepeat, favorites = [], onStar, onHi
                 <CategoryIcon kind={r.ride_deliveries ? 'delivery' : r.category === 'car' ? 'car' : 'moto'} size={52} />
                 <View style={{ flex: 1 }}><Text style={{ color: C.white, fontSize: 19, fontWeight: '900' }}>{money(r.final_fare ?? r.estimated_fare)}</Text>
                   <Text style={{ color: C.muted, fontSize: 12 }}>{r.ride_deliveries ? 'Entrega · ' : ''}{when(r.created_at)}</Text></View>
-                <Text style={{ color: r.status === 'completed' ? C.green : r.status === 'cancelled' ? C.pale : C.gold, fontWeight: '800' }}>{STATUS[r.status]}</Text>
+                <Text style={{ color: r.status === 'completed' ? C.green : r.status === 'cancelled' ? C.pale : C.gold, fontWeight: '800', textAlign: 'right' }}>{waitingSchedule(r) ? `Agendada\n${scheduleText(r.scheduled_for)}` : STATUS[r.status]}</Text>
               </View>
               <View style={{ flexDirection: 'row', gap: 10 }}><Icon name="circle-outline" color={C.green} size={18} /><Text style={[s.bold, { flex: 1 }]}>{place(r.origin_text, r)}</Text></View>
               <View style={{ flexDirection: 'row', gap: 10 }}><Icon name="flag-checkered" color={C.danger} size={18} /><Text style={[s.bold, { flex: 1 }]}>{place(r.destination_text, r)}</Text></View>

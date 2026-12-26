@@ -15,7 +15,7 @@ import { Activity, Menu, QuickChat, Rate, Tabs } from './Shared';
 import Insurance from './Insurance';
 import Wallet from './Wallet';
 import { giveConsent, hasConsent, ignoreRide, silence, startTracking, stopTracking } from '../lib/tracking';
-import { ACTIVE, Btn, C, Choice, Icon, Input, keep, money, Page, PlaceRow, rideCode, s, useAction, usePolling } from '../ui';
+import { ACTIVE, Btn, C, Choice, Icon, Input, keep, money, Page, PlaceRow, rideCode, s, scheduleText, useAction, usePolling } from '../ui';
 
 const TABS = [['home', 'home-variant', 'Início'], ['money', 'chart-bar', 'Ganhos'], ['rides', 'clipboard-text-outline', 'Corridas'], ['menu', 'menu', 'Menu']];
 
@@ -126,14 +126,14 @@ const VALID = 60; // o pedido do cliente dura 60 segundos
 /** Corrida nova: quanto paga, onde é e quanto tempo falta para aceitar. */
 function Offer({ ride: r, busy, onAccept, onIgnore }) {
   const [, tick] = useState(0); useEffect(() => { const t = setInterval(() => tick((n) => n + 1), 1000); return () => clearInterval(t); }, []);
-  const left = Math.min(VALID, Math.max(0, VALID - Math.floor((Date.now() - new Date(r.created_at)) / 1000))), pack = r.category === 'delivery';
+  const left = r.scheduled_for ? Math.max(0, Math.floor((new Date(r.scheduled_for) - Date.now()) / 1000)) : Math.min(VALID, Math.max(0, VALID - Math.floor((Date.now() - new Date(r.created_at)) / 1000))), pack = r.category === 'delivery';
   const km = (n) => `${String(n).replace('.', ',')} km`, dot = (icon, color) => <Icon name={icon} color={color} size={24} />;
   return (
     <View style={{ marginBottom: 6 }}>
       <View style={{ backgroundColor: C.panel, borderColor: C.red, borderWidth: 2, borderRadius: 20, padding: 14 }}>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 7, backgroundColor: C.mine, borderRadius: 8, paddingVertical: 5, paddingHorizontal: 10 }}><Icon name={pack ? 'package-variant-closed' : 'circle-medium'} size={18} color={C.ink} /><Text style={{ color: C.white, fontWeight: '800' }}>{pack ? 'Nova entrega' : 'Nova corrida'}</Text></View>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}><Icon name="clock-outline" size={20} color={left <= 15 ? C.ink : C.muted} /><Text style={{ color: left <= 15 ? C.ink : C.white, fontSize: 17, fontWeight: '700', fontVariant: ['tabular-nums'] }}>00:{String(left).padStart(2, '0')}</Text></View>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 7, backgroundColor: C.mine, borderRadius: 8, paddingVertical: 5, paddingHorizontal: 10 }}><Icon name={pack ? 'package-variant-closed' : 'circle-medium'} size={18} color={C.ink} /><Text style={{ color: C.white, fontWeight: '800' }}>{pack ? 'Nova entrega' : r.scheduled_for ? `Corrida agendada · ${scheduleText(r.scheduled_for)}` : 'Nova corrida'}</Text></View>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}><Icon name="clock-outline" size={20} color={left <= 15 ? C.ink : C.muted} /><Text style={{ color: left <= 15 ? C.ink : C.white, fontSize: 17, fontWeight: '700', fontVariant: ['tabular-nums'] }}>{r.scheduled_for ? `${Math.floor(left / 60)} min` : `00:${String(left).padStart(2, '0')}`}</Text></View>
         </View>
         <View style={{ flexDirection: 'row', gap: 12 }}>
           <View style={{ alignItems: 'center' }}>{dot('circle-slice-8', C.green)}<View style={{ width: 2, flex: 1, minHeight: 10, backgroundColor: C.secondLine }} />{dot('map-marker', C.ink)}</View>
