@@ -17,7 +17,7 @@ import SearchScreen, { short } from '../SearchScreen';
 import RideMap, { useMyPosition } from '../RideMap';
 import { HOME_CARRO, HOME_ENTREGA, HOME_MOTO } from '../homeCards';
 import { ACTIVE, Btn, C, CategoryIcon, Chips, Choice, firstName, FONT, Icon, Input, keep, Logo, money, Page, PlaceRow, rideCode, s, scheduleText, Sheet, STATUS, waitingSchedule, useAction, usePolling } from '../ui';
-import { prefs } from '../theme';
+import { HOME_CITY, prefs } from '../theme';
 import Details, { myDetails } from './Details';
 import { Activity, Finished, Menu, QuickChat, Rate, Tabs } from './Shared';
 
@@ -141,7 +141,7 @@ function NewRide({ userId, name, face, onFace, onBell, me, city, recents, favori
 
   useEffect(() => {
     setMap(picking ? { picking: true, center: pair(picking === 'from' ? from || here || city : to || from || here || city) }
-      : { plain: !to, pickup: pair(from), dest: pair(to), nearby: to ? [] : nearby });
+      : { plain: !to, chrome: !!to, pickup: pair(from), dest: pair(to), nearby: to ? [] : nearby });
   }, [picking, from, to, nearby]);
   useEffect(() => {
     if (!picking || !center) return;
@@ -324,7 +324,7 @@ function NewRide({ userId, name, face, onFace, onBell, me, city, recents, favori
         <View onTouchStart={() => setMapTouch(true)} onTouchEnd={() => setMapTouch(false)} onTouchCancel={() => setMapTouch(false)}
           style={{ height: 170, borderRadius: 26, overflow: 'hidden', backgroundColor: '#eef0e2', marginBottom: 14, borderWidth: 1, borderColor: '#e2e4d2' }}>
           <View style={{ flex: 1 }}>
-            <RideMap data={{ me, pickup: pair(from), nearby, home: pair(city) || me, top: 0, bottom: 0 }} />
+            <RideMap data={{ me, pickup: pair(from), nearby, home: pair(city) || me || [HOME_CITY.lat, HOME_CITY.lng], top: 0, bottom: 0 }} />
           </View>
           <View pointerEvents="none" style={{ position: 'absolute', left: '50%', top: '50%', marginLeft: -17, marginTop: -42, alignItems: 'center' }}>
             <Icon name="map-marker" size={38} color="#556B2F" />

@@ -19,23 +19,23 @@ export default function MapScreen({ map, onCenter, children, own, face, toPickup
   // hook sempre na mesma ordem: retorno antecipado antes dele fechava o app ao trocar de tela
   const route = useRoute(map.plain || map.picking || map.searching ? null : trip ? map.driver : map.pickup, trip ? (map.focus === 'a' ? map.pickup : map.dest) : map.dest);
   // telas aprovadas em bege ocupam a tela toda, sem o mapa atrás
-  if (map.plain) return <View style={{ flex: 1, backgroundColor: '#f7f3e8' }}>{children}</View>;
+  if (map.plain || map.chrome === false) return <View style={{ flex: 1, backgroundColor: '#f7f3e8' }}>{children}</View>;
   return (
     <View style={{ flex: 1, justifyContent: 'flex-end' }}>
       <RideMap data={{ ...map, home, route: route?.line, top: top + 6, bottom: Math.round(Math.max(0, sheet - 8)) }} recenter={recenter} onCenter={onCenter} onHand={setHeld} />
-      {!route && !map.picking && <View pointerEvents="none" style={{ position: 'absolute', top: top + 14, left: 14, backgroundColor: '#33401d', borderRadius: 16, paddingVertical: 8, paddingHorizontal: 14, elevation: 5 }}>
+      {!route && !map.picking && map.chrome !== false && <View pointerEvents="none" style={{ position: 'absolute', top: top + 14, left: 14, backgroundColor: '#33401d', borderRadius: 16, paddingVertical: 8, paddingHorizontal: 14, elevation: 5 }}>
         <Text style={{ color: '#f6f5ef', fontFamily: 'Roboto', fontSize: 18, fontWeight: '900', letterSpacing: 1 }}>AEL</Text>
       </View>}
-      {!route && !map.picking && !!face && <TouchableOpacity accessibilityRole="button" accessibilityLabel="Abrir o menu" onPress={face.onPress} style={{ position: 'absolute', top: top + 14, right: 14, width: 52, height: 52, borderRadius: 26, borderWidth: 2, borderColor: '#556B2F', backgroundColor: '#f6f5ef', alignItems: 'center', justifyContent: 'center', overflow: 'hidden', elevation: 5 }}>
+      {!route && !map.picking && map.chrome !== false && !!face && <TouchableOpacity accessibilityRole="button" accessibilityLabel="Abrir o menu" onPress={face.onPress} style={{ position: 'absolute', top: top + 14, right: 14, width: 52, height: 52, borderRadius: 26, borderWidth: 2, borderColor: '#556B2F', backgroundColor: '#f6f5ef', alignItems: 'center', justifyContent: 'center', overflow: 'hidden', elevation: 5 }}>
         {face.uri ? <Image source={{ uri: face.uri }} style={{ width: 52, height: 52 }} /> : <Text style={{ color: '#556B2F', fontFamily: 'Roboto', fontSize: 20, fontWeight: '900' }}>{(face.name || '?').trim().charAt(0).toUpperCase()}</Text>}
       </TouchableOpacity>}
       {!!route && <View style={{ position: 'absolute', top: top + 34, alignSelf: 'center', backgroundColor: '#556B2F', borderRadius: 999, paddingVertical: 9, paddingHorizontal: 18, elevation: 6 }}>
         <Text style={{ color: '#fff', fontWeight: '800' }}>{trip ? `${route.min} min · ${route.km.toFixed(1).replace('.', ',')} km ${map.focus === 'a' ? toPickup : 'até o destino'}` : `${route.km.toFixed(1).replace('.', ',')} km · ${route.min} min`}</Text></View>}
       <Animated.View style={[{ maxHeight: '100%' }, down]} pointerEvents={held ? 'none' : 'box-none'}>
-      <TouchableOpacity accessibilityRole="button" accessibilityLabel="Centralizar o mapa" onPress={() => setRecenter((n) => n + 1)}
+      {map.chrome !== false && <TouchableOpacity accessibilityRole="button" accessibilityLabel="Centralizar o mapa" onPress={() => setRecenter((n) => n + 1)}
         style={{ alignSelf: 'flex-start', margin: 14, width: 52, height: 52, borderRadius: 26, backgroundColor: '#556B2F', alignItems: 'center', justifyContent: 'center', elevation: 5 }}>
         <Icon name="crosshairs-gps" size={24} color="#fff" />
-      </TouchableOpacity>
+      </TouchableOpacity>}
       <View onLayout={(e) => setSheet(e.nativeEvent.layout.height)}
         style={{ backgroundColor: C.bg, borderTopLeftRadius: 34, borderTopRightRadius: 34, borderTopWidth: 1, borderColor: C.line, maxHeight: height * (map.searching ? 0.84 : 0.7), elevation: 12, overflow: 'hidden' }}>
         {own ? children : <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 16, paddingBottom: 14 }}>{children}</ScrollView>}

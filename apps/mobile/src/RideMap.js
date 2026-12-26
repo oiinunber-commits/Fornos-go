@@ -26,7 +26,7 @@ const page = () => `<!doctype html><html><head><meta name="viewport" content="wi
 <body><div id="m"></div><div id="pick" class="pin b"><b></b><i></i></div><script>${MAP_JS}</script><script>
 var send=function(o){window.ReactNativeWebView.postMessage(JSON.stringify(o))},map,k={},near=[],nearId='',lineId='',sent='',last={},fitted='',free=false,pad={top:60,bottom:60,left:0,right:0};
 try{
-map=new maplibregl.Map({container:'m',style:${JSON.stringify(MAP_STYLE)},center:[-51.9,-14.2],zoom:3.2,maxZoom:19,attributionControl:false,dragRotate:false,pitchWithRotate:false,fadeDuration:0,renderWorldCopies:false,maxTileCacheSize:30,pixelRatio:Math.min(window.devicePixelRatio||1,1.5)});
+map=new maplibregl.Map({container:'m',style:${JSON.stringify(MAP_STYLE)},center:[-47.3528,-2.9967],zoom:15,maxZoom:19,attributionControl:false,dragRotate:false,pitchWithRotate:false,fadeDuration:0,renderWorldCopies:false,maxTileCacheSize:30,pixelRatio:Math.min(window.devicePixelRatio||1,1.5)});
 map.touchZoomRotate.disableRotation();map.addControl(new maplibregl.AttributionControl({compact:true}),'top-left');
 }catch(e){send({t:'fail'})}
 var ll=function(p){return [p[1],p[0]]},el=function(h,c){var d=document.createElement('div');d.className=c||'';d.innerHTML=h;return d};
