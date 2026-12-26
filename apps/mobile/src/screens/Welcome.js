@@ -224,7 +224,7 @@ function Escolha({ imagem, descricao, nome, detalhe, principal, onPress, label, 
   return (
     <TouchableOpacity accessibilityRole="button" accessibilityLabel={label} onPress={onPress}
       style={[cartao, { flexDirection: 'row', alignItems: 'center', gap: 13, padding: 10 * u, marginTop: 11 * u, borderColor: principal ? MUSGO : LINHA }]}>
-      <Image source={{ uri: imagem }} resizeMode="cover" accessibilityIgnoresInvertColors accessibilityLabel={descricao}
+      <Image source={{ uri: imagem }} resizeMode="contain" accessibilityIgnoresInvertColors accessibilityLabel={descricao}
         style={{ width: 68 * u, height: 68 * u, borderRadius: 17, backgroundColor: CLARO2 }} />
       <View style={{ flex: 1 }}>
         <Text style={{ color: ESCURO, fontSize: 16, fontWeight: '900' }}>{nome}</Text>
@@ -262,7 +262,7 @@ function Pagina4({ width, top, u, onChoose }) {
             label="Quero ser motorista" onPress={() => onChoose('driver')} />
           <TouchableOpacity accessibilityRole="button" accessibilityLabel="Já tenho conta. Entrar" onPress={() => onChoose('login')}
             style={[cartao, { flexDirection: 'row', alignItems: 'center', gap: 13, padding: 10 * u, marginTop: 11 * u }]}>
-            <Image source={{ uri: ESCOLHA_ENTRAR }} resizeMode="cover" accessibilityIgnoresInvertColors
+            <Image source={{ uri: ESCOLHA_ENTRAR }} resizeMode="contain" accessibilityIgnoresInvertColors
               accessibilityLabel="Personagem simpático com celular na mão"
               style={{ width: 68 * u, height: 68 * u, borderRadius: 17, backgroundColor: CLARO2 }} />
             <View style={{ flex: 1 }}>

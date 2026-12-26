@@ -74,7 +74,7 @@ export function CategoryIcon({ kind, size = 64, selected, style, wide }) {
     const art = kind === 'car' ? CAR_ART : kind === 'moto' ? MOTO_ART : kind === 'delivery' ? DELIVERY_ART : null;
     return (
       <View style={[{ width: Math.round(size * 1.62), height: size, borderRadius: 18, backgroundColor: '#f6f5ef', borderWidth: 1, borderColor: selected ? '#e8edd9' : '#e6e9da', overflow: 'hidden', alignItems: 'center', justifyContent: 'center' }, style]}>
-        {art ? <Image source={{ uri: art }} resizeMode="cover" accessibilityIgnoresInvertColors style={{ width: '100%', height: '100%' }} />
+        {art ? <Image source={{ uri: art }} resizeMode="contain" accessibilityIgnoresInvertColors style={{ width: '94%', height: '94%' }} />
           : <Icon name={icon} size={Math.round(size * 0.58)} color="#556B2F" />}
       </View>
     );

@@ -51,7 +51,7 @@ export default function Searching({ ride, near, waited, arrive, onCancel }) {
         {ring(0)}{ring(0.22)}{ring(0.44)}
         <View style={{ width: 118 * u, height: 118 * u, borderRadius: 59 * u, backgroundColor: '#f3efe3', alignItems: 'center', justifyContent: 'center', borderWidth: 3, borderColor: MUSGO, overflow: 'hidden', elevation: 3 }}>
           <Image source={{ uri: art }} resizeMode="contain" accessibilityIgnoresInvertColors accessibilityLabel={artLabel}
-            style={{ width: '118%', height: '118%' }} />
+            style={{ width: '92%', height: '92%' }} />
         </View>
       </View>
       <View style={{ alignSelf: 'center', marginTop: 8 * u, backgroundColor: ESCURO, borderRadius: 999, paddingVertical: 5, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', gap: 6 }}>
