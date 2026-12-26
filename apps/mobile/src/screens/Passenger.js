@@ -141,7 +141,7 @@ function NewRide({ userId, name, face, onFace, onBell, me, city, recents, favori
 
   useEffect(() => {
     setMap(picking ? { picking: true, center: pair(picking === 'from' ? from || here || city : to || from || here || city) }
-      : { plain: !to, chrome: !!to, pickup: pair(from), dest: pair(to), nearby: to ? [] : nearby });
+      : { plain: !to, chrome: false, pickup: pair(from), dest: pair(to), nearby: to ? [] : nearby });
   }, [picking, from, to, nearby]);
   useEffect(() => {
     if (!picking || !center) return;
