@@ -182,6 +182,10 @@ function NewRide({ userId, name, me, city, recents, favorites, target, center, s
   const deliveryFare = (fare) => Math.max(+(Number(fare) + sizeFee - Number(prices?.delivery_discount ?? 1.9)).toFixed(2), Number(prices?.delivery_min_fare ?? 4.5) + Number(quote?.delivery?.debt ?? 0));
   const normalFare = quote ? (parcel ? deliveryFare(quote[category].fare) : +Number(quote[category].fare).toFixed(2)) : null;
   const finalFare = offer ?? normalFare;
+  // negociar com mais e menos: passo de R$ 0,50, dentro da faixa do painel
+  const offerMin = normalFare ? Math.ceil(normalFare * (prices?.negotiate_min_percent ?? 70)) / 100 : null;
+  const offerMax = normalFare ? Math.floor(normalFare * (prices?.negotiate_max_percent ?? 150)) / 100 : null;
+  const stepOffer = (delta) => { const v = +Math.min(offerMax, Math.max(offerMin, finalFare + delta)).toFixed(2); setOffer(v === normalFare ? null : v); };
   const request = (whenDate) => run(async () => {
     const when = whenDate instanceof Date ? whenDate : null; // toque no botão não é data
     const q = quote[category];
@@ -359,7 +363,20 @@ function NewRide({ userId, name, me, city, recents, favorites, target, center, s
         </View>}
         {!!quote && prices?.negotiate_on !== false && <View style={s.card}>
           <Text style={s.bold}>Quer negociar o preço?</Text>
-          <Text style={[s.muted, { marginTop: 2 }]}>Preço normal {money(normalFare)}. Ofereça um valor e o motorista aceita se quiser. Se ninguém aceitar, peça pelo preço normal.</Text>
+          <Text style={[s.muted, { marginTop: 2 }]}>Preço normal {money(normalFare)}. Use o menos e o mais para oferecer um valor e o motorista aceita se quiser. Se ninguém aceitar, peça pelo preço normal.</Text>
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: '#e6e9da', borderRadius: 999, padding: 6, marginTop: 10 }}>
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel="Diminuir a oferta em 50 centavos" disabled={finalFare <= offerMin} onPress={() => stepOffer(-0.5)}
+              style={{ width: 52, height: 52, borderRadius: 26, backgroundColor: finalFare <= offerMin ? '#c9cfb8' : '#556B2F', alignItems: 'center', justifyContent: 'center' }}>
+              <Icon name="minus" size={28} color="#fff" /></TouchableOpacity>
+            <View style={{ alignItems: 'center' }}>
+              <Text style={{ color: '#33401d', fontSize: 26, fontWeight: '900' }}>{money(finalFare)}</Text>
+              <Text style={{ color: '#556B2F', fontSize: 12, fontWeight: '800' }}>{offer ? (offer < normalFare ? `${money(normalFare - offer)} a menos` : `${money(offer - normalFare)} a mais`) : 'preço normal'}</Text>
+            </View>
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel="Aumentar a oferta em 50 centavos" disabled={finalFare >= offerMax} onPress={() => stepOffer(0.5)}
+              style={{ width: 52, height: 52, borderRadius: 26, backgroundColor: finalFare >= offerMax ? '#c9cfb8' : '#556B2F', alignItems: 'center', justifyContent: 'center' }}>
+              <Icon name="plus" size={28} color="#fff" /></TouchableOpacity>
+          </View>
+          <Text style={{ color: C.muted, fontSize: 12, textAlign: 'center', marginTop: 6 }}>Você pode oferecer de {money(offerMin)} até {money(offerMax)}</Text>
           <Chips value={offer ?? 0} onChange={(v) => setOffer(v || null)}
             options={[[0, `Normal ${money(normalFare)}`],
               ...[0.8, 0.9, 1.2].map((f) => { const v = Math.min(Math.floor(normalFare * (prices?.negotiate_max_percent ?? 150) / 100),
