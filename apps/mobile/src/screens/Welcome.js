@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { TouchableOpacity } from '../Toque';
 import { CategoryIcon, Icon, Logo } from '../ui';
 import { WELCOME_STREET } from '../welcomeArt';
+import { ESCOLHA_ENTRAR, ESCOLHA_MOTORISTA, ESCOLHA_PASSAGEIRO } from '../welcomeEscolhaArt';
 
 const MUSGO = '#556B2F', ESCURO = '#33401d', BEGE = '#f6f5ef', TEXTO = '#2c331f', SUAVE = '#6b7258';
 const CLARO = '#e4e8d2', CLARO2 = '#eef0e2', LINHA = '#dde1cf', BRANCO = '#ffffff';
@@ -216,13 +217,12 @@ function Pagina3({ width, u }) {
   );
 }
 
-function Escolha({ icon, nome, detalhe, principal, onPress, label, u }) {
+function Escolha({ imagem, descricao, nome, detalhe, principal, onPress, label, u }) {
   return (
     <TouchableOpacity accessibilityRole="button" accessibilityLabel={label} onPress={onPress}
-      style={[cartao, { flexDirection: 'row', alignItems: 'center', gap: 13, padding: 13 * u, marginTop: 11 * u, borderColor: principal ? MUSGO : LINHA }]}>
-      <View style={{ width: 52 * u, height: 52 * u, borderRadius: 17, backgroundColor: principal ? MUSGO : CLARO2, alignItems: 'center', justifyContent: 'center' }}>
-        <Icon name={icon} size={28 * u} color={principal ? BRANCO : MUSGO} />
-      </View>
+      style={[cartao, { flexDirection: 'row', alignItems: 'center', gap: 13, padding: 10 * u, marginTop: 11 * u, borderColor: principal ? MUSGO : LINHA }]}>
+      <Image source={{ uri: imagem }} resizeMode="cover" accessibilityIgnoresInvertColors accessibilityLabel={descricao}
+        style={{ width: 68 * u, height: 68 * u, borderRadius: 17, backgroundColor: CLARO2 }} />
       <View style={{ flex: 1 }}>
         <Text style={{ color: ESCURO, fontSize: 16, fontWeight: '900' }}>{nome}</Text>
         <Text style={{ color: SUAVE, fontSize: 12.5, marginTop: 2 }}>{detalhe}</Text>
@@ -253,15 +253,15 @@ function Pagina4({ width, top, u, onChoose }) {
         <Text style={[texto(u), { textAlign: 'center' }]}>Como você quer usar a AEL?</Text>
 
         <View style={{ marginTop: 10 * u }}>
-          <Escolha principal u={u} icon="car-outline" nome="Quero pedir corrida" detalhe="Moto, carro ou entrega"
+          <Escolha principal u={u} imagem={ESCOLHA_PASSAGEIRO} descricao="Passageira pedindo corrida com carro verde chegando" nome="Quero pedir corrida" detalhe="Moto, carro ou entrega"
             label="Quero pedir corrida" onPress={() => onChoose('passenger')} />
-          <Escolha u={u} icon="steering" nome="Quero ser motorista" detalhe="Cadastre-se e comece a ganhar"
+          <Escolha u={u} imagem={ESCOLHA_MOTORISTA} descricao="Motorista sorrindo ao lado do carro verde" nome="Quero ser motorista" detalhe="Cadastre-se e comece a ganhar"
             label="Quero ser motorista" onPress={() => onChoose('driver')} />
           <TouchableOpacity accessibilityRole="button" accessibilityLabel="Já tenho conta. Entrar" onPress={() => onChoose('login')}
-            style={[cartao, { flexDirection: 'row', alignItems: 'center', gap: 13, padding: 13 * u, marginTop: 11 * u }]}>
-            <View style={{ width: 52 * u, height: 52 * u, borderRadius: 17, backgroundColor: CLARO2, alignItems: 'center', justifyContent: 'center' }}>
-              <Icon name="account" size={28 * u} color={MUSGO} />
-            </View>
+            style={[cartao, { flexDirection: 'row', alignItems: 'center', gap: 13, padding: 10 * u, marginTop: 11 * u }]}>
+            <Image source={{ uri: ESCOLHA_ENTRAR }} resizeMode="cover" accessibilityIgnoresInvertColors
+              accessibilityLabel="Personagem simpático com celular na mão"
+              style={{ width: 68 * u, height: 68 * u, borderRadius: 17, backgroundColor: CLARO2 }} />
             <View style={{ flex: 1 }}>
               <Text style={{ color: ESCURO, fontSize: 16, fontWeight: '900' }}>Já tenho conta</Text>
               <Text style={{ color: SUAVE, fontSize: 12.5, marginTop: 2 }}>Acesse com seu login</Text>
