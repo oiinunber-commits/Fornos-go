@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { TouchableOpacity } from '../Toque';
 import { CategoryIcon, Icon, Logo } from '../ui';
 import { WELCOME_STREET } from '../welcomeArt';
-import { WELCOME_MOTO, WELCOME_CARRO, WELCOME_ENTREGA } from '../welcomeCards';
+import { HOME_MOTO as WELCOME_MOTO, HOME_CARRO as WELCOME_CARRO, HOME_ENTREGA as WELCOME_ENTREGA } from '../homeCards';
 import { ESCOLHA_ENTRAR, ESCOLHA_MOTORISTA, ESCOLHA_PASSAGEIRO } from '../welcomeEscolhaArt';
 
 const MUSGO = '#556B2F', ESCURO = '#33401d', BEGE = '#f6f5ef', TEXTO = '#2c331f', SUAVE = '#6b7258';
@@ -55,26 +55,24 @@ function Pagina1({ width, height, top, u, aoPular }) {
     [WELCOME_CARRO, 'Carro', 'Para o seu dia a dia'],
     [WELCOME_ENTREGA, 'Entrega', 'Seus pedidos a caminho'],
   ];
-  const fotoAltura = Math.max(210, Math.min(330, height * 0.40));
+  const fotoAltura = Math.max(190, Math.min(290, height * 0.34));
   return (
     <View style={{ width }}>
-      <View style={{ overflow: 'hidden', backgroundColor: ESCURO }}>
+      <View style={{ paddingTop: top + 10, paddingHorizontal: 22, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+        <Logo size={30 * u} color={ESCURO} />
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: CLARO2, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 5 }}>
+            <Icon name="map-marker" size={13} color={MUSGO} />
+            <Text style={{ color: ESCURO, fontSize: 11.5, fontWeight: '800' }}>Paragominas - PA</Text>
+          </View>
+          <Text accessibilityRole="button" accessibilityLabel="Pular apresentação" onPress={aoPular}
+            style={{ color: MUSGO, fontSize: 14, fontWeight: '800', paddingVertical: 5 }}>Pular</Text>
+        </View>
+      </View>
+      <View style={{ marginHorizontal: 18, marginTop: 12, borderRadius: 28, overflow: 'hidden', backgroundColor: CLARO2 }}>
         <Image source={{ uri: WELCOME_STREET }} resizeMode="cover" accessibilityIgnoresInvertColors
           accessibilityLabel="Rua de Paragominas com carro e moto da AEL"
           style={{ width: '100%', height: fotoAltura }} />
-        <View style={{ position: 'absolute', top: top + 10, left: 20 }}>
-          <Text style={{ color: BRANCO, fontSize: 30 * u, lineHeight: 32 * u, fontWeight: '900', letterSpacing: 2 }}>AEL</Text>
-          <Text style={{ color: BRANCO, fontSize: 10.5, fontWeight: '800', letterSpacing: 2.2 }}>CARROS & MOTOS</Text>
-        </View>
-        <View style={{ position: 'absolute', top: top + 12, right: 16, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: 'rgba(51,64,29,0.55)', borderRadius: 999, paddingHorizontal: 10, paddingVertical: 5 }}>
-            <Icon name="map-marker" size={13} color={BRANCO} />
-            <Text style={{ color: BRANCO, fontSize: 11.5, fontWeight: '800' }}>Paragominas - PA</Text>
-          </View>
-          <Text accessibilityRole="button" accessibilityLabel="Pular apresentação" onPress={aoPular}
-            style={{ color: BRANCO, fontSize: 14, fontWeight: '800', paddingVertical: 5 }}>Pular</Text>
-        </View>
-        <View style={{ position: 'absolute', bottom: -46, left: -40, right: -40, height: 80, borderRadius: 60, backgroundColor: BEGE }} />
       </View>
 
       <View style={{ paddingHorizontal: 22 }}>
@@ -84,7 +82,7 @@ function Pagina1({ width, height, top, u, aoPular }) {
           {categorias.map(([foto, nome, detalhe]) => (
             <View key={nome} style={[cartao, { flex: 1, alignItems: 'center', paddingVertical: 9 * u, paddingHorizontal: 5, overflow: 'hidden' }]}>
               <Image source={{ uri: foto }} resizeMode="contain" accessibilityIgnoresInvertColors
-                accessibilityLabel={nome + ' da AEL com pessoa'}
+                accessibilityLabel={nome + ' da AEL'}
                 style={{ width: '100%', height: 62 * u, borderRadius: 13, backgroundColor: '#f3efe3' }} />
               <Text style={{ color: ESCURO, fontSize: 14, fontWeight: '900', marginTop: 5 }}>{nome}</Text>
               <Text style={{ color: SUAVE, fontSize: 10, lineHeight: 13, textAlign: 'center', marginTop: 2 }}>{detalhe}</Text>
