@@ -23,15 +23,15 @@ export default function MapScreen({ map, onCenter, children, own, face, toPickup
       {!route && !map.picking && !!face && <TouchableOpacity accessibilityRole="button" accessibilityLabel="Abrir o menu" onPress={face.onPress} style={{ position: 'absolute', top: top + 24, right: 14, width: 48, height: 48, borderRadius: 24, borderWidth: 2, borderColor: C.red, backgroundColor: '#1a1a1d', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
         {face.uri ? <Image source={{ uri: face.uri }} style={{ width: 48, height: 48 }} /> : <Text style={{ color: '#fff', fontSize: 20, fontWeight: '900' }}>{(face.name || '?').trim().charAt(0).toUpperCase()}</Text>}
       </TouchableOpacity>}
-      {!!route && <View style={{ position: 'absolute', top: top + 34, alignSelf: 'center', backgroundColor: C.bg, borderRadius: 18, paddingVertical: 8, paddingHorizontal: 16, elevation: 6 }}>
-        <Text style={{ color: C.white, fontWeight: '800' }}>{trip ? `${route.min} min · ${route.km.toFixed(1).replace('.', ',')} km ${map.focus === 'a' ? toPickup : 'até o destino'}` : `${route.min} min de viagem`}</Text></View>}
+      {!!route && <View style={{ position: 'absolute', top: top + 34, alignSelf: 'center', backgroundColor: '#556B2F', borderRadius: 999, paddingVertical: 9, paddingHorizontal: 18, elevation: 6 }}>
+        <Text style={{ color: '#fff', fontWeight: '800' }}>{trip ? `${route.min} min · ${route.km.toFixed(1).replace('.', ',')} km ${map.focus === 'a' ? toPickup : 'até o destino'}` : `${route.min} min de viagem`}</Text></View>}
       <Animated.View style={[{ maxHeight: '100%' }, down]} pointerEvents={held ? 'none' : 'box-none'}>
       <TouchableOpacity accessibilityRole="button" accessibilityLabel="Centralizar o mapa" onPress={() => setRecenter((n) => n + 1)}
-        style={{ alignSelf: 'flex-end', margin: 14, width: 50, height: 50, borderRadius: 25, backgroundColor: C.panel, alignItems: 'center', justifyContent: 'center', elevation: 5 }}>
-        <Icon name="crosshairs-gps" size={24} />
+        style={{ alignSelf: 'flex-end', margin: 14, width: 52, height: 52, borderRadius: 26, backgroundColor: '#556B2F', alignItems: 'center', justifyContent: 'center', elevation: 5 }}>
+        <Icon name="crosshairs-gps" size={24} color="#fff" />
       </TouchableOpacity>
       <View onLayout={(e) => setSheet(e.nativeEvent.layout.height)}
-        style={{ backgroundColor: C.bg, borderTopLeftRadius: 26, borderTopRightRadius: 26, borderTopWidth: 1, borderColor: C.line, maxHeight: height * 0.7, elevation: 12, overflow: 'hidden' }}>
+        style={{ backgroundColor: C.bg, borderTopLeftRadius: 34, borderTopRightRadius: 34, borderTopWidth: 1, borderColor: C.line, maxHeight: height * 0.7, elevation: 12, overflow: 'hidden' }}>
         {own ? children : <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 16, paddingBottom: 14 }}>{children}</ScrollView>}
       </View>
       </Animated.View>

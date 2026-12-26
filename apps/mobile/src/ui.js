@@ -58,10 +58,10 @@ export function Connecting() {
   useEffect(() => { const spin = Animated.loop(Animated.timing(turn, { toValue: 1, duration: 1000, easing: Easing.linear, useNativeDriver: Platform.OS !== 'web' })); spin.start(); return () => spin.stop(); }, []);
   return (
     <View style={{ flex: 1, backgroundColor: '#020203', overflow: 'hidden' }}>
-      <Image source={ART.opening} accessibilityLabel="FORNOS GO" resizeMode="cover" fadeDuration={0} style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%' }} />
+      <Image source={ART.opening} accessibilityLabel="AEL" resizeMode="cover" fadeDuration={0} style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%' }} />
       <View style={{ position: 'absolute', left: 0, right: 0, top: height * 0.932, alignItems: 'center', gap: 4, paddingHorizontal: 20 }}>
         <View accessibilityLabel="Carregando" style={{ width: 190, height: 5, borderRadius: 3, backgroundColor: '#ffffff24', overflow: 'hidden', marginVertical: 8 }}>
-          <Animated.View style={{ width: 80, height: 5, borderRadius: 3, backgroundColor: '#ff1628', transform: [{ translateX: turn.interpolate({ inputRange: [0, 1], outputRange: [-80, 190] }) }] }} />
+          <Animated.View style={{ width: 80, height: 5, borderRadius: 3, backgroundColor: '#a9bf7d', transform: [{ translateX: turn.interpolate({ inputRange: [0, 1], outputRange: [-80, 190] }) }] }} />
         </View>
         {slow && <Text accessibilityLiveRegion="polite" numberOfLines={1} style={{ color: '#fff', fontSize: 13, fontWeight: '600', textAlign: 'center' }}>Ainda conectando… Confira a sua internet</Text>}
       </View>
@@ -83,7 +83,7 @@ export function Sheet({ title, onClose, children }) {
     <Modal visible transparent animationType="fade" onRequestClose={down} statusBarTranslucent navigationBarTranslucent>
       <KeyboardAvoidingView behavior="padding" style={{ flex: 1, justifyContent: 'flex-end', backgroundColor: '#000b' }}>
         <TouchableOpacity accessibilityLabel="Fechar" activeOpacity={1} onPress={down} style={StyleSheet.absoluteFill} />
-        <Animated.View style={{ transform: [{ translateY: y }], maxHeight: '88%', backgroundColor: C.panel, borderTopLeftRadius: 24, borderTopRightRadius: 24 }}>
+        <Animated.View style={{ transform: [{ translateY: y }], maxHeight: '88%', backgroundColor: C.panel, borderTopLeftRadius: 32, borderTopRightRadius: 32 }}>
           <View {...pan.panHandlers} accessibilityLabel="Arraste para baixo para fechar" style={{ paddingTop: 10, paddingHorizontal: 18, paddingBottom: 6 }}>
             <View style={{ width: 46, height: 5, borderRadius: 3, backgroundColor: C.idle, alignSelf: 'center', marginBottom: 14 }} />
             <Text selectable={false} style={{ color: C.white, fontSize: 21, fontWeight: '800' }}>{title}</Text>

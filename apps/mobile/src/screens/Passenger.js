@@ -196,7 +196,7 @@ function NewRide({ userId, name, me, city, recents, favorites, target, center, s
     </View>
   );
 
-  const box = { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: C.panel, borderWidth: 1, borderColor: C.line, borderRadius: 18, paddingHorizontal: 14, paddingVertical: to ? 8 : 13, marginBottom: 8 };
+  const box = { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: C.panel, borderWidth: 1, borderColor: C.line, borderRadius: 24, paddingHorizontal: 14, paddingVertical: to ? 8 : 13, marginBottom: 8 };
   const wait = (c) => { // o servidor manda o mais perto primeiro
     const n = nearby.find((x) => x.category === c), p = from || here || city;
     return n && p ? minutesFor(kmBetween(p, n)) : null; };
@@ -212,9 +212,10 @@ function NewRide({ userId, name, me, city, recents, favorites, target, center, s
       </Modal>
       <ScrollView style={{ flexGrow: 0, flexShrink: 1 }} keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 16, paddingBottom: to ? 6 : 14 }}>
       {!!toRate && !to && <Rate by="passenger" ride={toRate} onDone={() => setToRate(null)} />}
-      {!to && !toRate && <View style={{ marginBottom: 12 }}>
-        <Text numberOfLines={1} style={{ color: C.white, fontSize: 23, fontWeight: '800' }}>{name ? `Olá, ${name} 👋` : 'Olá 👋'}</Text>
-        <Text style={{ color: C.muted, fontSize: 15, marginTop: 2 }}>Para onde vamos hoje?</Text></View>}
+      {!to && !toRate && <View style={{ marginBottom: 14, backgroundColor: '#556B2F', borderRadius: 28, paddingHorizontal: 20, paddingVertical: 18 }}>
+        <Text style={{ color: '#e8edd9', fontSize: 12, fontWeight: '800', letterSpacing: 1 }}>AEL • CARROS & MOTOS ✦</Text>
+        <Text numberOfLines={1} style={{ color: '#fff', fontSize: 27, fontWeight: '900', marginTop: 6 }}>{name ? `Olá, ${name}` : 'Olá'}</Text>
+        <Text style={{ color: '#f6f5ef', fontSize: 19, fontWeight: '700', marginTop: 2 }}>Bora pra onde?</Text></View>}
       <TouchableOpacity accessibilityRole="button" style={box} onPress={() => setSearch('from')}>
         <Icon name="circle-slice-8" color={C.green} />
         <View style={{ flex: 1 }}><Text style={{ color: C.muted, fontSize: 12 }}>Partida</Text>
@@ -234,7 +235,7 @@ function NewRide({ userId, name, me, city, recents, favorites, target, center, s
       {!to && <View style={{ flexDirection: 'row', gap: 8, marginBottom: 8 }}>
         {[['casa', 'home', 'Casa'], ['trab', 'briefcase', 'Trabalho']].map(([id, icon, label]) => { const p = spots[id]; return (
           <TouchableOpacity key={id} accessibilityRole="button" accessibilityLabel={p ? `Ir para ${label}` : `Cadastrar ${label}`} onPress={() => (p ? setTo(p) : setSearch(id))} onLongPress={() => setSearch(id)}
-            style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: C.panel, borderWidth: 1, borderColor: C.edge, borderRadius: 16, padding: 10 }}>
+            style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: C.panel, borderWidth: 1, borderColor: C.edge, borderRadius: 22, padding: 12 }}>
             <View style={{ width: 38, height: 38, borderRadius: 19, backgroundColor: C.mine, alignItems: 'center', justifyContent: 'center' }}><Icon name={icon} color={C.ink} /></View>
             <View style={{ flex: 1 }}><Text style={{ color: C.white, fontWeight: '800' }}>{label}</Text><Text numberOfLines={1} style={{ color: C.muted, fontSize: 12 }}>{p ? short(p)[0] : 'Adicionar'}</Text></View>
           </TouchableOpacity>); })}
@@ -242,24 +243,24 @@ function NewRide({ userId, name, me, city, recents, favorites, target, center, s
       <View style={{ flexDirection: to ? 'column' : 'row', gap: 8 }}>
         {[['moto', 'Moto', '1 pessoa'], ['car', 'Carro', 'até 4 pessoas'], ['delivery', 'Entrega', 'até 10 kg']].filter(([v]) => !to || (v === 'delivery') === parcel).map(([v, label, seats]) => { const on = category === v; return (
           <TouchableOpacity key={v} accessibilityRole="button" accessibilityState={{ selected: on }} onPress={() => setCategory(v)}
-            style={[{ backgroundColor: on ? C.tint : C.panel, borderRadius: 18, borderWidth: 2, borderColor: on ? C.ink : C.edge }, to ? { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8, paddingHorizontal: 12 } : { flex: 1, paddingVertical: 9, paddingHorizontal: 5 }]}>
+            style={[{ backgroundColor: on ? '#556B2F' : C.panel, borderRadius: 24, borderWidth: 2, borderColor: on ? '#556B2F' : C.edge }, to ? { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8, paddingHorizontal: 12 } : { flex: 1, paddingVertical: 9, paddingHorizontal: 5 }]}>
             {!!to && <Image source={ART[v]} resizeMode="contain" style={{ width: 96, height: 55 }} />}
             {to ? <>
               <View style={{ flex: 1 }}>
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}><Text style={{ color: C.white, fontWeight: '800', fontSize: 16 }}>{label}</Text>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}><Text style={{ color: on ? '#fff' : C.white, fontWeight: '800', fontSize: 16 }}>{label}</Text>
                   {fast === v && <Text style={{ color: C.on, backgroundColor: C.red, borderRadius: 7, paddingHorizontal: 7, paddingVertical: 2, fontSize: 11, fontWeight: '800', overflow: 'hidden' }}>Mais rápido</Text>}</View>
-                <Text style={{ color: C.muted, fontSize: 12, marginTop: 2 }}>{seats}</Text>
-                <Text style={{ color: C.muted, fontSize: 12 }}>{eta[v] ? `${eta[v]} min · ${clock(eta[v])}` : near(v)}</Text>
+                <Text style={{ color: on ? '#e8edd9' : C.muted, fontSize: 12, marginTop: 2 }}>{seats}</Text>
+                <Text style={{ color: on ? '#e8edd9' : C.muted, fontSize: 12 }}>{eta[v] ? `${eta[v]} min · ${clock(eta[v])}` : near(v)}</Text>
               </View>
-              <Text style={{ color: C.white, fontWeight: '900', fontSize: 18 }}>{quote ? money(quote[v].fare) : '…'}</Text>
+              <Text style={{ color: on ? '#fff' : C.white, fontWeight: '900', fontSize: 18 }}>{quote ? money(quote[v].fare) : '…'}</Text>
             </> : <>
               <Image source={ART[v]} resizeMode="contain" style={{ width: '100%', height: 66 }} />
-              {on && <View style={{ position: 'absolute', top: 7, right: 7, width: 22, height: 22, borderRadius: 11, backgroundColor: C.red, alignItems: 'center', justifyContent: 'center' }}><Icon name="check-bold" size={14} color="#fff" /></View>}
+              {on && <View style={{ position: 'absolute', top: 7, right: 7, width: 22, height: 22, borderRadius: 11, backgroundColor: '#f6f5ef', alignItems: 'center', justifyContent: 'center' }}><Icon name="check-bold" size={14} color="#556B2F" /></View>}
               <View style={{ paddingHorizontal: 5, marginTop: 6 }}>
-                <Text style={{ color: C.white, fontWeight: '800', fontSize: 16 }}>{label}</Text>
-                <Text style={{ color: C.muted, fontSize: 12 }}>a partir de</Text>
-                <Text style={{ color: C.white, fontSize: 15, fontWeight: '800' }}>{prices ? money(prices[(v === 'car' ? 'car' : 'moto') + '_base']) : ' '}</Text>
-                <Text style={{ color: C.muted, fontSize: 11, marginTop: 2 }}>{eta[v] ? `em ~${eta[v]} min` : near(v)}</Text>
+                <Text style={{ color: on ? '#fff' : C.white, fontWeight: '800', fontSize: 16 }}>{label}</Text>
+                <Text style={{ color: on ? '#e8edd9' : C.muted, fontSize: 12 }}>a partir de</Text>
+                <Text style={{ color: on ? '#fff' : C.white, fontSize: 15, fontWeight: '800' }}>{prices ? money(prices[(v === 'car' ? 'car' : 'moto') + '_base']) : ' '}</Text>
+                <Text style={{ color: on ? '#e8edd9' : C.muted, fontSize: 11, marginTop: 2 }}>{eta[v] ? `em ~${eta[v]} min` : near(v)}</Text>
               </View>
             </>}
           </TouchableOpacity>); })}
