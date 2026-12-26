@@ -18,6 +18,14 @@ export const STATUS = {
   in_progress: 'Em viagem', completed: 'Concluída', cancelled: 'Cancelada',
 };
 export const ACTIVE = ['requested', 'accepted', 'arrived', 'in_progress'];
+// agendada que ainda não foi liberada (só entra na busca 20 minutos antes da hora)
+export const waitingSchedule = (r) => r?.status === 'requested' && r.scheduled_for && new Date(r.scheduled_for) > Date.now() + 20 * 60000;
+export const scheduleText = (d) => {
+  const t = new Date(d), now = new Date(), day = (x) => new Date(x.getFullYear(), x.getMonth(), x.getDate());
+  const diff = Math.round((day(t) - day(now)) / 86400000), hh = `${String(t.getHours()).padStart(2, '0')}:${String(t.getMinutes()).padStart(2, '0')}`;
+  return diff === 0 ? `hoje às ${hh}` : diff === 1 ? `amanhã às ${hh}` : `${String(t.getDate()).padStart(2, '0')}/${String(t.getMonth() + 1).padStart(2, '0')} às ${hh}`;
+};
+
 
 export const Icon = ({ name, size = 22, color = C.white }) => <MaterialCommunityIcons name={name} size={size} color={color} />;
 /** Linha tocável com ícone redondo, título e detalhe. */

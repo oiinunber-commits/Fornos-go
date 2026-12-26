@@ -15,7 +15,7 @@ import Searching from './Searching';
 import MapScreen from '../MapScreen';
 import SearchScreen, { short } from '../SearchScreen';
 import { useMyPosition } from '../RideMap';
-import { ACTIVE, Btn, C, CategoryIcon, Chips, Choice, firstName, Icon, Input, keep, money, Page, PlaceRow, rideCode, s, Sheet, STATUS, useAction, usePolling } from '../ui';
+import { ACTIVE, Btn, C, CategoryIcon, Chips, Choice, firstName, Icon, Input, keep, money, Page, PlaceRow, rideCode, s, scheduleText, Sheet, STATUS, waitingSchedule, useAction, usePolling } from '../ui';
 import { prefs } from '../theme';
 import Details, { myDetails } from './Details';
 import { Activity, Finished, Menu, QuickChat, Rate, Tabs } from './Shared';
@@ -38,7 +38,7 @@ export default function Passenger({ userId, profile, onProfile, onSignOut }) {
     if (error) throw error;
     // avisa cada mudança da corrida, com som, também com o app fora da tela
     const last = data[0], before = seen.current;
-    if (last) { tellNews(last, last.cancelled_by === userId); (ACTIVE.includes(last.status) ? followRide : stopFollowing)().catch(() => {}); }
+    if (last) { tellNews(last, last.cancelled_by === userId); (data.some((r) => ACTIVE.includes(r.status) && !waitingSchedule(r)) ? followRide : stopFollowing)().catch(() => {}); }
     if (last && before?.id === last.id && before.status !== last.status) {
       if (last.status === 'completed') setDone(last);
       if (last.status === 'cancelled' && last.cancelled_by !== userId) Alert.alert('Corrida cancelada', last.cancel_reason || 'Peça outra quando quiser.');
@@ -53,7 +53,7 @@ export default function Passenger({ userId, profile, onProfile, onSignOut }) {
   const [face, setFace] = useState(null);
   useEffect(() => { if (tab === 'home') myDetails(userId).then((x) => x.photo_path && photoUrl(x.photo_path).then(setFace)).catch(() => {}); }, [tab]);
   // uma vez só, com o app parado: convida a pôr foto, endereço e contato de emergência
-  const [invite, setInvite] = useState(false), idle = !!rides && !rides.some((r) => ACTIVE.includes(r.status));
+  const [invite, setInvite] = useState(false), idle = !!rides && !rides.some((r) => ACTIVE.includes(r.status) && !waitingSchedule(r));
   useEffect(() => { if (idle) (async () => {
     const key = 'convite-dados-' + userId; if (await AsyncStorage.getItem(key)) return;
     const x = await myDetails(userId); await AsyncStorage.setItem(key, '1');
@@ -79,7 +79,8 @@ export default function Passenger({ userId, profile, onProfile, onSignOut }) {
     for (const r of shown || []) if (r.destination_lat != null && !(gone.places[r.destination_text] >= r.created_at) && !out.has(r.destination_text)) out.set(r.destination_text, { lat: r.destination_lat, lng: r.destination_lng, text: r.destination_text });
     return [...out.values()].slice(0, 6);
   }, [shown, gone]);
-  const active = rides?.find((r) => ACTIVE.includes(r.status));
+  const active = rides?.find((r) => ACTIVE.includes(r.status) && !waitingSchedule(r));
+  const scheduled = (rides || []).filter(waitingSchedule).sort((a, b) => new Date(a.scheduled_for) - new Date(b.scheduled_for));
   const goTo = (p) => { if (active) return Alert.alert('Você já tem uma corrida em andamento'); setTarget({ ...p, at: Date.now() }); setTab('home'); };
 
   return (
@@ -88,7 +89,7 @@ export default function Passenger({ userId, profile, onProfile, onSignOut }) {
         <MapScreen face={{ uri: face, name: profile.full_name, onPress: () => setTab('menu') }} own={!!rides && !active} toPickup="até você" map={{ ...map, me: active ? gps : me, city: active ? null : city }} onCenter={setCenter}>
           {!rides ? <ActivityIndicator color={C.white} style={{ margin: 30 }} />
             : active ? <ActiveRide key={active.id} ride={active} reload={load} setMap={setMap} />
-            : <NewRide key={prefs.city?.name || 'gps'} {...{ userId, me, city, recents, favorites, target, center, setMap }} name={firstName(profile.full_name)} lastDone={done ? null : rides.find((r) => r.status === 'completed')?.id} reload={load} />}
+            : <NewRide key={prefs.city?.name || 'gps'} {...{ userId, me, city, recents, favorites, target, center, setMap, scheduled }} name={firstName(profile.full_name)} lastDone={done ? null : rides.find((r) => r.status === 'completed')?.id} reload={load} />}
         </MapScreen>
         {tab !== 'home' && <View style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }}>
           {tab === 'rides' && <Activity rides={shown} favorites={favorites} onRepeat={goTo} onStar={(p) => runStar(() => star(p))} onHide={(r) => forget({ ...gone, rides: [...gone.rides, r.id].slice(-200) })} />}
@@ -103,13 +104,15 @@ export default function Passenger({ userId, profile, onProfile, onSignOut }) {
   );
 }
 
-function NewRide({ userId, name, me, city, recents, favorites, target, center, setMap, reload, lastDone }) {
+function NewRide({ userId, name, me, city, recents, favorites, target, center, setMap, scheduled = [], reload, lastDone }) {
   const [from, setFrom] = useState(null), [to, setTo] = useState(null);
   const [search, setSearch] = useState(null), [picking, setPicking] = useState(null), [pinText, setPinText] = useState(''), [quick, setQuick] = useState('');
   const [category, setCategory] = useState('moto'), [pack, setPack] = useState(NO_PACK), [payment, setPayment] = useState('pix');
   const [prices, setPrices] = useState(null), [change, setChange] = useState(0), [other, setOther] = useState(null), [quote, setQuote] = useState(null), [error, setError] = useState(''), [retry, setRetry] = useState(0);
   const [nearby, setNearby] = useState([]), [busy, run] = useAction();
   const [toRate, setToRate] = useState(null);
+  const [sched, setSched] = useState(false), [schedDay, setSchedDay] = useState(1), [schedHour, setSchedHour] = useState(7), [schedMin, setSchedMin] = useState(0);
+  const schedDate = () => { const d = new Date(); d.setDate(d.getDate() + schedDay); d.setHours(schedHour, schedMin, 0, 0); return d; };
   useEffect(() => { if (lastDone) rpc('ride_to_rate').then((r) => setToRate(r[0] || null), () => {}); }, [lastDone]);
   const here = me && { lat: me[0], lng: me[1] };
 
@@ -171,7 +174,7 @@ function NewRide({ userId, name, me, city, recents, favorites, target, center, s
     if (field === 'casa' || field === 'trab') { const next = { ...spots, [field]: { lat: p.lat, lng: p.lng, text: p.text } }; setSpots(next); setSearch(null); AsyncStorage.setItem('atalhos-' + userId, JSON.stringify(next)).catch(() => {}); return; }
     field === 'from' ? setFrom({ ...p, chosen: true }) : setTo(p); setSearch(null); setPicking(null); };
   const parcel = category === 'delivery'; // a entrega vai de moto, pelo mesmo preço
-  const request = () => run(async () => {
+  const request = (whenDate) => run(async () => {
     const q = quote[category];
     if (parcel && pack.item.trim().length < 2) throw new Error('Diga o que vai ser entregue');
     if (parcel && (pack.name.trim().length < 2 || pack.phone.replace(/\D/g, '').length < 10)) throw new Error('Informe o nome e o telefone com DDD de quem vai receber');
@@ -179,12 +182,17 @@ function NewRide({ userId, name, me, city, recents, favorites, target, center, s
     try {
       const place = { p_origin_text: from.text, p_destination_text: to.text, p_payment_method: payment, p_pickup_lat: from.lat, p_pickup_lng: from.lng, p_dest_lat: to.lat, p_dest_lng: to.lng, p_expected_fare: q.fare };
       if (parcel) await rpc('request_delivery', { ...place, p_item: pack.item, p_receiver_name: pack.name, p_receiver_phone: pack.phone, p_payer: pack.payer, p_route_km: quote.km, p_change_for: payment === 'cash' && change ? change : null });
+      else if (whenDate) await rpc('schedule_ride', { ...place, p_category: category, p_scheduled_for: whenDate.toISOString(),
+        p_route_km: quote.km, p_change_for: payment === 'cash' && change ? change : null, p_rider_name: other?.name || null, p_rider_phone: other?.phone || null });
       else await rpcPlus('request_ride', { ...place, p_category: category },
         { p_route_km: quote.km, p_change_for: payment === 'cash' && change ? change : null, p_rider_name: other?.name || null, p_rider_phone: other?.phone || null });
     } catch (e) { setRetry((n) => n + 1); throw e; }
     await AsyncStorage.removeItem(DRAFT).catch(() => {});
+    if (whenDate) { setSched(false); setTo(null); Alert.alert('Corrida agendada', `Sua corrida está marcada para ${scheduleText(whenDate)}. Vamos chamar um motorista perto do horário. Você paga só na hora da corrida.`); }
     await reload();
   });
+  const cancelScheduled = (r) => Alert.alert('Cancelar agendamento?', `A corrida de ${scheduleText(r.scheduled_for)} será cancelada. Você não paga nada.`,
+    [{ text: 'Voltar' }, { text: 'Cancelar agendamento', style: 'destructive', onPress: () => run(async () => { await rpc('cancel_ride', { p_ride: r.id, p_reason: 'Agendamento cancelado pelo passageiro' }); await reload(); }) }]);
 
   if (picking) return (
     <View style={{ padding: 16 }}>
@@ -212,6 +220,15 @@ function NewRide({ userId, name, me, city, recents, favorites, target, center, s
           onMap={['casa', 'trab'].includes(search) ? undefined : () => { setPicking(search); setSearch(null); setQuick(''); }} onClose={() => { setSearch(null); setQuick(''); }} />}
       </Modal>
       <ScrollView style={{ flexGrow: 0, flexShrink: 1 }} keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 16, paddingBottom: to ? 6 : 14 }}>
+      {scheduled.map((r) => <View key={r.id} style={{ backgroundColor: '#e6e9da', borderWidth: 1.5, borderColor: '#556B2F', borderRadius: 24, padding: 16, marginBottom: 12 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+          <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: '#556B2F', alignItems: 'center', justifyContent: 'center' }}><Icon name="calendar-clock" color="#fff" /></View>
+          <View style={{ flex: 1 }}><Text style={{ color: '#33401d', fontWeight: '900', fontSize: 16 }}>Corrida agendada para {scheduleText(r.scheduled_for)}</Text>
+            <Text numberOfLines={1} style={{ color: '#556B2F', fontSize: 13, marginTop: 2 }}>{r.origin_text.split(',')[0]} → {r.destination_text.split(',')[0]} · {money(r.estimated_fare)}</Text></View>
+        </View>
+        <Text style={{ color: '#556B2F', fontSize: 13, marginTop: 8 }}>Vamos chamar um motorista perto do horário. Você paga só na hora da corrida.</Text>
+        <Btn title="Cancelar agendamento" secondary disabled={busy} onPress={() => cancelScheduled(r)} />
+      </View>)}
       {!!toRate && !to && <Rate by="passenger" ride={toRate} onDone={() => setToRate(null)} />}
       {!to && !toRate && <View style={{ marginBottom: 14, backgroundColor: '#556B2F', borderRadius: 28, paddingHorizontal: 20, paddingVertical: 18 }}>
         <Text style={{ color: '#e8edd9', fontSize: 12, fontWeight: '800', letterSpacing: 1 }}>AEL • CARROS & MOTOS ✦</Text>
@@ -314,7 +331,20 @@ function NewRide({ userId, name, me, city, recents, favorites, target, center, s
       </ScrollView>
       {!!to && <View style={{ paddingHorizontal: 16, paddingTop: 4, paddingBottom: 8, borderTopWidth: 1, borderColor: C.edge }}>
         {error ? <><Text style={s.bold}>{error}</Text><Btn title="Calcular de novo" secondary onPress={() => setRetry((n) => n + 1)} /></>
-          : <Btn title={busy ? 'Pedindo…' : quote ? `Pedir ${{ moto: 'moto', car: 'carro', delivery: 'entrega' }[category]} · ${money(quote[category].fare)}` : from ? 'Calculando…' : 'Escolha a partida'} disabled={busy || !quote} onPress={request} />}
+          : <><Btn title={busy ? 'Pedindo…' : quote ? `Pedir agora · ${money(quote[category].fare)}` : from ? 'Calculando…' : 'Escolha a partida'} disabled={busy || !quote} onPress={() => request()} />
+            {!parcel && <Btn title="Agendar para depois" secondary disabled={busy || !quote} onPress={() => setSched(true)} />}</>}
+        {sched && !!quote && <Sheet title="Agendar corrida" onClose={() => setSched(false)}>
+          <Text style={s.muted}>Escolha o dia e a hora. Vamos chamar um motorista perto do horário, e você paga só na hora da corrida, {money(quote[category].fare)}.</Text>
+          <Chips value={schedDay} onChange={setSchedDay} options={[[0, 'Hoje'], [1, 'Amanhã']]} />
+          <Text style={[s.bold, { marginTop: 6 }]}>Hora</Text>
+          <Chips value={schedHour} onChange={setSchedHour} options={Array.from({ length: 24 }, (_, h) => [h, `${String(h).padStart(2, '0')}h`])} />
+          <Chips value={schedMin} onChange={setSchedMin} options={[[0, 'em ponto'], [30, 'e meia']]} />
+          <Btn title={`Agendar para ${scheduleText(schedDate())}`} disabled={busy}
+            onPress={() => (schedDate() < new Date(Date.now() + 25 * 60000)
+              ? Alert.alert('Horário muito perto', 'Escolha um horário pelo menos 25 minutos à frente, ou peça a corrida agora.')
+              : request(schedDate()))} />
+          <Btn title="Voltar" secondary onPress={() => setSched(false)} />
+        </Sheet>}
       </View>}
     </>
   );
@@ -383,6 +413,7 @@ function ActiveRide({ ride, reload, setMap }) {
     await rpc('cancel_ride', { p_ride: ride.id, p_reason: 'Nenhum motorista disponível' }); await reload(); };
   useEffect(() => {
     if (ride.status !== 'requested' || waited < 60 || closing.current) return;
+    if (ride.scheduled_for && Date.now() < new Date(ride.scheduled_for).getTime() + 15 * 60000) return; // agendada: procura até 15 min depois da hora
     closing.current = true; giveUp().catch(() => { setTimeout(() => { closing.current = false; }, 5000); });
   }, [ride.status, waited]);
   const drop = (why) => run(async () => { await rpc('cancel_ride', { p_ride: ride.id, p_reason: why }); setLeaving(false); await reload(); });
