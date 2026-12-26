@@ -298,8 +298,7 @@ function NewRide({ userId, name, me, city, recents, favorites, target, center, s
           </View>
           <TouchableOpacity accessibilityRole="button" accessibilityLabel="Ajustar o ponto de encontro no mapa" onPress={() => openPicking('from')}
             style={{ backgroundColor: '#e6e9da', borderRadius: 16, paddingHorizontal: 12, paddingVertical: 9 }}>
-            <Text style={{ color: '#101c0d', fontFamily: FONT, fontSize: 12.5, fontWeight: '800', textAlign: 'center' }}>Ponto de{'
-'}encontro</Text>
+            <Text style={{ color: '#101c0d', fontFamily: FONT, fontSize: 12.5, fontWeight: '800', textAlign: 'center' }}>Ponto de{'\n'}encontro</Text>
           </TouchableOpacity>
         </TouchableOpacity>
         <TouchableOpacity accessibilityRole="button" accessibilityLabel="Para onde você quer ir?" onPress={() => setSearch('to')}
