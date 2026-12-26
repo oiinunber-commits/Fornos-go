@@ -46,6 +46,15 @@ export function Page({ title, children, top }) {
   );
 }
 /** Imagem na largura da tela. Medida em números: com largura em %, o Android usa o tamanho original do arquivo. */
+/** Logo da AEL só com o nome, sem desenho. */
+export function Logo({ size = 44, color, style }) {
+  return (
+    <View accessibilityLabel="AEL Carros e Motos" style={[{ alignItems: 'center' }, style]}>
+      <Text style={{ color: color || (C.light ? '#33401d' : '#e8edd9'), fontSize: size, fontWeight: '900', letterSpacing: 2, lineHeight: size + 4 }}>AEL</Text>
+      <Text style={{ color: '#556B2F', fontSize: Math.max(11, size * 0.32), fontWeight: '800', letterSpacing: 3 }}>CARROS & MOTOS</Text>
+    </View>
+  );
+}
 export function Wide({ source, ratio, margin = 0, style, ...rest }) {
   const w = Math.min(useWindowDimensions().width - margin * 2, 480);
   return <Image source={source} resizeMode="contain" {...rest} style={[style, { width: w, height: w / ratio, alignSelf: 'center' }]} />;

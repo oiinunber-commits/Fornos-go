@@ -1,9 +1,9 @@
 import React from 'react';
-import { Image, ScrollView, Text, View } from 'react-native';
+import { ScrollView, Text, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { TouchableOpacity } from '../Toque';
-import { ART, Icon, Wide } from '../ui';
+import { Icon, Logo } from '../ui';
 
 const MUSGO = '#556B2F', ESCURO = '#33401d', BEGE = '#f6f5ef', TEXTO = '#2c331f', SUAVE = '#6b7258';
 const VANTAGENS = [['tag-outline', 'Preço na tela'], ['qrcode', 'Pix rápido'], ['shield-check-outline', 'Seguro de verdade']];
@@ -16,7 +16,7 @@ export default function Welcome({ onChoose }) {
       <View style={{ position: 'absolute', top: -90, right: -70, width: 230, height: 230, borderRadius: 115, backgroundColor: '#e4e8d2' }} />
       <View style={{ position: 'absolute', bottom: -120, left: -80, width: 260, height: 260, borderRadius: 130, backgroundColor: '#e9ecd9' }} />
       <ScrollView contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', padding: 22, paddingTop: top + 22, paddingBottom: bottom + 18 }}>
-        <Wide source={ART.logo} ratio={4.63} margin={70} accessibilityLabel="AEL Carros e Motos" />
+        <Logo size={54} color="#33401d" />
         <Text style={{ color: ESCURO, fontSize: 32, fontWeight: '800', textAlign: 'center', marginTop: 22 }}>Seja bem-vindo à AEL</Text>
         <View style={{ alignSelf: 'center', width: 72, height: 4, borderRadius: 2, backgroundColor: MUSGO, marginTop: 10 }} />
         <Text style={{ color: TEXTO, fontSize: 16, lineHeight: 23, textAlign: 'center', marginTop: 14, paddingHorizontal: 8 }}>

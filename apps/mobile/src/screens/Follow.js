@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Image, Linking, Text, View } from 'react-native';
 import { supabase } from '../lib/supabase';
 import MapScreen from '../MapScreen';
-import { ART, Btn, C, Icon, keep, s, usePolling } from '../ui';
+import { Btn, C, Icon, keep, Logo, s, usePolling } from '../ui';
 
 const SAY = { accepted: 'Motorista indo buscar', arrived: 'Motorista no local de embarque', in_progress: 'Em viagem', completed: 'Corrida concluída', cancelled: 'Corrida cancelada' };
 /** Página que a família abre pelo link: só acompanha, não precisa de conta. */
@@ -14,7 +14,7 @@ export default function Follow({ token }) {
   const age = live ? Math.round((Date.now() - new Date(r.recorded_at)) / 60000) : 0;
   return (
     <MapScreen toPickup="até o embarque" map={{ driver: live ? [r.lat, r.lng] : null, vehicle: r?.category, dest: r?.destination_lat != null ? [r.destination_lat, r.destination_lng] : null, focus: r?.status === 'in_progress' ? 'b' : null }}>
-      <Image source={ART.logo} accessibilityLabel="AEL" resizeMode="contain" style={{ width: 170, height: 38, marginBottom: 10 }} />
+      <Logo size={30} style={{ alignSelf: 'flex-start', marginBottom: 10 }} />
       {r === undefined ? <Text style={s.muted}>Abrindo…</Text> : r === null ? <>
         <Text style={[s.price, { marginVertical: 4 }]}>Este link não vale mais</Text><Text style={s.muted}>A corrida terminou ou o link está incompleto.</Text></> : <>
         <Text style={[s.price, { marginVertical: 2 }]}>{SAY[r.status]}</Text>
