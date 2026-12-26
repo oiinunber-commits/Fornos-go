@@ -23,7 +23,7 @@ import { Activity, Finished, Menu, QuickChat, Rate, Tabs } from './Shared';
 const TABS = [['home', 'home-variant', 'Início'], ['rides', 'clipboard-text-outline', 'Atividade'], ['fav', 'star', 'Favoritos'], ['menu', 'menu', 'Menu']];
 const SITE = 'https://oiinunber-commits.github.io/AEL-APP/';
 const DRAFT = 'pedido-em-aberto';
-const NO_PACK = { item: '', name: '', phone: '', payer: 'sender' };
+const NO_PACK = { item: '', name: '', phone: '', payer: 'sender', size: 'small', mode: 'send' };
 const pair = (p) => p && [p.lat, p.lng];
 
 export default function Passenger({ userId, profile, onProfile, onSignOut }) {
@@ -34,7 +34,7 @@ export default function Passenger({ userId, profile, onProfile, onSignOut }) {
   // cidade escolhida nas Configurações: vale quando o GPS está desligado ou a pessoa está em outra cidade
   const city = prefs.city && !(gps && kmBetween({ lat: gps[0], lng: gps[1] }, prefs.city) <= 40) ? prefs.city : null, me = city ? null : gps;
   const load = async () => {
-    const { data, error } = await supabase.from('rides').select('*,ride_deliveries(*)').eq('passenger_id', userId).order('created_at', { ascending: false }).limit(30);
+    const { data, error } = await supabase.from('rides').select('*,ride_deliveries(ride_id,item,receiver_name,receiver_phone,payer,size,code_confirmed,pickup_photo_path,delivery_photo_path)').eq('passenger_id', userId).order('created_at', { ascending: false }).limit(30);
     if (error) throw error;
     // avisa cada mudança da corrida, com som, também com o app fora da tela
     const last = data[0], before = seen.current;
@@ -111,7 +111,7 @@ function NewRide({ userId, name, me, city, recents, favorites, target, center, s
   const [prices, setPrices] = useState(null), [change, setChange] = useState(0), [other, setOther] = useState(null), [quote, setQuote] = useState(null), [error, setError] = useState(''), [retry, setRetry] = useState(0);
   const [nearby, setNearby] = useState([]), [busy, run] = useAction();
   const [toRate, setToRate] = useState(null);
-  const [sched, setSched] = useState(false), [schedDay, setSchedDay] = useState(1), [schedHour, setSchedHour] = useState(7), [schedMin, setSchedMin] = useState(0);
+  const [offer, setOffer] = useState(null), [sched, setSched] = useState(false), [schedDay, setSchedDay] = useState(1), [schedHour, setSchedHour] = useState(7), [schedMin, setSchedMin] = useState(0);
   const schedDate = () => { const d = new Date(); d.setDate(d.getDate() + schedDay); d.setHours(schedHour, schedMin, 0, 0); return d; };
   useEffect(() => { if (lastDone) rpc('ride_to_rate').then((r) => setToRate(r[0] || null), () => {}); }, [lastDone]);
   const here = me && { lat: me[0], lng: me[1] };
@@ -157,6 +157,7 @@ function NewRide({ userId, name, me, city, recents, favorites, target, center, s
     return () => h.remove();
   }, [picking, to]);
 
+  useEffect(() => { setOffer(null); }, [category, pack.size]);
   useEffect(() => {
     setQuote(null); setError('');
     if (!from || !to) return;
@@ -174,16 +175,20 @@ function NewRide({ userId, name, me, city, recents, favorites, target, center, s
     if (field === 'casa' || field === 'trab') { const next = { ...spots, [field]: { lat: p.lat, lng: p.lng, text: p.text } }; setSpots(next); setSearch(null); AsyncStorage.setItem('atalhos-' + userId, JSON.stringify(next)).catch(() => {}); return; }
     field === 'from' ? setFrom({ ...p, chosen: true }) : setTo(p); setSearch(null); setPicking(null); };
   const parcel = category === 'delivery'; // a entrega vai de moto, pelo mesmo preço
+  const sizeFee = parcel ? Number(pack.size === 'medium' ? prices?.delivery_medium_fee ?? 2 : pack.size === 'large' ? prices?.delivery_large_fee ?? 4 : 0) : 0;
+  const normalFare = quote ? +(Number(quote[category].fare) + sizeFee).toFixed(2) : null;
+  const finalFare = offer ?? normalFare;
   const request = (whenDate) => run(async () => {
     const q = quote[category];
     if (parcel && pack.item.trim().length < 2) throw new Error('Diga o que vai ser entregue');
     if (parcel && (pack.name.trim().length < 2 || pack.phone.replace(/\D/g, '').length < 10)) throw new Error('Informe o nome e o telefone com DDD de quem vai receber');
     if (!parcel && other && (other.name.trim().length < 2 || other.phone.replace(/\D/g, '').length < 10)) throw new Error('Informe o nome e o telefone com DDD de quem vai');
     try {
-      const place = { p_origin_text: from.text, p_destination_text: to.text, p_payment_method: payment, p_pickup_lat: from.lat, p_pickup_lng: from.lng, p_dest_lat: to.lat, p_dest_lng: to.lng, p_expected_fare: q.fare };
-      if (parcel) await rpc('request_delivery', { ...place, p_item: pack.item, p_receiver_name: pack.name, p_receiver_phone: pack.phone, p_payer: pack.payer, p_route_km: quote.km, p_change_for: payment === 'cash' && change ? change : null });
+      const place = { p_origin_text: from.text, p_destination_text: to.text, p_payment_method: payment, p_pickup_lat: from.lat, p_pickup_lng: from.lng, p_dest_lat: to.lat, p_dest_lng: to.lng, p_expected_fare: normalFare };
+      if (parcel) await rpc('request_delivery', { ...place, p_item: pack.item, p_receiver_name: pack.name, p_receiver_phone: pack.phone, p_payer: pack.payer, p_route_km: quote.km, p_change_for: payment === 'cash' && change ? change : null, p_size: pack.size, p_offer_fare: offer });
       else if (whenDate) await rpc('schedule_ride', { ...place, p_category: category, p_scheduled_for: whenDate.toISOString(),
-        p_route_km: quote.km, p_change_for: payment === 'cash' && change ? change : null, p_rider_name: other?.name || null, p_rider_phone: other?.phone || null });
+        p_route_km: quote.km, p_change_for: payment === 'cash' && change ? change : null, p_rider_name: other?.name || null, p_rider_phone: other?.phone || null, p_offer_fare: offer });
+      else if (offer) await rpc('request_ride', { ...place, p_category: category, p_route_km: quote.km, p_change_for: payment === 'cash' && change ? change : null, p_rider_name: other?.name || null, p_rider_phone: other?.phone || null, p_offer_fare: offer });
       else await rpcPlus('request_ride', { ...place, p_category: category },
         { p_route_km: quote.km, p_change_for: payment === 'cash' && change ? change : null, p_rider_name: other?.name || null, p_rider_phone: other?.phone || null });
     } catch (e) { setRetry((n) => n + 1); throw e; }
@@ -279,7 +284,7 @@ function NewRide({ userId, name, me, city, recents, favorites, target, center, s
                 <Text style={{ color: on ? '#e8edd9' : C.muted, fontSize: 12, marginTop: 2 }}>{seats}</Text>
                 <Text style={{ color: on ? '#f6f5ef' : C.ink, fontSize: 14, fontWeight: '800', marginTop: 2 }}>{eta[v] ? `chega em ${eta[v]} min · ${clock(eta[v])}` : near(v)}</Text>
               </View>
-              <Text style={{ color: on ? '#fff' : C.white, fontWeight: '900', fontSize: 23 }}>{quote ? money(quote[v].fare) : '…'}</Text>
+              <Text style={{ color: on ? '#fff' : C.white, fontWeight: '900', fontSize: 23 }}>{quote ? money(Number(quote[v].fare) + (v === 'delivery' ? sizeFee : 0)) : '…'}</Text>
             </> : <>
               <CategoryIcon kind={v} size={66} selected={on} style={{ alignSelf: 'center' }} />
               {on && <View style={{ position: 'absolute', top: 7, right: 7, width: 22, height: 22, borderRadius: 11, backgroundColor: '#f6f5ef', alignItems: 'center', justifyContent: 'center' }}><Icon name="check-bold" size={14} color="#556B2F" /></View>}
@@ -304,23 +309,61 @@ function NewRide({ userId, name, me, city, recents, favorites, target, center, s
             <Text style={{ flex: 1, color: C.white, fontSize: 14, fontWeight: '700' }}>{text}</Text>
           </View>))}
       </View>}
+      {!to && <TouchableOpacity accessibilityRole="button" accessibilityLabel="AEL Entrega: enviar ou receber pacote"
+        onPress={() => { setCategory('delivery'); setSearch('to'); }}
+        style={{ flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: '#33401d', borderRadius: 24, padding: 16, marginTop: 10 }}>
+        <View style={{ width: 46, height: 46, borderRadius: 23, backgroundColor: '#556B2F', alignItems: 'center', justifyContent: 'center' }}><Icon name="package-variant-closed" color="#fff" size={26} /></View>
+        <View style={{ flex: 1 }}><Text style={{ color: '#fff', fontWeight: '900', fontSize: 17 }}>AEL Entrega</Text>
+          <Text style={{ color: '#e8edd9', fontSize: 13, marginTop: 2 }}>Enviar ou receber pacote, com código de confirmação</Text></View>
+        <Icon name="chevron-right" color="#e8edd9" />
+      </TouchableOpacity>}
+      {!to && !!recents.length && <View style={{ marginTop: 14 }}>
+        <Text style={{ color: C.white, fontWeight: '900', fontSize: 16, marginBottom: 6 }}>Destinos recentes</Text>
+        {recents.slice(0, 4).map((r) => <PlaceRow key={r.text} icon="history" title={short(r)[0]} detail={short(r)[1]} onPress={() => setTo(r)} />)}
+      </View>}
+      {!to && !!prices?.support_whatsapp && <TouchableOpacity accessibilityRole="button" accessibilityLabel="Falar com a AEL no WhatsApp"
+        onPress={() => Linking.openURL('https://wa.me/' + prices.support_whatsapp)}
+        style={{ flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: C.panel, borderWidth: 1, borderColor: C.edge, borderRadius: 24, padding: 16, marginTop: 10 }}>
+        <View style={{ width: 42, height: 42, borderRadius: 21, backgroundColor: '#e6e9da', alignItems: 'center', justifyContent: 'center' }}><Icon name="whatsapp" color="#0b7a49" size={24} /></View>
+        <View style={{ flex: 1 }}><Text style={{ color: C.white, fontWeight: '900', fontSize: 15 }}>Falar com a AEL no WhatsApp</Text>
+          <Text style={{ color: C.muted, fontSize: 13, marginTop: 2 }}>Atendimento humano, aqui de Paragominas</Text></View>
+        <Icon name="chevron-right" color={C.muted} />
+      </TouchableOpacity>}
       {!!to && <>
         {quote && <Text style={[s.muted, { textAlign: 'center', marginTop: 6, marginBottom: 0 }]}>{Number(quote[category].distance_km).toFixed(1).replace('.', ',')} km pelas ruas · preço fechado{prices?.surge_on ? ` · +${Number(prices.surge_percent)}% (chuva ou horário de pico)` : ''}</Text>}
         {Number(quote?.[category].debt) > 0 && <Text style={{ color: C.amber, fontSize: 13, textAlign: 'center', marginTop: 4 }}>Inclui {money(quote[category].debt)} de taxa de cancelamento da corrida anterior. Ela vai para o motorista que foi buscar você.</Text>}
         <Text accessibilityRole="button" onPress={() => setCategory(parcel ? 'moto' : 'delivery')} style={{ color: C.white, textAlign: 'center', textDecorationLine: 'underline', paddingVertical: 8 }}>{parcel ? 'Quero uma corrida, não entrega' : 'Mandar um pacote para lá'}</Text>
         {parcel && <View style={s.card}>
-          <Text style={s.bold}>O que vai na entrega?</Text>
+          <Text style={[s.bold, { fontSize: 18 }]}>AEL Entrega</Text>
+          <Choice value={pack.mode} onChange={(mode) => setPack({ ...pack, mode, payer: mode === 'send' ? 'sender' : 'receiver' })}
+            options={[['send', 'Enviar'], ['receive', 'Receber']]} />
+          <Text style={[s.muted, { marginTop: 2 }]}>{pack.mode === 'send' ? 'A gente busca o pacote com você e entrega para a pessoa. Você paga na coleta.' : 'A gente busca o pacote e traz para você. Você paga quando receber.'}</Text>
+          <Text style={[s.bold, { marginTop: 8 }]}>Tamanho do pacote</Text>
+          <Choice value={pack.size} onChange={(size) => setPack({ ...pack, size })}
+            options={[['small', 'Pequeno'], ['medium', `Médio +${money(prices?.delivery_medium_fee ?? 2)}`], ['large', `Grande +${money(prices?.delivery_large_fee ?? 4)}`]]} />
+          <Text style={[s.muted, { marginTop: 2 }]}>Pequeno: documento ou chave. Médio: caixa de sapato. Grande: mochila ou caixa maior, até 10 kg.</Text>
+          <Text style={[s.bold, { marginTop: 8 }]}>O que vai na entrega?</Text>
           <Input placeholder="Ex.: documento, chave, roupa" maxLength={80} value={pack.item} onChangeText={(item) => setPack({ ...pack, item })} />
-          <Text style={[s.bold, { marginTop: 8 }]}>Quem vai receber?</Text>
+          <Text style={[s.bold, { marginTop: 8 }]}>{pack.mode === 'send' ? 'Entregar para quem?' : 'Quem vai receber?'}</Text>
           <Input placeholder="Nome de quem recebe" maxLength={60} value={pack.name} onChangeText={(name) => setPack({ ...pack, name })} />
           <Input placeholder="Telefone com DDD" keyboardType="phone-pad" value={pack.phone} onChangeText={(phone) => setPack({ ...pack, phone })} />
           <Text style={[s.bold, { marginTop: 8 }]}>Quem paga?</Text>
           <Choice value={pack.payer} onChange={(payer) => setPack({ ...pack, payer })} options={[['sender', 'Eu, na coleta'], ['receiver', 'Quem recebe']]} />
           <Text style={[s.note, { marginTop: 4 }]}>Precisa caber na moto e pesar até 10 kg. Não pode mandar dinheiro, arma, droga nem animal.</Text>
         </View>}
+        {!!quote && prices?.negotiate_on !== false && <View style={s.card}>
+          <Text style={s.bold}>Quer negociar o preço?</Text>
+          <Text style={[s.muted, { marginTop: 2 }]}>Preço normal {money(normalFare)}. Ofereça um valor e o motorista aceita se quiser. Se ninguém aceitar, peça pelo preço normal.</Text>
+          <Chips value={offer ?? 0} onChange={(v) => setOffer(v || null)}
+            options={[[0, `Normal ${money(normalFare)}`],
+              ...[0.8, 0.9, 1.2].map((f) => { const v = Math.min(Math.floor(normalFare * (prices?.negotiate_max_percent ?? 150) / 100),
+                Math.max(Math.ceil(normalFare * (prices?.negotiate_min_percent ?? 70) / 100), Math.round(normalFare * f)));
+                return [v, money(v)]; }).filter(([v], i, a) => v !== normalFare && a.findIndex(([x]) => x === v) === i)]} />
+          {!!offer && <Text style={{ color: '#556B2F', fontWeight: '800' }}>Você oferece {money(offer)} · preço fechado, sem surpresa</Text>}
+        </View>}
         <Choice value={payment} onChange={setPayment} options={[['pix', 'Pix'], ['cash', 'Dinheiro']]} />
         <Text style={{ color: C.muted, fontSize: 12, textAlign: 'center', marginBottom: 2 }}>{parcel ? (pack.payer === 'sender' ? 'Pague ao motorista quando ele pegar o pacote.' : 'Quem recebe paga ao motorista na entrega. Combine antes com a pessoa.') : payment === 'cash' ? 'Pague diretamente ao motorista no destino.' : prices?.pix_direct === false ? 'O código Pix aparece aqui quando ele chegar.' : 'Pague diretamente ao motorista no destino. A chave Pix aparece aqui durante a viagem.'}</Text>
-        {payment === 'cash' && !!quote && <Chips value={change} onChange={setChange} options={[[0, 'Sem troco'], ...[20, 50, 100].filter((n) => n > quote[category].fare).map((n) => [n, `Troco p/ ${n}`])]} />}
+        {payment === 'cash' && !!quote && <Chips value={change} onChange={setChange} options={[[0, 'Sem troco'], ...[20, 50, 100].filter((n) => n > finalFare).map((n) => [n, `Troco p/ ${n}`])]} />}
         {parcel ? null : other ? <View style={s.card}>
           <View style={{ flexDirection: 'row', alignItems: 'center' }}><Text style={[s.bold, { flex: 1, marginBottom: 0 }]}>Quem vai na corrida?</Text><TouchableOpacity accessibilityLabel="A corrida é para mim" onPress={() => setOther(null)} style={{ padding: 4 }}><Icon name="close" color={C.muted} /></TouchableOpacity></View>
           <Input placeholder="Nome" maxLength={60} value={other.name} onChangeText={(name) => setOther({ ...other, name })} />
@@ -331,10 +374,10 @@ function NewRide({ userId, name, me, city, recents, favorites, target, center, s
       </ScrollView>
       {!!to && <View style={{ paddingHorizontal: 16, paddingTop: 4, paddingBottom: 8, borderTopWidth: 1, borderColor: C.edge }}>
         {error ? <><Text style={s.bold}>{error}</Text><Btn title="Calcular de novo" secondary onPress={() => setRetry((n) => n + 1)} /></>
-          : <><Btn title={busy ? 'Pedindo…' : quote ? `Pedir agora · ${money(quote[category].fare)}` : from ? 'Calculando…' : 'Escolha a partida'} disabled={busy || !quote} onPress={() => request()} />
+          : <><Btn title={busy ? 'Pedindo…' : quote ? `Pedir agora · ${money(finalFare)}` : from ? 'Calculando…' : 'Escolha a partida'} disabled={busy || !quote} onPress={() => request()} />
             {!parcel && <Btn title="Agendar para depois" secondary disabled={busy || !quote} onPress={() => setSched(true)} />}</>}
         {sched && !!quote && <Sheet title="Agendar corrida" onClose={() => setSched(false)}>
-          <Text style={s.muted}>Escolha o dia e a hora. Vamos chamar um motorista perto do horário, e você paga só na hora da corrida, {money(quote[category].fare)}.</Text>
+          <Text style={s.muted}>Escolha o dia e a hora. Vamos chamar um motorista perto do horário, e você paga só na hora da corrida, {money(finalFare)}.</Text>
           <Chips value={schedDay} onChange={setSchedDay} options={[[0, 'Hoje'], [1, 'Amanhã']]} />
           <Text style={[s.bold, { marginTop: 6 }]}>Hora</Text>
           <Chips value={schedHour} onChange={setSchedHour} options={Array.from({ length: 24 }, (_, h) => [h, `${String(h).padStart(2, '0')}h`])} />
@@ -372,6 +415,12 @@ function Favorites({ favorites, recents, me, onStar, onGo, onForget }) {
 
 function ActiveRide({ ride, reload, setMap }) {
   const [contact, setContact] = useState(null), [pix, setPix] = useState(null), [payment, setPayment] = useState(null), [direct, setDirect] = useState(null);
+  const [deliveryCode, setDeliveryCode] = useState(null), [packPhotos, setPackPhotos] = useState({});
+  useEffect(() => { if (ride.ride_deliveries) rpc('delivery_code', { p_ride: ride.id }).then(setDeliveryCode, () => {}); }, [ride.id]);
+  useEffect(() => { const e = ride.ride_deliveries; if (!e) return;
+    [['pickup', e.pickup_photo_path], ['delivery', e.delivery_photo_path]].forEach(([k, path]) => {
+      if (path && !packPhotos[k]) photoUrl(path).then((url) => setPackPhotos((x) => ({ ...x, [k]: url })), () => {}); });
+  }, [ride.ride_deliveries?.pickup_photo_path, ride.ride_deliveries?.delivery_photo_path]);
   const [photo, setPhoto] = useState(null), [moving, setMoving] = useState(false), [leaving, setLeaving] = useState(false);
   useEffect(() => { if (contact?.photo_path) photoUrl(contact.photo_path).then(setPhoto, () => {}); }, [contact?.photo_path]);
   const [, tick] = useState(0); useEffect(() => { const t = setInterval(() => tick((n) => n + 1), 1000); return () => clearInterval(t); }, []);
@@ -458,6 +507,7 @@ function ActiveRide({ ride, reload, setMap }) {
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
         <View style={{ flex: 1 }}>
           <Text style={[s.price, { marginVertical: 2 }]}>{pack && ride.status === 'in_progress' ? 'Entrega a caminho' : STATUS[ride.status]}</Text>
+          {ride.status === 'accepted' && <Text style={{ alignSelf: 'flex-start', color: '#fff', backgroundColor: '#556B2F', borderRadius: 999, paddingHorizontal: 12, paddingVertical: 4, fontWeight: '800', overflow: 'hidden', marginTop: 4 }}>{pack ? 'Entregador a caminho' : 'Motorista a caminho'}</Text>}
           {ride.status === 'accepted' && !!dist && <Text style={{ color: C.green, fontWeight: '800', fontSize: 16 }}>Chega em cerca de {minutesFor(away)} min · a {dist}</Text>}
           {ride.status === 'in_progress' && !!dist && <Text style={{ color: C.green, fontWeight: '800', fontSize: 16 }}>Faltam cerca de {minutesFor(away)} min · {dist}</Text>}
         </View>
@@ -476,7 +526,17 @@ function ActiveRide({ ride, reload, setMap }) {
       <View style={[s.card, { marginTop: 10 }]}>
         <Text style={s.bold}>{ride.origin_text.split(',')[0]} → {ride.destination_text.split(',')[0]}</Text>
         <Text style={[s.muted, { marginBottom: 0 }]}>{money(ride.estimated_fare)} · {ride.payment_method === 'pix' ? 'Pix' : ride.change_for ? `Dinheiro, troco para ${money(ride.change_for)}` : 'Dinheiro'}{ride.rider_name ? ` · para ${ride.rider_name}` : ''}</Text>
-        {!!pack && <Text style={{ color: C.white, marginTop: 6 }}>{pack.item}, para {pack.receiver_name}. {iPay ? 'Você paga na coleta.' : 'Quem recebe paga.'}</Text>}
+        {!!pack && <Text style={{ color: C.white, marginTop: 6 }}>{pack.item} ({{ small: 'pacote pequeno', medium: 'pacote médio', large: 'pacote grande' }[pack.size] || 'pacote'}), para {pack.receiver_name}. {iPay ? 'Você paga na coleta.' : 'Quem recebe paga.'}</Text>}
+      {!!pack && !!deliveryCode && <View style={[s.card, { borderColor: '#556B2F', borderWidth: 1.5, alignItems: 'center' }]}>
+        <Text style={{ color: C.muted, fontWeight: '700' }}>Código de confirmação da entrega</Text>
+        <Text style={{ color: '#556B2F', fontWeight: '900', fontSize: 38, letterSpacing: 6 }}>{deliveryCode}</Text>
+        <Text style={{ color: C.muted, textAlign: 'center' }}>Passe este código para {pack.receiver_name}. O motorista só entrega para quem falar o código certo.</Text>
+      </View>}
+      {!!pack && (!!packPhotos.pickup || !!packPhotos.delivery) && <View style={{ flexDirection: 'row', gap: 10, marginVertical: 6 }}>
+        {[['pickup', 'Foto na coleta'], ['delivery', 'Foto na entrega']].filter(([k]) => packPhotos[k]).map(([k, label]) => (
+          <View key={k} style={{ flex: 1 }}><Image source={{ uri: packPhotos[k] }} accessibilityLabel={label} style={{ width: '100%', height: 120, borderRadius: 16, backgroundColor: C.panel }} />
+            <Text style={{ color: C.muted, fontSize: 12, marginTop: 4, textAlign: 'center' }}>{label}</Text></View>))}
+      </View>}
       </View>
       {contact && <>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 8 }}>
@@ -485,7 +545,7 @@ function ActiveRide({ ride, reload, setMap }) {
         <QuickChat compact ride={ride} contact={contact} photo={photo} from="Mensagem do motorista" title="Avisar o motorista" onLast={setSaid} options={ride.status === 'in_progress' ? [] : ['Estou descendo', 'Estou na frente', 'Estou de camisa clara', 'Estou de camisa escura', 'Me espera 2 minutos', 'Não estou te achando']} />
         <View style={[s.card, { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }]}><Text style={{ color: C.white, flex: 1 }}>{contact.vehicle_model}</Text>
           <Text style={{ color: '#111', backgroundColor: '#fff', borderWidth: 1, borderColor: '#8a8a8a', borderRadius: 6, paddingHorizontal: 10, paddingVertical: 4, fontWeight: '900', fontSize: 18, letterSpacing: 1.5 }}>{contact.plate}</Text></View>
-        {ride.status !== 'in_progress' && <View style={[s.card, { flexDirection: 'row', alignItems: 'center', gap: 12, borderColor: C.green }]}><Text style={{ color: C.white, flex: 1 }}>{pack ? 'Confira a placa, entregue o pacote e fale este código ao motorista:' : 'Confira a placa e fale este código ao motorista para começar:'}</Text>
+        {ride.status !== 'in_progress' && <View style={[s.card, { flexDirection: 'row', alignItems: 'center', gap: 12, borderColor: C.green }]}><Text style={{ color: C.white, flex: 1 }}>{pack ? 'Confira a placa, entregue o pacote e fale este código ao motorista:' : 'Código de embarque: confira a placa e fale este código ao motorista para começar:'}</Text>
           <Text style={{ color: C.green, fontWeight: '900', fontSize: 30, letterSpacing: 3 }}>{rideCode(ride.id)}</Text></View>}
         <View style={s.row}><View style={{ flex: 1 }}><Btn title={pack ? 'Avisar quem recebe' : 'Compartilhar corrida'} secondary onPress={() => run(share)} /></View><View style={{ flex: 1 }}><Btn title="Ajuda" secondary onPress={() => run(help)} /></View></View>
         <TouchableOpacity accessibilityRole="button" onPress={() => Linking.openURL('tel:190')} style={{ flexDirection: 'row', gap: 10, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: C.danger, borderRadius: 16, paddingVertical: 11, marginVertical: 6 }}><Icon name="phone-alert" color={C.danger} /><Text style={{ color: C.white, fontWeight: '800' }}>Emergência: ligar 190</Text></TouchableOpacity>
