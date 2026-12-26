@@ -181,6 +181,7 @@ function NewRide({ userId, name, me, city, recents, favorites, target, center, s
   const normalFare = quote ? (parcel ? deliveryFare(quote[category].fare) : +Number(quote[category].fare).toFixed(2)) : null;
   const finalFare = offer ?? normalFare;
   const request = (whenDate) => run(async () => {
+    const when = whenDate instanceof Date ? whenDate : null; // toque no botão não é data
     const q = quote[category];
     if (parcel && pack.item.trim().length < 2) throw new Error('Diga o que vai ser entregue');
     if (parcel && (pack.name.trim().length < 2 || pack.phone.replace(/\D/g, '').length < 10)) throw new Error('Informe o nome e o telefone com DDD de quem vai receber');
@@ -188,14 +189,15 @@ function NewRide({ userId, name, me, city, recents, favorites, target, center, s
     try {
       const place = { p_origin_text: from.text, p_destination_text: to.text, p_payment_method: payment, p_pickup_lat: from.lat, p_pickup_lng: from.lng, p_dest_lat: to.lat, p_dest_lng: to.lng, p_expected_fare: normalFare };
       if (parcel) await rpc('request_delivery', { ...place, p_item: pack.item, p_receiver_name: pack.name, p_receiver_phone: pack.phone, p_payer: pack.payer, p_route_km: quote.km, p_change_for: payment === 'cash' && change ? change : null, p_size: pack.size, p_offer_fare: offer });
-      else if (whenDate) await rpc('schedule_ride', { ...place, p_category: category, p_scheduled_for: whenDate.toISOString(),
+      else if (when) await rpc('schedule_ride', { ...place, p_category: category, p_scheduled_for: when.toISOString(),
         p_route_km: quote.km, p_change_for: payment === 'cash' && change ? change : null, p_rider_name: other?.name || null, p_rider_phone: other?.phone || null, p_offer_fare: offer });
       else if (offer) await rpc('request_ride', { ...place, p_category: category, p_route_km: quote.km, p_change_for: payment === 'cash' && change ? change : null, p_rider_name: other?.name || null, p_rider_phone: other?.phone || null, p_offer_fare: offer });
       else await rpcPlus('request_ride', { ...place, p_category: category },
         { p_route_km: quote.km, p_change_for: payment === 'cash' && change ? change : null, p_rider_name: other?.name || null, p_rider_phone: other?.phone || null });
     } catch (e) { setRetry((n) => n + 1); throw e; }
     await AsyncStorage.removeItem(DRAFT).catch(() => {});
-    if (whenDate) { setSched(false); setTo(null); Alert.alert('Corrida agendada', `Sua corrida está marcada para ${scheduleText(whenDate)}. Vamos chamar um motorista perto do horário. Você paga só na hora da corrida.`); }
+    setFailed(false);
+    if (when) { setSched(false); setTo(null); Alert.alert('Corrida agendada', `Sua corrida está marcada para ${scheduleText(when)}. Vamos chamar um motorista perto do horário. Você paga só na hora da corrida.`); }
     await reload();
   });
   const cancelScheduled = (r) => Alert.alert('Cancelar agendamento?', `A corrida de ${scheduleText(r.scheduled_for)} será cancelada. Você não paga nada.`,
@@ -256,7 +258,7 @@ function NewRide({ userId, name, me, city, recents, favorites, target, center, s
       </TouchableOpacity>
       {failed && !!to && <View style={[s.card, { marginTop: 0, borderColor: C.danger }]}><Text style={[s.price, { fontSize: 19, marginVertical: 0 }]}>Nenhum motorista disponível</Text>
         <Text style={[s.muted, { marginBottom: 0 }]}>Ninguém aceitou em 1 minuto. Você não pagou nada. Tente novamente ou troque moto por carro.</Text>
-        <Btn title="Tentar novamente" disabled={busy || !quote} onPress={request} /></View>}
+        <Btn title="Tentar novamente" disabled={busy || !quote} onPress={() => request()} /></View>}
       {!to && <View style={{ flexDirection: 'row', gap: 8, marginBottom: 8 }}>
         {[['casa', 'home', 'Casa'], ['trab', 'briefcase', 'Trabalho']].map(([id, icon, label]) => { const p = spots[id]; return (
           <TouchableOpacity key={id} accessibilityRole="button" accessibilityLabel={p ? `Ir para ${label}` : `Cadastrar ${label}`} onPress={() => (p ? setTo(p) : setSearch(id))} onLongPress={() => setSearch(id)}

@@ -147,7 +147,13 @@ export function useAction() {
   const run = async (fn) => {
     if (running.current) return;
     running.current = true; setBusy(true);
-    try { await fn(); } catch (e) { Alert.alert('Não foi possível concluir', e.message); }
+    try { await fn(); } catch (e) {
+      const msg = String(e?.message || '');
+      // erro técnico não aparece para a pessoa: mensagem simples, em português
+      const friendly = /is not a function|TypeError|ReferenceError|Cannot read|Network request failed|Failed to fetch/i.test(msg)
+        ? 'Algo deu errado. Confira sua internet e tente de novo.' : msg || 'Algo deu errado. Tente de novo.';
+      Alert.alert('Não foi possível concluir', friendly);
+    }
     finally { running.current = false; setBusy(false); }
   };
   return [busy, run];
