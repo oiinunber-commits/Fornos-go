@@ -87,7 +87,7 @@ export async function startTracking() {
     foregroundService: {
       notificationTitle: 'AEL: você está online',
       notificationBody: 'Sua localização está sendo compartilhada para as corridas.',
-      notificationColor: '#e52332',
+      notificationColor: '#556B2F',
       killServiceOnDestroy: false,
     },
   });

@@ -1,10 +1,10 @@
 import React, { useEffect, useState } from 'react';
-import { Alert, BackHandler, Image, Linking, Modal, Platform, ScrollView, Text, TextInput, useWindowDimensions, View } from 'react-native';
+import { Alert, BackHandler, Linking, Modal, Platform, ScrollView, Text, TextInput, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { TouchableOpacity } from '../Toque';
 import { googleEnabled, rpc, signInWithGoogle, supabase } from '../lib/supabase';
 import { Birth, readBirth } from './Details';
-import { ART, Btn, C, Connecting, Icon, Input, s, useAction } from '../ui';
+import { Btn, C, Connecting, Icon, Input, Logo, s, useAction } from '../ui';
 
 const PT = {
   user_already_exists: 'Este e-mail já tem conta. Volte e toque em "Entrar".',
@@ -62,8 +62,13 @@ export default function Auth({ start = null, onBack }) {
   return (
     <ScrollView style={{ flex: 1, backgroundColor: C.bg }} keyboardShouldPersistTaps="handled">
       <Modal visible={wait} animationType="fade" statusBarTranslucent navigationBarTranslucent onRequestClose={() => {}}><Connecting /></Modal>
-      <Image source={ART.login} accessibilityLabel="AEL" resizeMode="cover" fadeDuration={0} style={{ width, height: tall, backgroundColor: C.light ? '#141417' : undefined }} />
-      <TouchableOpacity accessibilityRole="button" accessibilityLabel="Voltar" onPress={onBack} style={{ position: 'absolute', top: top + 8, left: 12, width: 44, height: 44, borderRadius: 22, backgroundColor: '#000a', alignItems: 'center', justifyContent: 'center' }}><Icon name="arrow-left" color="#fff" /></TouchableOpacity>
+      <View style={{ width, height: tall, backgroundColor: '#e9ecd9', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
+        <View style={{ position: 'absolute', top: -70, right: -50, width: 190, height: 190, borderRadius: 95, backgroundColor: '#dde3c6' }} />
+        <View style={{ position: 'absolute', bottom: -90, left: -60, width: 210, height: 210, borderRadius: 105, backgroundColor: '#f6f5ef' }} />
+        <Logo size={52} color="#33401d" />
+        <Text style={{ color: '#556B2F', fontSize: 15, fontWeight: '700', marginTop: 12 }}>Chegou, chamou, partiu.</Text>
+      </View>
+      <TouchableOpacity accessibilityRole="button" accessibilityLabel="Voltar" onPress={onBack} style={{ position: 'absolute', top: top + 8, left: 12, width: 44, height: 44, borderRadius: 22, backgroundColor: '#556B2F', alignItems: 'center', justifyContent: 'center' }}><Icon name="arrow-left" color="#fff" /></TouchableOpacity>
       <View style={{ width: '100%', maxWidth: 480, alignSelf: 'center', paddingHorizontal: 22, paddingBottom: bottom + 24, marginTop: C.light ? 14 : -8 }}>
       <Text style={{ color: C.white, fontSize: 26, fontWeight: '800', textAlign: 'center' }}>{signup ? (start === 'driver' ? 'Conta de motorista' : start === 'passenger' ? 'Conta de cliente' : 'Crie sua conta') : 'Entre na sua conta'}</Text>
       <Text style={{ color: C.muted, fontSize: 15, textAlign: 'center', marginTop: 4, marginBottom: 16 }}>{signup ? (start === 'driver' ? 'Primeiro crie a conta. Depois mande os dados da moto ou do carro.' : start === 'passenger' ? 'Para pedir moto, carro e entrega.' : 'Uma conta só, para pedir e para dirigir.') : 'Moto, carro e entrega na sua cidade.'}</Text>

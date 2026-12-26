@@ -10,19 +10,19 @@ import { rpc } from './lib/supabase';
 
 const ORIGIN = process.env.EXPO_PUBLIC_SUPABASE_URL || 'https://localhost'; // só identifica o app para o servidor do mapa
 
-const MOTO = '<svg viewBox="0 0 48 48" width="44" height="44"><ellipse cx="24" cy="26" rx="9" ry="19" fill="#0006"/><rect x="21" y="3" width="6" height="12" rx="3" fill="#111"/><rect x="21" y="34" width="6" height="12" rx="3" fill="#111"/><path d="M12 14q12-6 24 0l-1 3q-11-5-22 0z" fill="#ddd"/><rect x="18" y="12" width="12" height="26" rx="6" fill="#e52332"/><path d="M15 21q9-5 18 0l-2 11q-7 4-14 0z" fill="#2b2f33"/><circle cx="24" cy="23" r="6.5" fill="#fff" stroke="#e52332" stroke-width="2"/></svg>';
-const CAR = '<svg viewBox="0 0 48 48" width="48" height="48"><rect x="11" y="4" width="26" height="42" rx="10" fill="#0006"/><rect x="12" y="2" width="24" height="42" rx="9" fill="#e52332"/><path d="M15 14q9-5 18 0l-2 7H17z" fill="#1a2329"/><rect x="17" y="22" width="14" height="10" rx="2" fill="#c81c2a"/><path d="M17 33h14l1 5q-8 3-16 0z" fill="#1a2329"/><rect x="14" y="3" width="5" height="3" rx="1" fill="#ffe9a8"/><rect x="29" y="3" width="5" height="3" rx="1" fill="#ffe9a8"/></svg>';
+const MOTO = '<svg viewBox="0 0 48 48" width="44" height="44"><ellipse cx="24" cy="26" rx="9" ry="19" fill="#0006"/><rect x="21" y="3" width="6" height="12" rx="3" fill="#111"/><rect x="21" y="34" width="6" height="12" rx="3" fill="#111"/><path d="M12 14q12-6 24 0l-1 3q-11-5-22 0z" fill="#ddd"/><rect x="18" y="12" width="12" height="26" rx="6" fill="#556B2F"/><path d="M15 21q9-5 18 0l-2 11q-7 4-14 0z" fill="#2b2f33"/><circle cx="24" cy="23" r="6.5" fill="#fff" stroke="#556B2F" stroke-width="2"/></svg>';
+const CAR = '<svg viewBox="0 0 48 48" width="48" height="48"><rect x="11" y="4" width="26" height="42" rx="10" fill="#0006"/><rect x="12" y="2" width="24" height="42" rx="9" fill="#556B2F"/><path d="M15 14q9-5 18 0l-2 7H17z" fill="#1a2329"/><rect x="17" y="22" width="14" height="10" rx="2" fill="#3f4d24"/><path d="M17 33h14l1 5q-8 3-16 0z" fill="#1a2329"/><rect x="14" y="3" width="5" height="3" rx="1" fill="#ffe9a8"/><rect x="29" y="3" width="5" height="3" rx="1" fill="#ffe9a8"/></svg>';
 
 const page = () => `<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
-<style>${MAP_CSS} html,body,#m{height:100%;margin:0;background:#181d21;overflow:hidden}
-.me{width:20px;height:20px;border-radius:50%;background:#3d8bfd;border:4px solid #fff;box-shadow:0 0 0 16px #3d8bfd33,0 2px 6px #000a;box-sizing:border-box;width:26px;height:26px}
+<style>${MAP_CSS} html,body,#m{height:100%;margin:0;background:#f1efe4;overflow:hidden}
+.me{width:20px;height:20px;border-radius:50%;background:#556B2F;border:4px solid #fff;box-shadow:0 0 0 16px #556B2F33,0 2px 6px #000a;box-sizing:border-box;width:26px;height:26px}
 .pin{width:40px;height:54px}.pin b{position:absolute;left:0;top:0;width:40px;height:40px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);box-shadow:0 2px 8px #000a}
 .pin i{position:absolute;left:12px;top:12px;width:16px;height:16px;border-radius:50%;background:#fff}
-.a b{background:#25c982}.b b{background:#e52332}
-.v svg{display:block}.pulse::before{content:'';position:absolute;left:50%;bottom:0;width:26px;height:26px;margin:0 0 -13px -13px;border-radius:50%;background:#25c98266;animation:p 1.8s ease-out infinite}@keyframes p{from{transform:scale(.6);opacity:1}to{transform:scale(5);opacity:0}}.n{opacity:.95}
+.a b{background:#0b7a49}.b b{background:#556B2F}
+.v svg{display:block}.pulse::before{content:'';position:absolute;left:50%;bottom:0;width:26px;height:26px;margin:0 0 -13px -13px;border-radius:50%;background:#556B2F55;animation:p 1.8s ease-out infinite}@keyframes p{from{transform:scale(.6);opacity:1}to{transform:scale(5);opacity:0}}.n{opacity:.95}
 #pick{display:none;position:absolute;left:50%;margin-left:-20px;z-index:5;pointer-events:none}
-#m::after{content:'';position:absolute;left:0;right:0;top:0;height:130px;background:linear-gradient(#0a0a0bd9,#0a0a0b00);pointer-events:none}
-.maplibregl-ctrl-top-left{z-index:3}.maplibregl-ctrl-attrib{font-size:8px!important;opacity:.55;background:#0008!important;color:#ccc!important}.maplibregl-ctrl-attrib a{color:#ccc!important}.maplibregl-ctrl-attrib-button{filter:invert(1);background-color:transparent!important;transform:scale(.8)}.maplibregl-ctrl-top-left{top:var(--t,30px)!important}</style></head>
+#m::after{content:'';position:absolute;left:0;right:0;top:0;height:130px;background:linear-gradient(#f6f5efcc,#f6f5ef00);pointer-events:none}
+.maplibregl-ctrl-top-left{z-index:3}.maplibregl-ctrl-attrib{font-size:8px!important;opacity:.55;background:#f6f5efcc!important;color:#5f6656!important}.maplibregl-ctrl-attrib a{color:#5f6656!important}.maplibregl-ctrl-attrib-button{background-color:transparent!important;transform:scale(.8)}.maplibregl-ctrl-top-left{top:var(--t,30px)!important}</style></head>
 <body><div id="m"></div><div id="pick" class="pin b"><b></b><i></i></div><script>${MAP_JS}</script><script>
 var send=function(o){window.ReactNativeWebView.postMessage(JSON.stringify(o))},map,k={},near=[],nearId='',lineId='',sent='',last={},fitted='',free=false,pad={top:60,bottom:60,left:0,right:0};
 try{
@@ -68,8 +68,8 @@ function line(){if(!map.getStyle()||!map.getLayer)return;var c=last.picking?[]:l
  var s=map.getSource('rota');if(s){s.setData(g);lineId=id;return}if(c.length<2)return;
  var top=(map.getStyle().layers.find(function(l){return l.type==='symbol'})||{}).id,L={'line-cap':'round','line-join':'round'};
  map.addSource('rota',{type:'geojson',data:g});
- map.addLayer({id:'rota-b',type:'line',source:'rota',layout:L,paint:{'line-color':'#0b0d0f','line-width':10}},top);
- map.addLayer({id:'rota',type:'line',source:'rota',layout:L,paint:{'line-color':'#ff2d3a','line-width':5}},top);lineId=id}
+ map.addLayer({id:'rota-b',type:'line',source:'rota',layout:L,paint:{'line-color':'#f6f5ef','line-width':10}},top);
+ map.addLayer({id:'rota',type:'line',source:'rota',layout:L,paint:{'line-color':'#556B2F','line-width':5}},top);lineId=id}
 function draw(){try{line()}catch(e){map.once('idle',function(){try{line()}catch(e){}})}}
 window.recenter=function(){free=false;if(last.picking&&last.me)map.easeTo({center:ll(last.me),zoom:16.5});else fit()};
 var held=false;function hand(on){if(on!==held){held=on;send({t:'hand',on:on})}}
@@ -77,9 +77,9 @@ function center(){if(last.picking){var c=map.getCenter(),i=c.lat.toFixed(5)+c.ln
 // nomes dos lugares da cidade: pede só quando a pessoa chega perto e sai do pedaço já carregado
 var box=null,ask;function view(){clearTimeout(ask);ask=setTimeout(function(){if(map.getZoom()<14.6)return;var b=map.getBounds(),s=b.getSouth(),w=b.getWest(),n=b.getNorth(),e=b.getEast();
  if(box&&s>=box[0]&&w>=box[1]&&n<=box[2]&&e<=box[3])return;var y=Math.min((n-s)*.6,.02),x=Math.min((e-w)*.6,.02),q=[s-y,w-x,n+y,e+x];if(q[2]-q[0]<.12&&q[3]-q[1]<.12)send({t:'view',box:q})},250)}
-var KIND=[[/hospital|cl[ií]nica|farm[aá]cia|drogaria|sa[uú]de|odonto|dent|laborat|upa\b|ubs\b/i,'#ff9a9a'],[/escola|col[eé]gio|creche|eeem|emef|emei|faculdade|universidade|curso/i,'#a5e0aa'],[/restaurante|lanch|pizz|burg|sushi|bar\b|boteco|padaria|a[cç]a[ií]|sorvet|espet|churrasc|caf[eé]|comida|pastel/i,'#ffc27a'],[/academia|fitness|crossfit|muscula|gym/i,'#d9b3ff'],[/mercad|supermerc|loja|moda|material|atacad|shopping|store|variedades/i,'#9fd6ee']];
+var KIND=[[/hospital|cl[ií]nica|farm[aá]cia|drogaria|sa[uú]de|odonto|dent|laborat|upa\b|ubs\b/i,'#b03a3a'],[/escola|col[eé]gio|creche|eeem|emef|emei|faculdade|universidade|curso/i,'#3f7a34'],[/restaurante|lanch|pizz|burg|sushi|bar\b|boteco|padaria|a[cç]a[ií]|sorvet|espet|churrasc|caf[eé]|comida|pastel/i,'#9a6206'],[/academia|fitness|crossfit|muscula|gym/i,'#7a5aa0'],[/mercad|supermerc|loja|moda|material|atacad|shopping|store|variedades/i,'#2f6d8f']];
 window.places=function(q,list){var go=function(){var s=map.getSource('ours');if(!s)return;box=q;s.setData({type:'FeatureCollection',features:list.map(function(p){var k=KIND.find(function(z){return z[0].test(p[0])});
- return {type:'Feature',properties:{n:p[0],q:p[3],c:k?k[1]:'#c3ccd2'},geometry:{type:'Point',coordinates:[p[1],p[2]]}}})});
+ return {type:'Feature',properties:{n:p[0],q:p[3],c:k?k[1]:'#5f6656'},geometry:{type:'Point',coordinates:[p[1],p[2]]}}})});
  if(map.getLayer('poi'))map.setLayoutProperty('poi','visibility',list.length>20?'none':'visible')};try{go()}catch(e){map.once('idle',function(){try{go()}catch(e){}})}};
 if(map){map.on('load',draw);map.on('moveend',function(){center();view();hand(false)});map.on('dragstart',function(){free=true;hand(true)});map.on('zoomstart',function(e){if(e.originalEvent){free=true;hand(true)}});
 map.on('error',function(){});setTimeout(function(){var a=document.querySelector('.maplibregl-ctrl-attrib');if(a){a.classList.remove('maplibregl-compact-show');a.removeAttribute('open')}},5000);send({t:'ready'})}
@@ -126,8 +126,8 @@ export default function RideMap({ data, recenter, onCenter, onHand }) {
   };
   useEffect(() => { if (ready && recenter) web.current?.injectJavaScript('window.recenter();true'); }, [recenter]);
   return (
-    <View style={[StyleSheet.absoluteFill, { backgroundColor: '#181d21' }]}>
-      <WebView ref={web} originWhitelist={['*']} source={{ html, baseUrl: ORIGIN }} style={{ backgroundColor: '#181d21' }} overScrollMode="never"
+    <View style={[StyleSheet.absoluteFill, { backgroundColor: '#f1efe4' }]}>
+      <WebView ref={web} originWhitelist={['*']} source={{ html, baseUrl: ORIGIN }} style={{ backgroundColor: '#f1efe4' }} overScrollMode="never"
         onRenderProcessGone={() => { setReady(false); web.current?.reload(); }}
         onMessage={({ nativeEvent }) => {
           const m = JSON.parse(nativeEvent.data);
@@ -136,7 +136,7 @@ export default function RideMap({ data, recenter, onCenter, onHand }) {
           else if (m.t === 'hand') onHand?.(m.on);
         }}
         onShouldStartLoadWithRequest={(r) => r.url.startsWith(ORIGIN) || r.url.startsWith('about:') || r.url.startsWith('data:')} />
-      {fail && <Text style={{ position: 'absolute', top: 120, alignSelf: 'center', color: '#fff' }}>Este celular não conseguiu abrir o mapa.</Text>}
+      {fail && <Text style={{ position: 'absolute', top: 120, alignSelf: 'center', color: '#33401d' }}>Este celular não conseguiu abrir o mapa.</Text>}
     </View>
   );
 }
