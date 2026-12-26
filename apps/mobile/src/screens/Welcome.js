@@ -69,11 +69,6 @@ function Pagina1({ width, height, top, u, aoPular }) {
             style={{ color: MUSGO, fontSize: 14, fontWeight: '800', paddingVertical: 5 }}>Pular</Text>
         </View>
       </View>
-      <View style={{ width: '100%', marginTop: 10, overflow: 'hidden' }}>
-        <Image source={{ uri: WELCOME_STREET }} resizeMode="cover" accessibilityIgnoresInvertColors
-          accessibilityLabel="Rua de Paragominas com carro e moto da AEL"
-          style={{ width: '100%', height: fotoAltura }} />
-      </View>
 
       <View style={{ paddingHorizontal: 22 }}>
         <Text style={[titulo(u), { marginTop: 14 }]}>A AEL chegou para inovar <Text style={destaque}>Paragominas</Text></Text>
@@ -83,7 +78,7 @@ function Pagina1({ width, height, top, u, aoPular }) {
             <View key={nome} style={[cartao, { flex: 1, alignItems: 'center', paddingVertical: 9 * u, paddingHorizontal: 5, overflow: 'hidden' }]}>
               <Image source={{ uri: foto }} resizeMode="contain" accessibilityIgnoresInvertColors
                 accessibilityLabel={nome + ' da AEL'}
-                style={{ width: '100%', height: 62 * u, borderRadius: 13, backgroundColor: '#f3efe3' }} />
+                style={{ width: '100%', height: 110 * u, borderRadius: 13, backgroundColor: '#f3efe3' }} />
               <Text style={{ color: ESCURO, fontSize: 14, fontWeight: '900', marginTop: 5 }}>{nome}</Text>
               <Text style={{ color: SUAVE, fontSize: 10, lineHeight: 13, textAlign: 'center', marginTop: 2 }}>{detalhe}</Text>
             </View>
