@@ -3,6 +3,8 @@ import { Appearance } from 'react-native';
 
 /** Cores do app. Os objetos são sempre os mesmos: trocar o tema muda o conteúdo deles e a tela redesenha. */
 export const C = {};
+/** Fonte limpa do app: Roboto direto, sem seguir a fonte manuscrita do celular. */
+export const FONT = 'Roboto';
 export const s = {};
 /** Escolhas da pessoa neste celular. `city` vazia: usa o GPS. */
 export const prefs = { mode: 'light', city: null, sound: true };
@@ -25,18 +27,18 @@ function paint() {
   Object.assign(s, {
     container: { flex: 1, backgroundColor: C.bg },
     body: { padding: 18, paddingTop: 20, paddingBottom: 45 },
-    logo: { fontSize: 32, fontWeight: '900', color: C.white, marginBottom: 8 },
-    heading: { fontSize: 25, fontWeight: '800', color: C.white, marginTop: 24, marginBottom: 12 },
-    muted: { color: C.muted, marginBottom: 10 },
-    input: { backgroundColor: C.panel, borderColor: C.line, borderWidth: 1, borderRadius: 20, padding: 15, color: C.white, marginVertical: 7 },
+    logo: { fontFamily: FONT, fontSize: 32, fontWeight: '900', color: C.white, marginBottom: 8 },
+    heading: { fontFamily: FONT, fontSize: 25, fontWeight: '800', color: C.white, marginTop: 24, marginBottom: 12 },
+    muted: { fontFamily: FONT, color: C.muted, marginBottom: 10 },
+    input: { fontFamily: FONT, backgroundColor: C.panel, borderColor: C.line, borderWidth: 1, borderRadius: 20, padding: 15, color: C.white, marginVertical: 7 },
     btn: { backgroundColor: C.red, padding: 17, borderRadius: 999, alignItems: 'center', justifyContent: 'center', marginVertical: 6 },
     secondary: { backgroundColor: C.second, borderWidth: 1, borderColor: C.secondLine },
-    btnText: { color: C.on, fontWeight: '800' },
+    btnText: { fontFamily: FONT, color: C.on, fontWeight: '800' },
     row: { flexDirection: 'row', gap: 8 },
     card: { backgroundColor: C.panel, borderColor: C.line, borderWidth: 1, borderRadius: 24, padding: 16, marginVertical: 6 },
-    bold: { color: C.white, fontWeight: '700', marginBottom: 5 },
-    price: { fontSize: 24, fontWeight: '900', color: C.white, marginVertical: 12 },
-    note: { fontSize: 12, color: C.muted, lineHeight: 18, marginTop: 10 },
+    bold: { fontFamily: FONT, color: C.white, fontWeight: '700', marginBottom: 5 },
+    price: { fontFamily: FONT, fontSize: 24, fontWeight: '900', color: C.white, marginVertical: 12 },
+    note: { fontFamily: FONT, fontSize: 12, color: C.muted, lineHeight: 18, marginTop: 10 },
   });
   // avisos do sistema e teclado acompanham
   try { Appearance.setColorScheme?.(light ? 'light' : 'dark'); } catch { /* sem suporte */ }

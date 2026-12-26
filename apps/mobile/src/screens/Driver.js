@@ -15,7 +15,7 @@ import { Activity, Menu, QuickChat, Rate, Tabs } from './Shared';
 import Insurance from './Insurance';
 import Wallet from './Wallet';
 import { giveConsent, hasConsent, ignoreRide, silence, startTracking, stopTracking } from '../lib/tracking';
-import { ACTIVE, Btn, C, Choice, Icon, Input, keep, money, Page, PlaceRow, rideCode, s, scheduleText, useAction, usePolling } from '../ui';
+import { ACTIVE, Btn, C, Choice, FONT, Icon, Input, keep, money, Page, PlaceRow, rideCode, s, scheduleText, useAction, usePolling } from '../ui';
 
 const TABS = [['home', 'home-variant', 'Início'], ['money', 'chart-bar', 'Ganhos'], ['rides', 'clipboard-text-outline', 'Corridas'], ['menu', 'menu', 'Menu']];
 
@@ -118,7 +118,7 @@ function usePhoto(userId, reload) {
 function Photo({ driver, busy, pick }) {
   const [url, setUrl] = useState(null);
   useEffect(() => { if (driver.photo_path) photoUrl(driver.photo_path).then(setUrl, () => {}); }, [driver.photo_path]);
-  return <PlaceRow icon="camera" color={driver.photo_path ? C.white : C.amber} title={driver.photo_path ? 'Sua foto' : 'Falta sua foto'} detail={busy ? 'Enviando…' : driver.photo_path ? 'Toque para trocar' : 'O passageiro confere no embarque. Toque para enviar.'} onPress={busy ? undefined : pick}
+  return <PlaceRow icon="camera" color={C.ink} title={driver.photo_path ? 'Sua foto' : 'Falta sua foto'} detail={busy ? 'Enviando…' : driver.photo_path ? 'Toque para trocar' : 'O passageiro confere no embarque. Toque para enviar.'} onPress={busy ? undefined : pick}
     right={url && <Image source={{ uri: url }} style={{ width: 48, height: 48, borderRadius: 24 }} />} />;
 }
 
@@ -189,40 +189,48 @@ function Available({ userId, driver, reload, onWallet, lastDone, today }) {
   const ganhosHoje = today.reduce((a, r) => a + Number(r.driver_net), 0);
   const stat = (icon, label, value, onPress) => (
     <TouchableOpacity key={label} accessibilityRole={onPress ? 'button' : undefined} disabled={!onPress} onPress={onPress}
-      style={{ flex: 1, backgroundColor: C.circle, borderRadius: 20, paddingVertical: 12, paddingHorizontal: 10, alignItems: 'center' }}>
-      <Icon name={icon} size={20} color={C.ink} />
-      <Text numberOfLines={1} adjustsFontSizeToFit style={{ color: C.white, fontSize: 17, fontWeight: '900', marginTop: 4 }}>{value}</Text>
-      <Text numberOfLines={1} style={{ color: C.muted, fontSize: 12, marginTop: 1 }}>{label}</Text>
+      style={{ flex: 1, paddingVertical: 10, paddingHorizontal: 6, alignItems: 'center' }}>
+      <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: C.circle, alignItems: 'center', justifyContent: 'center' }}><Icon name={icon} size={20} color={C.ink} /></View>
+      <Text numberOfLines={1} adjustsFontSizeToFit style={{ color: C.white, fontFamily: FONT, fontSize: 17, fontWeight: '900', marginTop: 5 }}>{value}</Text>
+      <Text numberOfLines={1} style={{ color: C.muted, fontFamily: FONT, fontSize: 12, marginTop: 1 }}>{label}</Text>
     </TouchableOpacity>
   );
   return (
     <>
-      {/* Cartão flutuante sobre o mapa: ganhos, corridas e crédito de hoje */}
-      <View style={{ backgroundColor: C.panel, borderColor: C.line, borderWidth: 1, borderRadius: 28, padding: 16, marginBottom: 10, elevation: 8, shadowColor: '#33401d', shadowOpacity: 0.18, shadowRadius: 14, shadowOffset: { width: 0, height: 6 } }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-          <View style={{ width: 26, height: 26, borderRadius: 13, alignItems: 'center', justifyContent: 'center', backgroundColor: driver.is_online ? C.mine : C.circle }}><View style={{ width: 12, height: 12, borderRadius: 6, backgroundColor: driver.is_online ? '#556B2F' : C.idle }} /></View>
-          <Text numberOfLines={1} adjustsFontSizeToFit style={{ flex: 1, color: C.white, fontSize: 18, fontWeight: '800' }}>{driver.is_online ? 'Você está online' : 'Você está offline'}</Text>
-          {driver.is_online && <TouchableOpacity accessibilityRole="switch" accessibilityLabel="Ficar offline" accessibilityState={{ checked: true, disabled: busy }} disabled={busy} onPress={toggle}
-            style={{ flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: '#556B2F', borderRadius: 24, padding: 4, paddingLeft: 14, opacity: busy ? 0.5 : 1 }}>
-            <Text style={{ color: '#fff', fontWeight: '700' }}>Online</Text>
-            <View style={{ width: 54, height: 34, borderRadius: 17, backgroundColor: '#e6e9da', alignItems: 'flex-end', padding: 3 }}><View style={{ width: 28, height: 28, borderRadius: 14, backgroundColor: '#556B2F' }} /></View>
-          </TouchableOpacity>}
+      {/* Cartão flutuante sobre o mapa, igual à opção 2 aprovada */}
+      <View style={{ backgroundColor: C.panel, borderColor: C.line, borderWidth: 1, borderRadius: 28, padding: 18, marginBottom: 10, elevation: 8, shadowColor: '#33401d', shadowOpacity: 0.18, shadowRadius: 14, shadowOffset: { width: 0, height: 6 } }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: C.circle, borderRadius: 999, paddingVertical: 6, paddingHorizontal: 12 }}>
+            <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: driver.is_online ? '#556B2F' : C.idle }} />
+            <Text style={{ color: C.white, fontFamily: FONT, fontSize: 14, fontWeight: '800' }}>{driver.is_online ? 'Online' : 'Offline'}</Text>
+          </View>
+          <TouchableOpacity accessibilityRole="switch" accessibilityLabel={driver.is_online ? 'Ficar offline' : 'Ficar online'} accessibilityState={{ checked: !!driver.is_online, disabled: busy }} disabled={busy} onPress={toggle}
+            style={{ width: 58, height: 34, borderRadius: 17, backgroundColor: driver.is_online ? '#556B2F' : C.circle, borderWidth: 1, borderColor: C.secondLine, justifyContent: 'center', paddingHorizontal: 3, opacity: busy ? 0.5 : 1 }}>
+            <View style={{ width: 26, height: 26, borderRadius: 13, backgroundColor: driver.is_online ? '#f6f5ef' : '#556B2F', alignSelf: driver.is_online ? 'flex-end' : 'flex-start' }} />
+          </TouchableOpacity>
         </View>
-        <Text style={{ color: C.muted, marginTop: 14 }}>Ganhos de hoje</Text>
-        <Text numberOfLines={1} adjustsFontSizeToFit style={{ color: C.white, fontSize: 36, fontWeight: '900', lineHeight: 42 }}>{money(ganhosHoje)}</Text>
-        <View style={{ flexDirection: 'row', gap: 10, marginTop: 10 }}>
+        <Text style={{ color: C.muted, fontFamily: FONT, fontSize: 14, marginTop: 16 }}>Ganhos de hoje</Text>
+        <Text numberOfLines={1} adjustsFontSizeToFit style={{ color: C.light ? '#33401d' : '#e8edd9', fontFamily: FONT, fontSize: 40, fontWeight: '900', lineHeight: 46 }}>{money(ganhosHoje)}</Text>
+        <View style={{ flexDirection: 'row', marginTop: 8, borderTopWidth: 1, borderBottomWidth: 1, borderColor: C.edge }}>
           {stat('steering', today.length === 1 ? 'corrida hoje' : 'corridas hoje', String(today.length))}
+          <View style={{ width: 1, backgroundColor: C.edge, marginVertical: 12 }} />
           {stat('wallet', 'crédito', wallet ? money(wallet.balance) : '…', onWallet)}
+          <View style={{ width: 1, backgroundColor: C.edge, marginVertical: 12 }} />
           {stat(driver.vehicle_type === 'moto' ? 'motorbike' : 'car', driver.plate || 'veículo', driver.vehicle_type === 'moto' ? 'Moto' : 'Carro')}
         </View>
-        {!driver.is_online && <Btn big title="Ficar online" disabled={busy} onPress={toggle} />}
-        <Text style={[s.muted, { marginTop: 8, marginBottom: 0 }]}>{driver.is_online ? 'O celular toca quando aparecer uma corrida perto, mesmo com a tela apagada.' : 'Fique online para receber corridas.'}</Text>
+        {!driver.is_online && <TouchableOpacity accessibilityRole="button" disabled={busy} onPress={toggle}
+          style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, backgroundColor: '#556B2F', borderRadius: 999, paddingVertical: 17, marginTop: 14, opacity: busy ? 0.5 : 1 }}>
+          <View style={{ width: 28, height: 28, borderRadius: 14, backgroundColor: '#f6f5ef', alignItems: 'center', justifyContent: 'center' }}><Icon name="power" size={17} color="#556B2F" /></View>
+          <Text style={{ color: '#fff', fontFamily: FONT, fontSize: 18, fontWeight: '900' }}>Ficar online</Text>
+          <Icon name="arrow-right" size={20} color="#f6f5ef" />
+        </TouchableOpacity>}
+        <Text style={[s.muted, { marginTop: 10, marginBottom: 0 }]}>{driver.is_online ? 'Você está online. O celular toca quando aparecer uma corrida perto, mesmo com a tela apagada.' : 'Fique online para receber corridas.'}</Text>
       </View>
       {list.filter((r) => !ignored.includes(r.id)).map((r) => <Offer key={r.id} ride={r} busy={busy} onAccept={() => accept(r.id)} onIgnore={() => { setIgnored((x) => [...x, r.id]); ignoreRide(r.id); }} />)}
       {driver.is_online && !list.some((r) => !ignored.includes(r.id)) && <Text style={s.muted}>Nenhuma corrida no momento.</Text>}
       <View style={[s.card, { paddingVertical: 4 }]}>
-        {low && <PlaceRow icon="wallet" color={C.amber} title={Number(wallet.balance) >= Number(wallet.app_fee ?? 0.5) ? 'Crédito acabando' : 'Sem crédito'} detail={Number(wallet.balance) >= Number(wallet.app_fee ?? 0.5) ? `Seu crédito está acabando: cada corrida usa ${money(wallet.app_fee ?? 0.5)} dele. Toque para recarregar.` : 'Recarregue para receber corridas. Toque aqui.'} onPress={onWallet} />}
-        {pix?.direct && !pix.pix_key && <PlaceRow icon="cash-fast" color={C.amber} title="Falta sua chave Pix" detail="Sem ela você não recebe corridas em Pix. Toque para cadastrar." onPress={onWallet} />}
+        {low && <PlaceRow icon="wallet" color={C.ink} title={Number(wallet.balance) >= Number(wallet.app_fee ?? 0.5) ? 'Crédito acabando' : 'Sem crédito'} detail={Number(wallet.balance) >= Number(wallet.app_fee ?? 0.5) ? `Seu crédito está acabando: cada corrida usa ${money(wallet.app_fee ?? 0.5)} dele. Toque para recarregar.` : 'Recarregue para receber corridas. Toque aqui.'} onPress={onWallet} />}
+        {pix?.direct && !pix.pix_key && <PlaceRow icon="cash-fast" color={C.ink} title="Falta sua chave Pix" detail="Sem ela você não recebe corridas em Pix. Toque para cadastrar." onPress={onWallet} />}
         {!!toRate && <Rate by="driver" ride={toRate} onDone={() => setToRate(null)} />}
         {'photo_path' in driver && <Photo driver={driver} busy={sending} pick={pickPhoto} />}
         {'insurance_path' in driver && <Insurance userId={userId} driver={driver} reload={reload} />}

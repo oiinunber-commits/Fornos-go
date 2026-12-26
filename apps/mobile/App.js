@@ -20,8 +20,8 @@ import { Mode } from './src/screens/Shared';
 
 // Fonte limpa do Android (Roboto) em todo o app, mesmo se o celular da pessoa
 // estiver com uma fonte manuscrita configurada no sistema.
-Text.defaultProps = { ...(Text.defaultProps || {}), style: { fontFamily: 'sans-serif' } };
-TextInput.defaultProps = { ...(TextInput.defaultProps || {}), style: { fontFamily: 'sans-serif' } };
+Text.defaultProps = { ...(Text.defaultProps || {}), style: { fontFamily: 'Roboto' } };
+TextInput.defaultProps = { ...(TextInput.defaultProps || {}), style: { fontFamily: 'Roboto' } };
 
 function Root() {
   const { top } = useSafeAreaInsets();

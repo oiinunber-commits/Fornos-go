@@ -4,10 +4,10 @@ import { TouchableOpacity } from './Toque';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { StatusBar } from 'expo-status-bar';
-import { C, s } from './theme';
+import { C, FONT, s } from './theme';
 import { CAR_ART, DELIVERY_ART, MOTO_ART } from './categoryArt';
 
-export { C, s };
+export { C, FONT, s };
 /** "EVANDERSOM SILVA" vira "Evandersom". */
 export const firstName = (n) => { const w = (n || '').trim().split(/\s+/)[0]; return w && w.charAt(0).toUpperCase() + w.slice(1).toLowerCase(); };
 export const money = (n) => 'R$ ' + Number(n || 0).toFixed(2).replace('.', ',');
@@ -35,8 +35,8 @@ export function PlaceRow({ icon, title, detail, onPress, right, color = C.white 
     <TouchableOpacity accessibilityRole="button" onPress={onPress} disabled={!onPress} style={{ flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 12 }}>
       <View style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: C.circle, alignItems: 'center', justifyContent: 'center' }}><Icon name={icon} color={color} /></View>
       <View style={{ flex: 1 }}>
-        <Text numberOfLines={2} style={{ color: C.white, fontWeight: '700', fontSize: 16 }}>{title}</Text>
-        {!!detail && <Text numberOfLines={2} style={{ color: C.muted, marginTop: 2 }}>{detail}</Text>}
+        <Text numberOfLines={2} style={{ color: C.white, fontFamily: FONT, fontWeight: '700', fontSize: 16 }}>{title}</Text>
+        {!!detail && <Text numberOfLines={2} style={{ color: C.muted, fontFamily: FONT, marginTop: 2 }}>{detail}</Text>}
       </View>
       {right}
     </TouchableOpacity>
@@ -60,10 +60,10 @@ export function Logo({ size = 44, color, style }) {
     <View accessibilityLabel="AEL Carros e Motos" style={[{ alignItems: 'center', paddingHorizontal: 10 }, style]}>
       <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 4 }}>
         {['A', 'E', 'L'].map((letter, i) => (
-          <Text key={letter} allowFontScaling={false} style={{ color: ink, fontFamily: 'sans-serif', fontSize: size, fontWeight: '900', lineHeight: size + 6, marginLeft: i ? 3 : 0, paddingHorizontal: 1 }}>{letter}</Text>
+          <Text key={letter} allowFontScaling={false} style={{ color: ink, fontFamily: FONT, fontSize: size, fontWeight: '900', lineHeight: size + 6, marginLeft: i ? 3 : 0, paddingHorizontal: 1 }}>{letter}</Text>
         ))}
       </View>
-      <Text allowFontScaling={false} style={{ color: '#556B2F', fontFamily: 'sans-serif', fontSize: Math.max(11, size * 0.32), fontWeight: '800', letterSpacing: 3, paddingHorizontal: 6, textAlign: 'center' }}>CARROS & MOTOS</Text>
+      <Text allowFontScaling={false} style={{ color: '#556B2F', fontFamily: FONT, fontSize: Math.max(11, size * 0.32), fontWeight: '800', letterSpacing: 3, paddingHorizontal: 6, textAlign: 'center' }}>CARROS & MOTOS</Text>
     </View>
   );
 }

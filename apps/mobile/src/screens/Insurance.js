@@ -9,7 +9,7 @@ const br = (iso) => iso.split('-').reverse().join('/');
 /** Vale até o fim do dia escrito no comprovante. */
 export const expired = (iso) => new Date(`${iso}T23:59:59`) < new Date();
 /** Situação do seguro em uma linha, para o motorista e para o administrador. */
-export const insuranceState = (d) => (!d.insurance_path ? ['Falta o seguro de passageiros', C.amber] : expired(d.insurance_until) ? [`Seguro vencido em ${br(d.insurance_until)}`, C.danger] : [`Seguro ${d.insurance_company}, vale até ${br(d.insurance_until)}`, C.green]);
+export const insuranceState = (d) => (!d.insurance_path ? ['Falta o seguro de passageiros', C.ink] : expired(d.insurance_until) ? [`Seguro vencido em ${br(d.insurance_until)}`, C.danger] : [`Seguro ${d.insurance_company}, vale até ${br(d.insurance_until)}`, C.ink]);
 
 function until(text) {
   const [d, m, y] = text.split('/').map(Number), t = new Date(y, m - 1, d);
