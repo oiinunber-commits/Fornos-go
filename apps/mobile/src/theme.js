@@ -53,7 +53,7 @@ export function setPrefs(change) {
 }
 export async function loadPrefs() {
   const old = JSON.parse(await AsyncStorage.getItem(LAST).catch(() => null) || 'null');
-  if (old) { delete old.accent; Object.assign(prefs, old); // versões antigas guardavam uma cor
+  if (old) { delete old.accent; Object.assign(prefs, old); prefs.mode = 'light'; // mapa e telas claros, escolha do dono
     paint(); listeners.forEach((fn) => fn()); }
 }
 
