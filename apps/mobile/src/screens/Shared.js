@@ -2,7 +2,8 @@ import React, { createContext, useContext, useEffect, useState } from 'react';
 import { Alert, Image, Linking, Modal, ScrollView, Text, View } from 'react-native';
 import { TouchableOpacity } from '../Toque';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { deleteAccount, photoUrl, rpc, supabase } from '../lib/supabase';
+import { deleteAccount, photoUrl, rpc, supabase, uploadDocument } from '../lib/supabase';
+import { getPhoto, SELFIE } from '../lib/foto';
 import { nomeCerto, startOf } from '../lib/pontos';
 import Chat from './Chat';
 import { click } from '../lib/toque';
@@ -111,8 +112,28 @@ export function Menu({ profile, onProfile, onSignOut }) {
   const mode = useContext(Mode);
   const [edit, setEdit] = useState(false), [f, setF] = useState({ full_name: profile.full_name, phone: profile.phone || '' });
   const [support, setSupport] = useState(null), [busy, run] = useAction(), [settings, setSettings] = useState(false), [details, setDetails] = useState(false), [photo, setPhoto] = useState(null);
+  const [sendingPhoto, runPhoto] = useAction(), [driverPhoto, setDriverPhoto] = useState(false);
   const client = mode?.now === 'passenger';
-  useEffect(() => { if (client && !details) myDetails(profile.id).then((x) => x.photo_path && photoUrl(x.photo_path).then(setPhoto)).catch(() => {}); }, [details]);
+  // a foto do menu é a do cliente; no modo motorista, a foto que o passageiro vê
+  useEffect(() => {
+    if (details) return; let alive = true;
+    (async () => {
+      if (mode?.now === 'driver') {
+        const { data } = await supabase.from('drivers').select('photo_path').eq('user_id', profile.id).maybeSingle();
+        if (data) { if (alive) { setDriverPhoto(true); setPhoto(data.photo_path ? await photoUrl(data.photo_path) : null); } return; }
+      }
+      if (alive) setDriverPhoto(false);
+      const x = await myDetails(profile.id);
+      if (alive) setPhoto(x.photo_path ? await photoUrl(x.photo_path) : null);
+    })().catch(() => {});
+    return () => { alive = false; };
+  }, [details, mode?.now]);
+  const pickPhoto = () => runPhoto(async () => {
+    const file = await getPhoto(SELFIE); if (!file) return;
+    const path = await uploadDocument(profile.id, driverPhoto ? 'foto' : 'cliente', file);
+    await rpc(driverPhoto ? 'set_driver_photo' : 'set_client_photo', { p_path: path });
+    setPhoto(await photoUrl(path));
+  });
   useEffect(() => { supabase.from('platform_settings').select('support_whatsapp').single().then(({ data }) => setSupport(data?.support_whatsapp)); }, []);
   const erase = () => Alert.alert('Excluir sua conta?', 'Apagamos seu nome, telefone, e-mail, favoritos, mensagens e documentos. As corridas feitas ficam guardadas sem o seu nome. Não dá para desfazer.', [{ text: 'Voltar', style: 'cancel' },
     { text: 'Continuar', style: 'destructive', onPress: () => Alert.alert('Tem certeza?', 'A conta será excluída agora.', [{ text: 'Voltar', style: 'cancel' }, { text: 'Excluir minha conta', style: 'destructive', onPress: () => run(deleteAccount) }]) }]);
@@ -127,13 +148,17 @@ export function Menu({ profile, onProfile, onSignOut }) {
     <Page title={<View style={{ alignItems: 'flex-start', marginBottom: 6 }}><Logo size={34} /></View>} top={top}>
       <View style={[s.card, { borderRadius: 26, padding: 16, elevation: 2, shadowColor: '#33401d', shadowOpacity: 0.08, shadowRadius: 8, shadowOffset: { width: 0, height: 3 } }]}>
         <TouchableOpacity accessibilityRole="button" accessibilityLabel="Editar nome e telefone" onPress={() => setEdit(!edit)} style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
-          <View style={{ width: 84, height: 84, borderRadius: 42, borderWidth: 3, borderColor: C.ink, backgroundColor: C.tint, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>{photo ? <Image source={{ uri: photo }} accessibilityLabel="Sua foto" style={{ width: 84, height: 84 }} /> : <Text style={{ color: C.ink, fontSize: 34, fontWeight: '900' }}>{(profile.full_name || '?').trim().charAt(0).toUpperCase()}</Text>}</View>
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel={photo ? 'Trocar sua foto' : 'Colocar sua foto'} disabled={sendingPhoto} onPress={pickPhoto}>
+            <View style={{ width: 84, height: 84, borderRadius: 42, borderWidth: 3, borderColor: C.ink, backgroundColor: C.tint, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>{photo ? <Image source={{ uri: photo }} accessibilityLabel="Sua foto" style={{ width: 84, height: 84 }} /> : <Text style={{ color: C.ink, fontSize: 34, fontWeight: '900' }}>{(profile.full_name || '?').trim().charAt(0).toUpperCase()}</Text>}</View>
+            <View style={{ position: 'absolute', right: -2, bottom: -2, width: 30, height: 30, borderRadius: 15, borderWidth: 2, borderColor: C.panel, backgroundColor: C.red, alignItems: 'center', justifyContent: 'center' }}><Icon name="camera" size={16} color={C.on} /></View>
+          </TouchableOpacity>
           <View style={{ flex: 1 }}>
             <Text numberOfLines={2} style={{ color: C.white, fontSize: 22, fontWeight: '900' }}>{profile.full_name || 'Seu nome'}</Text>
             <View style={{ flexDirection: 'row', alignSelf: 'flex-start', alignItems: 'center', gap: 5, backgroundColor: C.chip, borderRadius: 999, paddingVertical: 3, paddingHorizontal: 10, marginTop: 5 }}>
               <Icon name="check-circle" size={15} color={C.ink} /><Text style={{ color: C.ink, fontSize: 13, fontWeight: '700' }}>{badge}</Text>
             </View>
             {!!(profile.phone || profile.email) && <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 7 }}><Icon name="phone" size={17} color={C.ink} /><Text numberOfLines={1} style={{ color: C.muted, fontSize: 15, flex: 1 }}>{profile.phone || profile.email}</Text></View>}
+            <Text style={{ color: C.muted, fontSize: 13, fontWeight: '700', marginTop: 5 }}>{sendingPhoto ? 'Enviando foto…' : 'Toque na foto para trocar'}</Text>
           </View>
           <View style={{ width: 38, height: 38, borderRadius: 19, backgroundColor: C.circle, alignItems: 'center', justifyContent: 'center' }}><Icon name={edit ? 'close' : 'pencil'} size={19} color={C.ink} /></View>
         </TouchableOpacity>
