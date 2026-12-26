@@ -1,4 +1,4 @@
-// Mapa escuro próprio do FORNOS GO sobre os dados do OpenStreetMap (esquema OpenMapTiles),
+// Mapa escuro próprio do AEL sobre os dados do OpenStreetMap (esquema OpenMapTiles),
 // servidos pelo OpenFreeMap: gratuito, sem chave e liberado para uso comercial.
 const T = 'https://tiles.openfreemap.org';
 const zoom = (...stops) => ['interpolate', ['exponential', 1.5], ['zoom'], ...stops];

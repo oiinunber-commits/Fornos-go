@@ -85,7 +85,7 @@ export async function startTracking() {
     timeInterval: 6000,
     distanceInterval: 0, // parado também precisa procurar corridas
     foregroundService: {
-      notificationTitle: 'FORNOS GO: você está online',
+      notificationTitle: 'AEL: você está online',
       notificationBody: 'Sua localização está sendo compartilhada para as corridas.',
       notificationColor: '#e52332',
       killServiceOnDestroy: false,

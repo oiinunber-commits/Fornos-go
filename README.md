@@ -1,6 +1,6 @@
-# FORNOS GO — base de produção
+# AEL — base de produção
 
-Monorepo inicial para a plataforma de mobilidade urbana FORNOS GO, com:
+Monorepo inicial para a plataforma de mobilidade urbana AEL, com:
 - `apps/mobile`: aplicativo Expo/React Native para passageiro e motorista.
 - `apps/admin`: painel administrativo web.
 - `supabase`: esquema PostgreSQL, políticas RLS e função de cálculo de tarifa.

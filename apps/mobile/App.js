@@ -72,7 +72,7 @@ function Root() {
     const { data } = await supabase.from('platform_settings').select('support_whatsapp').single();
     if (data?.support_whatsapp) Linking.openURL('https://wa.me/' + data.support_whatsapp);
   };
-  const logo = <Wide source={ART.logo} ratio={4.58} margin={18} accessibilityLabel="FORNOS GO" style={{ marginBottom: 8 }} />;
+  const logo = <Wide source={ART.logo} ratio={4.58} margin={18} accessibilityLabel="AEL" style={{ marginBottom: 8 }} />;
   if (opening || session === undefined || (session && !profile && !failed)) return <Connecting />;
   if (!session) return first ? <Welcome onChoose={choose} /> : <Auth start={start} onBack={() => setFirst(true)} />;
   if (failed) return <Page title={logo} top={top}><Text style={s.muted}>Sem conexão com o servidor.</Text><Btn title="Tentar de novo" onPress={load} /><Btn title="Sair" secondary onPress={signOut} /></Page>;

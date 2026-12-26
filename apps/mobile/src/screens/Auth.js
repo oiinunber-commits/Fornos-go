@@ -55,14 +55,14 @@ export default function Auth({ start = null, onBack }) {
 
   const ask = async () => {
     const { data } = await supabase.from('platform_settings').select('support_whatsapp').single();
-    Linking.openURL(`https://wa.me/${data?.support_whatsapp || '5591920008379'}?text=${encodeURIComponent('Esqueci a senha da minha conta no FORNOS GO. Meu e-mail é: ' + f.email.trim())}`);
+    Linking.openURL(`https://wa.me/${data?.support_whatsapp || '5591920008379'}?text=${encodeURIComponent('Esqueci a senha da minha conta no AEL. Meu e-mail é: ' + f.email.trim())}`);
   };
   // com o Google a pessoa entra na mesma conta, sem precisar da senha
   const forgot = () => (google ? Alert.alert('Entre pelo Google', 'Use o mesmo e-mail da sua conta e entre sem senha.', [{ text: 'Falar no WhatsApp', onPress: ask }, { text: 'Continuar com Google', onPress: () => run(() => online(signInWithGoogle)) }]) : ask());
   return (
     <ScrollView style={{ flex: 1, backgroundColor: C.bg }} keyboardShouldPersistTaps="handled">
       <Modal visible={wait} animationType="fade" statusBarTranslucent navigationBarTranslucent onRequestClose={() => {}}><Connecting /></Modal>
-      <Image source={ART.login} accessibilityLabel="FORNOS GO" resizeMode="cover" fadeDuration={0} style={{ width, height: tall, backgroundColor: C.light ? '#141417' : undefined }} />
+      <Image source={ART.login} accessibilityLabel="AEL" resizeMode="cover" fadeDuration={0} style={{ width, height: tall, backgroundColor: C.light ? '#141417' : undefined }} />
       <TouchableOpacity accessibilityRole="button" accessibilityLabel="Voltar" onPress={onBack} style={{ position: 'absolute', top: top + 8, left: 12, width: 44, height: 44, borderRadius: 22, backgroundColor: '#000a', alignItems: 'center', justifyContent: 'center' }}><Icon name="arrow-left" color="#fff" /></TouchableOpacity>
       <View style={{ width: '100%', maxWidth: 480, alignSelf: 'center', paddingHorizontal: 22, paddingBottom: bottom + 24, marginTop: C.light ? 14 : -8 }}>
       <Text style={{ color: C.white, fontSize: 26, fontWeight: '800', textAlign: 'center' }}>{signup ? (start === 'driver' ? 'Conta de motorista' : start === 'passenger' ? 'Conta de cliente' : 'Crie sua conta') : 'Entre na sua conta'}</Text>
