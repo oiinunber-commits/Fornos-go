@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { Alert, Image, Linking, Platform, Text, View } from 'react-native';
+import { Alert, Image, Linking, Platform, Text, TextInput, View } from 'react-native';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { rpc, savedSession, supabase } from './src/lib/supabase';
@@ -17,6 +17,11 @@ import Dialogs from './src/Dialog';
 import Welcome from './src/screens/Welcome';
 import Follow from './src/screens/Follow';
 import { Mode } from './src/screens/Shared';
+
+// Fonte limpa do Android (Roboto) em todo o app, mesmo se o celular da pessoa
+// estiver com uma fonte manuscrita configurada no sistema.
+Text.defaultProps = { ...(Text.defaultProps || {}), style: { fontFamily: 'sans-serif' } };
+TextInput.defaultProps = { ...(TextInput.defaultProps || {}), style: { fontFamily: 'sans-serif' } };
 
 function Root() {
   const { top } = useSafeAreaInsets();
