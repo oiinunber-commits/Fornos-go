@@ -25,7 +25,7 @@ export default function Driver({ userId, profile, onProfile, onSignOut }) {
   const load = async () => {
     const [d, r] = await Promise.all([
       supabase.from('drivers').select('*').eq('user_id', userId).maybeSingle(),
-      supabase.from('rides').select('*,ride_deliveries(*)').eq('driver_id', userId).order('created_at', { ascending: false }).limit(60)]);
+      supabase.from('rides').select('*,ride_deliveries(ride_id,item,receiver_name,receiver_phone,payer,size,code_confirmed,pickup_photo_path,delivery_photo_path)').eq('driver_id', userId).order('created_at', { ascending: false }).limit(60)]);
     if (d.error || r.error) throw d.error || r.error;
     setState(keep({ driver: d.data, rides: r.data }));
   };
@@ -53,7 +53,7 @@ export default function Driver({ userId, profile, onProfile, onSignOut }) {
   else home = (
     <MapScreen face={{ uri: face, name: profile.full_name, onPress: () => setTab('menu') }} map={{ ...(active ? map : {}), ...(here && { driver: here }), vehicle: driver.vehicle_type }}>
       {warning}
-      {active ? <Trip ride={active} name={profile.full_name} reload={load} setMap={setMap} /> : <Available today={state.rides.filter((r) => r.status === 'completed' && new Date(r.completed_at).toDateString() === new Date().toDateString())} lastDone={state.rides.find((r) => r.status === 'completed')?.id} userId={userId} driver={driver} reload={load} onWallet={() => setTab('money')} />}
+      {active ? <Trip ride={active} name={profile.full_name} userId={userId} reload={load} setMap={setMap} /> : <Available today={state.rides.filter((r) => r.status === 'completed' && new Date(r.completed_at).toDateString() === new Date().toDateString())} lastDone={state.rides.find((r) => r.status === 'completed')?.id} userId={userId} driver={driver} reload={load} onWallet={() => setTab('money')} />}
     </MapScreen>);
   return (
     <View style={{ flex: 1 }}>
@@ -140,7 +140,9 @@ function Offer({ ride: r, busy, onAccept, onIgnore }) {
           <View style={{ flex: 1, gap: 12 }}><Text numberOfLines={2} style={{ color: C.white, fontSize: 18, fontWeight: '800' }}>{nomeCerto(r.origin_text, startOf(r))}</Text><Text numberOfLines={2} style={{ color: C.white, fontSize: 18, fontWeight: '800' }}>{nomeCerto(r.destination_text, startOf(r))}</Text></View>
         </View>
         <View style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', borderTopWidth: 1, borderColor: C.edge, marginTop: 14, paddingTop: 12 }}>
-          <View><Text style={{ color: C.white, fontSize: 26, fontWeight: '900' }}>{money(r.estimated_fare)}</Text><Text style={{ color: C.muted }}>{r.payment_method === 'pix' ? 'Pix' : 'Dinheiro'}, viagem de {km(r.distance_km)}{r.app_fee != null ? ` · você recebe ${money(Number(r.estimated_fare) - Number(r.app_fee) - Number(r.debt_fee || 0))}` : ''}</Text></View>
+          <View><Text style={{ color: C.white, fontSize: 26, fontWeight: '900' }}>{money(r.estimated_fare)}</Text><Text style={{ color: C.muted }}>{r.payment_method === 'pix' ? 'Pix' : 'Dinheiro'}, viagem de {km(r.distance_km)}{r.app_fee != null ? ` · você recebe ${money(Number(r.estimated_fare) - Number(r.app_fee) - Number(r.debt_fee || 0))}` : ''}</Text>
+            {r.normal_fare != null && Number(r.normal_fare) !== Number(r.estimated_fare) && <Text style={{ color: '#556B2F', fontWeight: '800', marginTop: 2 }}>Preço negociado · normal seria {money(r.normal_fare)}</Text>}
+            {pack && r.delivery_size && <Text style={{ color: C.muted, marginTop: 2 }}>Pacote {{ small: 'pequeno', medium: 'médio', large: 'grande' }[r.delivery_size]}</Text>}</View>
           {r.km_to_pickup != null && <View style={{ alignItems: 'flex-end' }}><Text style={{ color: C.white, fontSize: 18, fontWeight: '800' }}>{minutesFor(Number(r.km_to_pickup))} min</Text><Text style={{ color: C.muted }}>a {km(r.km_to_pickup)} de você</Text></View>}
         </View>
       </View>
@@ -218,9 +220,9 @@ function Available({ userId, driver, reload, onWallet, lastDone, today }) {
 
 const STATUS_DRIVER = { accepted: 'Busque o passageiro', arrived: 'Aguardando embarque', in_progress: 'Em viagem' };
 const NEXT = { accepted: ['arrived', 'Cheguei ao local'], arrived: ['in_progress', 'Iniciar viagem'], in_progress: ['completed', 'Finalizar corrida'] };
-function Trip({ ride, name, reload, setMap }) {
+function Trip({ ride, name, userId, reload, setMap }) {
   const [c, setC] = useState(null), [direct, setDirect] = useState(false), [key, setKey] = useState(null);
-  const [code, setCode] = useState('');
+  const [code, setCode] = useState(''), [deliveryCode, setDeliveryCode] = useState('');
   const [busy, run] = useAction();
   usePolling(async () => { setC((await rpc('ride_contact', { p_ride: ride.id }))[0] || null); const [px] = await rpc('my_pix'); setDirect(!!px?.direct); setKey(px?.pix_key || null); }, 5000);
   const [face, setFace] = useState(null);
@@ -233,6 +235,11 @@ function Trip({ ride, name, reload, setMap }) {
   const finish = () => Alert.alert(`Você recebeu ${money(ride.estimated_fare)}?`, cash ? 'Confira o dinheiro antes de encerrar.' : 'Olhe no app do seu banco se o dinheiro caiu. Comprovante pode ser falso, e Pix agendado ainda não é pagamento.', [
     { text: 'Não recebi', onPress: () => Alert.alert('Não encerre ainda', 'Peça o pagamento a quem combinou de pagar. Se ele não pagar, fale com o suporte em Menu e informe a corrida.') }, { text: 'Recebi', onPress: go }]);
   const advance = () => { // o código garante que é o passageiro certo
+    if (pack && ride.status === 'in_progress' && !pack.code_confirmed) {
+      if (deliveryCode.length !== 4) return Alert.alert('Falta o código da entrega', 'Peça os 4 números a quem recebeu o pacote e digite aqui para finalizar.');
+      return run(async () => { await rpc('confirm_delivery', { p_ride: ride.id, p_code: deliveryCode }); await reload();
+        Alert.alert('Código confirmado', 'Agora é só finalizar a entrega.'); });
+    }
     if (byHand && ride.status === 'in_progress') return finish();
     if (ride.status !== 'arrived' || code === rideCode(ride.id)) return start();
     Alert.alert(code ? 'Código errado' : 'Falta o código', 'Peça ao passageiro os 4 números que aparecem no app dele.', [{ text: 'Voltar' }, { text: 'Ele está sem o código', onPress: () => Alert.alert(`É ${c?.name || 'o passageiro'}?`, 'Confirme o nome da pessoa antes de começar.', [{ text: 'Não' }, { text: 'Sim, é a pessoa', onPress: start }]) }]);
@@ -252,10 +259,20 @@ function Trip({ ride, name, reload, setMap }) {
       {Number(ride.debt_fee) > 0 && <Text style={{ color: C.amber, marginBottom: 8 }}>O valor inclui {money(ride.debt_fee)} de uma taxa de cancelamento antiga. Você recebe do passageiro, e esses {money(ride.debt_fee)} saem do seu crédito para o outro motorista.</Text>}
       {!!pack && <View style={[s.card, { borderColor: C.ink }]}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}><Icon name="package-variant-closed" color={C.ink} /><Text style={[s.bold, { flex: 1, marginBottom: 0, fontSize: 16 }]}>{pack.item}</Text></View>
-        <Text style={{ color: C.white, marginTop: 8 }}>Entregar para {pack.receiver_name}</Text>
+        <Text style={{ color: C.white, marginTop: 8 }}>Entregar para {pack.receiver_name} · pacote {{ small: 'pequeno', medium: 'médio', large: 'grande' }[pack.size] || 'pequeno'}</Text>
         <Text style={{ color: C.amber, fontWeight: '700', marginTop: 4 }}>{early ? 'Quem envia paga: receba ao pegar o pacote.' : 'Quem recebe paga: cobre na entrega.'}</Text>
         {ride.status === 'accepted' ? null : <Btn title="Ligar para quem recebe" secondary onPress={() => Linking.openURL('tel:' + pack.receiver_phone)} />}
         <Text style={[s.note, { marginTop: 4 }]}>Confira o que está levando. Se não for permitido ou não couber, não leve.</Text>
+        {ride.status !== 'accepted' && <Btn title={pack.pickup_photo_path ? 'Foto da coleta enviada ✓' : 'Tirar foto do pacote na coleta'} secondary disabled={busy}
+          onPress={() => run(async () => { const file = await getPhoto({ title: 'Foto do pacote', text: 'Mostre o pacote na coleta. Quem enviou vê a foto no app.' }); if (!file) return;
+            await rpc('set_delivery_photo', { p_ride: ride.id, p_kind: 'pickup', p_path: await uploadDocument(userId, 'pacote', file) }); await reload(); })} />}
+        {ride.status === 'in_progress' && <Btn title={pack.delivery_photo_path ? 'Foto da entrega enviada ✓' : 'Tirar foto na entrega'} secondary disabled={busy}
+          onPress={() => run(async () => { const file = await getPhoto({ title: 'Foto da entrega', text: 'Mostre o pacote entregue. Quem enviou vê a foto no app.' }); if (!file) return;
+            await rpc('set_delivery_photo', { p_ride: ride.id, p_kind: 'delivery', p_path: await uploadDocument(userId, 'pacote', file) }); await reload(); })} />}
+        {ride.status === 'in_progress' && (pack.code_confirmed
+          ? <Text style={{ color: C.green, fontWeight: '800', marginTop: 8 }}>Código de entrega confirmado ✓</Text>
+          : <><Text style={[s.bold, { marginTop: 10 }]}>Código de quem recebeu</Text>
+            <Input placeholder="4 números que a pessoa falar" keyboardType="number-pad" maxLength={4} value={deliveryCode} onChangeText={setDeliveryCode} /></>)}
       </View>}
       {c && <>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 4 }}>{!!face && <Image source={{ uri: face }} accessibilityLabel="Foto do passageiro" style={{ width: 60, height: 60, borderRadius: 30, backgroundColor: C.panel }} />}<Text style={[s.bold, { flex: 1 }]}>{c.name}</Text></View>
