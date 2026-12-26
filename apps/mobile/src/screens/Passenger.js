@@ -337,7 +337,7 @@ function NewRide({ userId, name, face, onFace, onBell, me, city, recents, favori
         {!!to && <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 2, marginBottom: 8 }}><Text style={{ color: C.white, fontSize: 24, fontWeight: '900' }}>Escolha como quer ir</Text><Text style={{ color: '#556B2F', fontSize: 18, fontWeight: '900', letterSpacing: 1 }}>AEL</Text></View>}
         {[['moto', 'Moto', to ? 'Motoboy · 1 pessoa' : 'Rápido e econômico'], ['car', 'Carro', to ? 'Carro moderno · até 4 pessoas' : 'Conforto pra você'], ['delivery', 'Entrega', to ? 'Motoboy entregando pacote' : 'Seus pedidos aqui']].map(([v, label, seats]) => { const on = category === v; return (
           <TouchableOpacity key={v} accessibilityRole="button" accessibilityState={{ selected: on }} onPress={() => setCategory(v)}
-            style={[{ backgroundColor: to && on ? '#33401d' : '#fffdf6', borderRadius: 24, borderWidth: 2, borderColor: on ? '#556B2F' : '#e8e6d8' }, to ? { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10, paddingHorizontal: 12 } : { flex: 1, flexBasis: 0, minWidth: 0, paddingVertical: 10, paddingHorizontal: 8, elevation: 2 }]}>
+            style={[{ backgroundColor: on ? (to ? '#33401d' : '#556B2F') : '#fffdf6', borderRadius: 24, borderWidth: 2, borderColor: on ? '#556B2F' : '#e8e6d8' }, to ? { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10, paddingHorizontal: 12 } : { flex: 1, flexBasis: 0, minWidth: 0, paddingVertical: 10, paddingHorizontal: 8, elevation: 2 }]}>
             {!!to && <CategoryIcon kind={v} size={64} selected={on} wide />}
             {to ? <>
               <View style={{ flex: 1, minWidth: 0 }}>
@@ -351,18 +351,15 @@ function NewRide({ userId, name, face, onFace, onBell, me, city, recents, favori
                 <View style={{ width: 26, height: 26, borderRadius: 13, borderWidth: 2, borderColor: on ? '#e8edd9' : C.edge, backgroundColor: on ? '#e8edd9' : 'transparent', alignItems: 'center', justifyContent: 'center' }}>{on && <Icon name="check-bold" size={15} color="#33401d" />}</View>
               </View>
             </> : <>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-                <Text numberOfLines={1} adjustsFontSizeToFit style={{ color: '#2f3d1c', fontFamily: FONT, fontWeight: '900', fontSize: 17 }}>{label}</Text>
-                <Icon name={v === 'car' ? 'car' : v === 'delivery' ? 'package-variant-closed' : 'motorbike'} size={16} color="#556B2F" />
+              <View style={{ height: 92, borderRadius: 16, backgroundColor: '#f3efe3', overflow: 'hidden' }}>
+                <Image source={{ uri: v === 'car' ? HOME_CARRO : v === 'delivery' ? HOME_ENTREGA : HOME_MOTO }} resizeMode="contain" accessibilityIgnoresInvertColors
+                  accessibilityLabel={v === 'car' ? 'Foto de motorista ao lado do carro verde musgo' : v === 'delivery' ? 'Foto de entregador entregando pacote ao lado da moto' : 'Foto de motoboy de capacete na moto verde musgo'} style={{ width: '100%', height: '100%' }} />
               </View>
-              <Text numberOfLines={1} adjustsFontSizeToFit style={{ color: '#6b7258', fontFamily: FONT, fontSize: 10.5, marginTop: 1 }}>{seats}</Text>
-              <View style={{ height: 118, borderRadius: 16, backgroundColor: '#f3efe3', overflow: 'hidden', alignItems: 'center', justifyContent: 'center', marginTop: 7 }}>
-                <Image source={{ uri: v === 'car' ? HOME_CARRO : v === 'delivery' ? HOME_ENTREGA : HOME_MOTO }} resizeMode="cover" accessibilityIgnoresInvertColors
-                  accessibilityLabel={v === 'car' ? 'Mulher de roupa branca ao lado do carro verde musgo' : v === 'delivery' ? 'Entregador de verde com bau ao lado da moto' : 'Homem de preto com capacete ao lado da moto'} style={{ width: '100%', height: '100%' }} />
-              </View>
-              {on && <View style={{ position: 'absolute', top: 7, right: 7, width: 22, height: 22, borderRadius: 11, backgroundColor: '#556B2F', alignItems: 'center', justifyContent: 'center' }}><Icon name="check-bold" size={14} color="#f6f5ef" /></View>}
-              <Text numberOfLines={1} adjustsFontSizeToFit style={{ color: '#2f3d1c', fontFamily: FONT, fontSize: 21, fontWeight: '900', marginTop: 7 }}>{prices ? money(v === 'delivery' ? Math.max(Number(prices.moto_base) - Number(prices.delivery_discount ?? 1.9), Number(prices.delivery_min_fare ?? 4.5)) : prices[(v === 'car' ? 'car' : 'moto') + '_base']) : ' '}</Text>
-              <Text numberOfLines={1} adjustsFontSizeToFit style={{ color: '#6b7258', fontFamily: FONT, fontSize: 10.5, marginTop: 1 }}>{eta[v] ? `~ ${eta[v]} min perto de você` : near(v)}</Text>
+              {on && <View style={{ position: 'absolute', top: 16, right: 14, width: 22, height: 22, borderRadius: 11, backgroundColor: '#556B2F', borderWidth: 1.5, borderColor: '#f6f5ef', alignItems: 'center', justifyContent: 'center' }}><Icon name="check-bold" size={14} color="#f6f5ef" /></View>}
+              <Text numberOfLines={1} adjustsFontSizeToFit style={{ color: on ? '#f6f5ef' : '#2f3d1c', fontFamily: FONT, fontWeight: '900', fontSize: 18, marginTop: 8 }}>{label}</Text>
+              <Text numberOfLines={1} style={{ color: on ? '#e8edd9' : '#6b7258', fontFamily: FONT, fontSize: 12, marginTop: 1 }}>a partir de</Text>
+              <Text numberOfLines={1} adjustsFontSizeToFit style={{ color: on ? '#f6f5ef' : '#2f3d1c', fontFamily: FONT, fontSize: 21, fontWeight: '900' }}>{prices ? money(v === 'delivery' ? Math.max(Number(prices.moto_base) - Number(prices.delivery_discount ?? 1.9), Number(prices.delivery_min_fare ?? 4.5)) : prices[(v === 'car' ? 'car' : 'moto') + '_base']) : ' '}</Text>
+              <Text numberOfLines={1} adjustsFontSizeToFit style={{ color: on ? '#e8edd9' : '#6b7258', fontFamily: FONT, fontSize: 10.5, marginTop: 1 }}>{eta[v] ? `~ ${eta[v]} min perto de você` : near(v)}</Text>
             </>}
           </TouchableOpacity>); })}
       </View>
