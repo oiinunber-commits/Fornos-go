@@ -50,7 +50,7 @@ export default function Passenger({ userId, profile, onProfile, onSignOut }) {
   // sem internet ao abrir: mostra a última situação conhecida
   useEffect(() => { AsyncStorage.getItem('corridas-' + userId).then((v) => v && setRides((r) => r || JSON.parse(v))).catch(() => {}); }, []);
   useEffect(() => { if (rides) AsyncStorage.setItem('corridas-' + userId, JSON.stringify(rides.slice(0, 8))).catch(() => {}); AsyncStorage.getAllKeys().then((k) => AsyncStorage.multiRemove(k.filter((x) => x.startsWith('contato-') && !rides.some((r) => ACTIVE.includes(r.status) && x === 'contato-' + r.id)))).catch(() => {}); }, [rides]);
-  usePolling(load, 4000);
+  usePolling(load, 8000);
   const [face, setFace] = useState(null);
   useEffect(() => { if (tab === 'home') myDetails(userId).then((x) => x.photo_path && photoUrl(x.photo_path).then(setFace)).catch(() => {}); }, [tab]);
   // uma vez só, com o app parado: convida a pôr foto, endereço e contato de emergência
@@ -137,7 +137,7 @@ function NewRide({ userId, name, face, onFace, onBell, me, city, recents, favori
     describe(here).then((text) => alive && setFrom((f) => f || { ...here, text }));
     return () => { alive = false; };
   }, [!!here, !!from]);
-  usePolling(async () => { const p = from || here || city; if (p) setNearby(keep(await rpc('nearby_drivers', { p_lat: p.lat, p_lng: p.lng }))); }, 10000);
+  usePolling(async () => { const p = from || here || city; if (p) setNearby(keep(await rpc('nearby_drivers', { p_lat: p.lat, p_lng: p.lng }))); }, 15000);
 
   useEffect(() => {
     setMap(picking ? { picking: true, center: pair(picking === 'from' ? from || here || city : to || from || here || city) }
