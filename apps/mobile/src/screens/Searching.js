@@ -1,6 +1,6 @@
 import React, { useEffect, useRef } from 'react';
-import { Animated, Easing, Image, Platform, Text, View } from 'react-native';
-import { ART, C, Icon, money } from '../ui';
+import { Animated, Easing, Platform, Text, View } from 'react-native';
+import { C, CategoryIcon, Icon, money } from '../ui';
 
 const TOTAL = 60;
 /** Procurando motorista: o veículo corre na pista e a barra mostra quanto falta. */
@@ -14,8 +14,7 @@ export default function Searching({ ride, near, waited, arrive, onCancel }) {
       <View style={{ height: 92, overflow: 'hidden', marginHorizontal: -16, marginTop: -4, justifyContent: 'flex-end' }}>
         <View style={{ height: 3, backgroundColor: C.secondLine, marginHorizontal: 16, borderRadius: 2 }} />
         <Animated.View style={{ position: 'absolute', bottom: 1, left: '50%', marginLeft: -70, transform: [{ translateX: go.interpolate({ inputRange: [0, 1], outputRange: ride.category === 'car' ? [260, -260] : [-260, 260] }) }] }}>
-          {/* na imagem, a moto olha para a direita e o carro para a esquerda: cada um anda para o seu lado */}
-          <Image source={ART[ride.category === 'car' ? 'car' : 'moto']} resizeMode="contain" style={{ width: 140, height: 80 }} />
+          <CategoryIcon kind={pack ? 'delivery' : ride.category === 'car' ? 'car' : 'moto'} size={76} />
         </Animated.View>
       </View>
       <Text style={{ color: C.white, fontSize: 24, fontWeight: '900', textAlign: 'center', marginTop: 14 }}>{pack ? 'Procurando entregador' : 'Procurando motorista'}</Text>

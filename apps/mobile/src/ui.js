@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Alert, Animated, Easing, Image, KeyboardAvoidingView, Modal, PanResponder, Platform, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
+import { Alert, Animated, Easing, KeyboardAvoidingView, Modal, PanResponder, Platform, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { TouchableOpacity } from './Toque';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
@@ -7,8 +7,6 @@ import { StatusBar } from 'expo-status-bar';
 import { C, s } from './theme';
 
 export { C, s };
-const LOGOS = [require('../assets/logo.png'), require('../assets/logo-claro.png')];
-export const ART = { moto: require('../assets/moto.png'), car: require('../assets/carro.png'), delivery: require('../assets/pacote.png'), opening: require('../assets/abertura.jpg'), login: require('../assets/login.webp'), person: require('../assets/passageira.webp'), rider: require('../assets/motociclista.webp'), get logoDark() { return LOGOS[0]; }, get logo() { return C.light ? LOGOS[1] : LOGOS[0]; }, night: require('../assets/noite.png'), sign: require('../assets/letreiro.png'), start: require('../assets/fundo-inicio.webp') };
 /** "EVANDERSOM SILVA" vira "Evandersom". */
 export const firstName = (n) => { const w = (n || '').trim().split(/\s+/)[0]; return w && w.charAt(0).toUpperCase() + w.slice(1).toLowerCase(); };
 export const money = (n) => 'R$ ' + Number(n || 0).toFixed(2).replace('.', ',');
@@ -45,7 +43,6 @@ export function Page({ title, children, top }) {
     </ScrollView>
   );
 }
-/** Imagem na largura da tela. Medida em números: com largura em %, o Android usa o tamanho original do arquivo. */
 /** Logo da AEL só com o nome, sem desenho. */
 export function Logo({ size = 44, color, style }) {
   return (
@@ -55,25 +52,32 @@ export function Logo({ size = 44, color, style }) {
     </View>
   );
 }
-export function Wide({ source, ratio, margin = 0, style, ...rest }) {
-  const w = Math.min(useWindowDimensions().width - margin * 2, 480);
-  return <Image source={source} resizeMode="contain" {...rest} style={[style, { width: w, height: w / ratio, alignSelf: 'center' }]} />;
+/** Ícone de moto, carro ou entrega em círculo musgo/bege (sem imagem da marca antiga). */
+export function CategoryIcon({ kind, size = 64, selected, style }) {
+  const icon = kind === 'car' ? 'car' : kind === 'delivery' ? 'package-variant-closed' : 'motorbike';
+  return (
+    <View style={[{ width: size, height: size, borderRadius: size / 2, backgroundColor: selected ? '#f6f5ef' : '#e6e9da', alignItems: 'center', justifyContent: 'center' }, style]}>
+      <Icon name={icon} size={Math.round(size * 0.55)} color="#556B2F" />
+    </View>
+  );
 }
 /** Tela de abertura e de entrada. */
 export function Connecting() {
   const [slow, setSlow] = useState(false);
   useEffect(() => { const t = setTimeout(() => setSlow(true), 8000); return () => clearTimeout(t); }, []);
-  const turn = useRef(new Animated.Value(0)).current, { height } = useWindowDimensions();
+  const turn = useRef(new Animated.Value(0)).current;
   useEffect(() => { const spin = Animated.loop(Animated.timing(turn, { toValue: 1, duration: 1000, easing: Easing.linear, useNativeDriver: Platform.OS !== 'web' })); spin.start(); return () => spin.stop(); }, []);
   return (
-    <View style={{ flex: 1, backgroundColor: '#020203', overflow: 'hidden' }}>
-      <Image source={ART.opening} accessibilityLabel="AEL" resizeMode="cover" fadeDuration={0} style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%' }} />
-      <View style={{ position: 'absolute', left: 0, right: 0, top: height * 0.932, alignItems: 'center', gap: 4, paddingHorizontal: 20 }}>
-        <View accessibilityLabel="Carregando" style={{ width: 190, height: 5, borderRadius: 3, backgroundColor: '#ffffff24', overflow: 'hidden', marginVertical: 8 }}>
-          <Animated.View style={{ width: 80, height: 5, borderRadius: 3, backgroundColor: '#a9bf7d', transform: [{ translateX: turn.interpolate({ inputRange: [0, 1], outputRange: [-80, 190] }) }] }} />
-        </View>
-        {slow && <Text accessibilityLiveRegion="polite" numberOfLines={1} style={{ color: '#fff', fontSize: 13, fontWeight: '600', textAlign: 'center' }}>Ainda conectando… Confira a sua internet</Text>}
+    <View style={{ flex: 1, backgroundColor: '#f6f5ef', overflow: 'hidden', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 24 }}>
+      <StatusBar style="dark" />
+      <View style={{ position: 'absolute', top: -90, right: -70, width: 230, height: 230, borderRadius: 115, backgroundColor: '#e4e8d2' }} />
+      <View style={{ position: 'absolute', bottom: -120, left: -80, width: 260, height: 260, borderRadius: 130, backgroundColor: '#e9ecd9' }} />
+      <Logo size={64} color="#33401d" />
+      <Text style={{ color: '#556B2F', fontSize: 17, fontWeight: '700', textAlign: 'center', marginTop: 18 }}>Chegou, chamou, partiu.</Text>
+      <View accessibilityLabel="Carregando" style={{ width: 190, height: 6, borderRadius: 3, backgroundColor: '#e4e8d2', overflow: 'hidden', marginTop: 28 }}>
+        <Animated.View style={{ width: 80, height: 6, borderRadius: 3, backgroundColor: '#556B2F', transform: [{ translateX: turn.interpolate({ inputRange: [0, 1], outputRange: [-80, 190] }) }] }} />
       </View>
+      {slow && <Text accessibilityLiveRegion="polite" style={{ color: '#5f6656', fontSize: 13, fontWeight: '600', textAlign: 'center', marginTop: 14 }}>Ainda conectando… Confira a sua internet</Text>}
     </View>
   );
 }

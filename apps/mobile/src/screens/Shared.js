@@ -9,7 +9,7 @@ import { click } from '../lib/toque';
 import { tellMessages } from '../lib/mensagens';
 import Details, { myDetails } from './Details';
 import Settings from './Settings';
-import { ART, Bar, Btn, C, Chips, Icon, Input, keep, money, Page, PlaceRow, rideCode, s, Sheet, STATUS, useAction, usePolling, when, Wide } from '../ui';
+import { Bar, Btn, C, CategoryIcon, Chips, Icon, Input, keep, money, Page, PlaceRow, rideCode, s, Sheet, STATUS, useAction, usePolling, when } from '../ui';
 
 
 const PROBLEMS = {
@@ -65,7 +65,7 @@ export function Activity({ rides, driver, onRepeat, favorites = [], onStar, onHi
           return (
             <View style={s.card} key={r.id}>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 8 }}>
-                <Image source={ART[r.ride_deliveries ? 'delivery' : r.category === 'car' ? 'car' : 'moto']} resizeMode="contain" style={{ width: 62, height: 38 }} />
+                <CategoryIcon kind={r.ride_deliveries ? 'delivery' : r.category === 'car' ? 'car' : 'moto'} size={52} />
                 <View style={{ flex: 1 }}><Text style={{ color: C.white, fontSize: 19, fontWeight: '900' }}>{money(r.final_fare ?? r.estimated_fare)}</Text>
                   <Text style={{ color: C.muted, fontSize: 12 }}>{r.ride_deliveries ? 'Entrega · ' : ''}{when(r.created_at)}</Text></View>
                 <Text style={{ color: r.status === 'completed' ? C.green : r.status === 'cancelled' ? C.pale : C.gold, fontWeight: '800' }}>{STATUS[r.status]}</Text>
@@ -123,7 +123,7 @@ export function Menu({ profile, onProfile, onSignOut }) {
       </View>
       {!!mode && mode.now !== 'driver' && profile.role !== 'driver' && <View style={[s.card, { flexDirection: 'row', alignItems: 'center', borderColor: C.ink, backgroundColor: C.tint }]}>
         <View style={{ flex: 1 }}><Text style={{ color: C.white, fontSize: 17, fontWeight: '800' }}>Tem moto ou carro?</Text><Text style={{ color: C.muted, marginTop: 2 }}>Rode com o AEL e receba direto do cliente.</Text></View>
-        <Image source={ART.car} resizeMode="contain" style={{ width: 112, height: 58 }} />
+        <CategoryIcon kind="car" size={72} />
       </View>}
       <View style={s.card}>
         {!!mode && <PlaceRow icon={mode.now === 'driver' ? 'seat-passenger' : 'steering'} color={C.ink} title={mode.now === 'driver' ? 'Mudar para modo cliente' : profile.role === 'driver' ? 'Mudar para modo motorista' : 'Quero trabalhar como motorista'}
