@@ -10,8 +10,8 @@ import { Bar, C, Icon, PlaceRow, s } from './ui';
 export const short = (p) => { const [a, ...b] = nomeCerto(p?.text, p).split(', '); return [a, b.join(', ')]; };
 
 /** Tela cheia de busca: o teclado nunca cobre os resultados. */
-export default function SearchScreen({ field, near, recents, favorites, onPick, onMap, onClose }) {
-  const [text, setText] = useState(''), [list, setList] = useState(null), [loading, setLoading] = useState(false);
+export default function SearchScreen({ field, near, recents, favorites, onPick, onMap, onClose, initial }) {
+  const [text, setText] = useState(initial || ''), [list, setList] = useState(null), [loading, setLoading] = useState(false);
   const nearRef = useRef(near); nearRef.current = near;
   const { top } = useSafeAreaInsets(), [support, setSupport] = useState(null);
   useEffect(() => { supabase.from('platform_settings').select('support_whatsapp').single().then(({ data }) => setSupport(data?.support_whatsapp)); }, []);
