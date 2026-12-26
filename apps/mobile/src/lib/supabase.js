@@ -1,6 +1,7 @@
 import { AppState, Platform } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as WebBrowser from 'expo-web-browser';
+import * as ImageManipulator from 'expo-image-manipulator';
 import { createClient } from '@supabase/supabase-js';
 import { setProbe, watchedFetch } from './net';
 import { contaGoogle } from './googleNativo';
@@ -130,7 +131,20 @@ function base64ToBytes(b64) {
 
 export async function uploadDocument(userId, kind, file) {
   const rawMime = String(file.mimeType || 'image/jpeg').split(';')[0].trim().toLowerCase();
-  const mime = rawMime === 'image/jpg' ? 'image/jpeg' : rawMime;
+  let mime = rawMime === 'image/jpg' ? 'image/jpeg' : rawMime;
+  // Alguns celulares salvam a foto em WEBP/HEIC e o servidor recusava
+  // ("mime type image/webp is not supported"). Converte para JPG aqui no
+  // aparelho, antes de enviar: JPG o servidor sempre aceitou.
+  if (['image/webp', 'image/heic', 'image/heif'].includes(mime) && file.uri) {
+    try {
+      const jpg = await ImageManipulator.manipulateAsync(file.uri, [],
+        { compress: 0.8, format: ImageManipulator.SaveFormat.JPEG, base64: true });
+      file = { ...file, uri: jpg.uri, base64: jpg.base64 || null };
+      mime = 'image/jpeg';
+    } catch {
+      throw new Error('Não foi possível preparar essa foto. Tire a foto de novo ou escolha outra da galeria.');
+    }
+  }
   const ext = {
     'image/jpeg': 'jpg',
     'image/png': 'png',
@@ -139,7 +153,7 @@ export async function uploadDocument(userId, kind, file) {
     'image/heif': 'heif',
     'application/pdf': 'pdf',
   }[mime];
-  if (!ext) throw new Error(`Formato não suportado (${mime}). Envie JPG, PNG ou PDF`);
+  if (!ext) throw new Error('Esse formato de arquivo não serve. Envie uma foto ou um PDF.');
 
   const path = `${userId}/${kind}-${Date.now()}.${ext}`;
   const bytes = file.base64
@@ -150,6 +164,10 @@ export async function uploadDocument(userId, kind, file) {
     .from('driver-documents')
     .upload(path, bytes, { contentType: mime });
 
-  if (error) throw new Error('Falha ao enviar o documento: ' + error.message);
+  if (error) {
+    if (/mime type|not supported/i.test(error.message || ''))
+      throw new Error('Não foi possível enviar essa foto. Tire a foto de novo ou escolha outra da galeria.');
+    throw new Error('Falha ao enviar o documento. Confira sua internet e tente de novo.');
+  }
   return path;
 }

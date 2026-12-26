@@ -45,7 +45,7 @@ export const getPhoto = ({ title, text, doc }) => new Promise((resolve, reject) 
   };
 
   const files = () => DocumentPicker.getDocumentAsync({
-    type: ['image/jpeg', 'image/png', 'application/pdf'],
+    type: ['image/jpeg', 'image/png', 'image/webp', 'image/heic', 'image/heif', 'application/pdf'],
     copyToCacheDirectory: true,
   });
 
