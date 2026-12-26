@@ -54,9 +54,9 @@ export function Activity({ rides, driver, onRepeat, favorites = [], onStar, onHi
   return (
     <>
       <Page title={driver ? 'Suas corridas' : 'Atividade'} top={top}>
-        {driver && <View style={s.card}>
-          <Text style={s.muted}>{done.length === 1 ? 'Sua parte na última corrida concluída' : `Sua parte nas últimas ${done.length} corridas concluídas`}</Text>
-          <Text style={s.price}>{money(done.reduce((a, r) => a + Number(r.driver_net), 0))}</Text>
+        {driver && <View style={[s.card, { borderRadius: 26, padding: 18 }]}>
+          <Text style={[s.muted, { marginBottom: 0 }]}>{done.length === 1 ? 'Sua parte na última corrida concluída' : `Sua parte nas últimas ${done.length} corridas concluídas`}</Text>
+          <Text numberOfLines={1} adjustsFontSizeToFit style={{ color: C.white, fontSize: 38, fontWeight: '900', marginTop: 6 }}>{money(done.reduce((a, r) => a + Number(r.driver_net), 0))}</Text>
         </View>}
         {!!rides?.length && <Chips value={only} onChange={setOnly} options={[['all', 'Todas'], ['completed', 'Concluídas'], ['cancelled', 'Canceladas']]} />}
         {rides && !rides.length && <Text style={s.muted}>Nenhuma corrida ainda.</Text>}
@@ -64,15 +64,18 @@ export function Activity({ rides, driver, onRepeat, favorites = [], onStar, onHi
         {(rides || []).filter((r) => only === 'all' || r.status === only).map((r) => {
           const over = ['completed', 'cancelled'].includes(r.status), star = favorites.some((f) => f.text === r.destination_text);
           return (
-            <View style={s.card} key={r.id}>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 8 }}>
+            <View style={[s.card, { borderRadius: 26, padding: 18 }]} key={r.id}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 12 }}>
                 <CategoryIcon kind={r.ride_deliveries ? 'delivery' : r.category === 'car' ? 'car' : 'moto'} size={52} />
-                <View style={{ flex: 1 }}><Text style={{ color: C.white, fontSize: 19, fontWeight: '900' }}>{money(r.final_fare ?? r.estimated_fare)}</Text>
-                  <Text style={{ color: C.muted, fontSize: 12 }}>{r.ride_deliveries ? 'Entrega · ' : ''}{when(r.created_at)}</Text></View>
-                <Text style={{ color: r.status === 'completed' ? C.green : r.status === 'cancelled' ? C.pale : C.gold, fontWeight: '800', textAlign: 'right' }}>{waitingSchedule(r) ? `Agendada\n${scheduleText(r.scheduled_for)}` : STATUS[r.status]}</Text>
+                <View style={{ flex: 1 }}><Text style={{ color: C.white, fontSize: 20, fontWeight: '900' }}>{money(r.final_fare ?? r.estimated_fare)}</Text>
+                  <Text style={{ color: C.muted, fontSize: 12, marginTop: 2 }}>{r.ride_deliveries ? 'Entrega · ' : ''}{when(r.created_at)}</Text></View>
+                <View style={{ backgroundColor: r.status === 'completed' ? C.tint : C.chip, borderRadius: 999, paddingVertical: 5, paddingHorizontal: 11 }}>
+                  <Text style={{ color: r.status === 'completed' ? C.ink : r.status === 'cancelled' ? C.muted : C.gold, fontWeight: '800', fontSize: 13, textAlign: 'center' }}>{waitingSchedule(r) ? `Agendada\n${scheduleText(r.scheduled_for)}` : STATUS[r.status]}</Text>
+                </View>
               </View>
-              <View style={{ flexDirection: 'row', gap: 10 }}><Icon name="circle-outline" color={C.green} size={18} /><Text style={[s.bold, { flex: 1 }]}>{place(r.origin_text, r)}</Text></View>
-              <View style={{ flexDirection: 'row', gap: 10 }}><Icon name="flag-checkered" color={C.danger} size={18} /><Text style={[s.bold, { flex: 1 }]}>{place(r.destination_text, r)}</Text></View>
+              <View style={{ flexDirection: 'row', gap: 10 }}><Icon name="circle-outline" color={C.green} size={18} /><Text style={[s.bold, { flex: 1, marginBottom: 0 }]}>{place(r.origin_text, r)}</Text></View>
+              <View style={{ width: 2, height: 14, backgroundColor: C.edge, marginLeft: 8, marginVertical: 3 }} />
+              <View style={{ flexDirection: 'row', gap: 10 }}><Icon name="map-marker" color={C.ink} size={18} /><Text style={[s.bold, { flex: 1, marginBottom: 0 }]}>{place(r.destination_text, r)}</Text></View>
               {driver && r.driver_net != null && <Text style={[s.muted, { marginBottom: 0 }]}>Sua parte {money(r.driver_net)}</Text>}
               {/* o motorista só vê o código depois: antes ele precisa ouvir do passageiro */}
               {(over || !driver) && <Text style={[s.muted, { marginTop: 4, marginBottom: 4 }]}>{over ? 'Código da corrida' : 'Fale ao motorista o código'} <Text style={{ color: C.white, fontWeight: '900', letterSpacing: 1.5 }}>{rideCode(r.id)}</Text></Text>}

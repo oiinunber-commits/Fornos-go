@@ -44,8 +44,11 @@ export default function Wallet() {
   return (
     <Page title="Ganhos" top={top}>
       <Week />
-      <View style={s.card}>
-        <Text style={s.muted}>{pixKey?.direct ? 'Seu crédito' : 'Seu saldo'}</Text>
+      <View style={[s.card, { borderRadius: 26, padding: 18, elevation: 2, shadowColor: '#33401d', shadowOpacity: 0.08, shadowRadius: 8, shadowOffset: { width: 0, height: 3 } }]}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+          <View style={{ width: 38, height: 38, borderRadius: 19, backgroundColor: C.circle, alignItems: 'center', justifyContent: 'center' }}><Icon name="wallet" color={C.ink} /></View>
+          <Text style={[s.muted, { marginBottom: 0 }]}>{pixKey?.direct ? 'Seu crédito' : 'Seu saldo'}</Text>
+        </View>
         <Text style={[s.price, { fontSize: 36, marginVertical: 0, color: bal < 0 ? C.danger : C.white }]}>{money(bal)}</Text>
         {w.cash_limit != null && fee > 0 && <Text style={[s.muted, { marginTop: 8 }]}>{bal >= fee
           ? `Seu crédito cobre a taxa de ${Math.floor(bal / fee)} ${Math.floor(bal / fee) === 1 ? 'corrida' : 'corridas'}.` : 'Recarregue para receber corridas.'}</Text>}
@@ -66,8 +69,11 @@ export default function Wallet() {
         {waiting && <Text style={s.bold}>Saque de {money(payout.amount)} aguardando pagamento.</Text>}
         {payout?.status === 'rejected' && <Text style={s.muted}>Último saque devolvido: {payout.note}</Text>}
       </View>
-      {pixKey?.direct && <View style={s.card}>
-        <Text style={s.bold}>Sua chave Pix</Text>
+      {pixKey?.direct && <View style={[s.card, { borderRadius: 26, padding: 18, elevation: 2, shadowColor: '#33401d', shadowOpacity: 0.08, shadowRadius: 8, shadowOffset: { width: 0, height: 3 } }]}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 8 }}>
+          <View style={{ width: 38, height: 38, borderRadius: 19, backgroundColor: C.circle, alignItems: 'center', justifyContent: 'center' }}><Icon name="qrcode" color={C.ink} /></View>
+          <Text style={[s.bold, { marginBottom: 0 }]}>Sua chave Pix</Text>
+        </View>
         <Text style={s.muted}>{pixKey.pix_key ? `${pixKey.pix_key}. O passageiro paga direto nela no destino.` : 'Cadastre a chave do seu banco. O passageiro paga direto para você no destino.'}</Text>
         {editKey ? <>
           <Choice value={keyType} onChange={setKeyType} options={[['cpf', 'CPF'], ['phone', 'Celular']]} />
