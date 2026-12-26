@@ -140,7 +140,7 @@ function Offer({ ride: r, busy, onAccept, onIgnore }) {
           <View style={{ flex: 1, gap: 12 }}><Text numberOfLines={2} style={{ color: C.white, fontSize: 18, fontWeight: '800' }}>{nomeCerto(r.origin_text, startOf(r))}</Text><Text numberOfLines={2} style={{ color: C.white, fontSize: 18, fontWeight: '800' }}>{nomeCerto(r.destination_text, startOf(r))}</Text></View>
         </View>
         <View style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', borderTopWidth: 1, borderColor: C.edge, marginTop: 14, paddingTop: 12 }}>
-          <View><Text style={{ color: C.white, fontSize: 26, fontWeight: '900' }}>{money(r.estimated_fare)}</Text><Text style={{ color: C.muted }}>{r.payment_method === 'pix' ? 'Pix' : 'Dinheiro'}, viagem de {km(r.distance_km)}</Text></View>
+          <View><Text style={{ color: C.white, fontSize: 26, fontWeight: '900' }}>{money(r.estimated_fare)}</Text><Text style={{ color: C.muted }}>{r.payment_method === 'pix' ? 'Pix' : 'Dinheiro'}, viagem de {km(r.distance_km)}{r.app_fee != null ? ` · você recebe ${money(Number(r.estimated_fare) - Number(r.app_fee) - Number(r.debt_fee || 0))}` : ''}</Text></View>
           {r.km_to_pickup != null && <View style={{ alignItems: 'flex-end' }}><Text style={{ color: C.white, fontSize: 18, fontWeight: '800' }}>{minutesFor(Number(r.km_to_pickup))} min</Text><Text style={{ color: C.muted }}>a {km(r.km_to_pickup)} de você</Text></View>}
         </View>
       </View>
@@ -157,7 +157,7 @@ function Available({ userId, driver, reload, onWallet, lastDone, today }) {
   useEffect(() => { if (lastDone) rpc('ride_to_rate').then((r) => setToRate(r[0] || null), () => {}); }, [lastDone]);
   const [list, setList] = useState([]), [ignored, setIgnored] = useState([]), [wallet, setWallet] = useState(null), [pix, setPix] = useState(null);
   usePolling(async () => { setWallet((await rpc('my_wallet'))[0]); setPix((await rpc('my_pix'))[0]); }, 20000);
-  const low = wallet?.cash_limit != null && Number(wallet.cash_limit) < 20;
+  const low = wallet?.cash_limit != null && Number(wallet.balance) < 5;
   const [busy, run] = useAction();
   usePolling(async () => {
     if (!driver.is_online) return setList([]);
@@ -207,7 +207,7 @@ function Available({ userId, driver, reload, onWallet, lastDone, today }) {
       </View>
       {driver.is_online && !list.some((r) => !ignored.includes(r.id)) && <Text style={s.muted}>Nenhuma corrida no momento.</Text>}
       <Text style={s.muted}>{driver.is_online ? 'O celular toca quando aparecer uma corrida perto, mesmo com a tela apagada.' : 'Fique online para receber corridas.'}</Text>
-      {low && <PlaceRow icon="wallet" color={C.amber} title={Number(wallet.cash_limit) > 0 ? 'Crédito acabando' : 'Sem crédito'} detail={Number(wallet.cash_limit) > 0 ? `Só cobre corridas de até ${money(wallet.cash_limit)}. Toque para recarregar.` : 'Recarregue para receber corridas. Toque aqui.'} onPress={onWallet} />}
+      {low && <PlaceRow icon="wallet" color={C.amber} title={Number(wallet.balance) >= Number(wallet.app_fee ?? 1) ? 'Crédito acabando' : 'Sem crédito'} detail={Number(wallet.balance) >= Number(wallet.app_fee ?? 1) ? `Seu crédito está acabando: cada corrida usa ${money(wallet.app_fee ?? 1)} dele. Toque para recarregar.` : 'Recarregue para receber corridas. Toque aqui.'} onPress={onWallet} />}
       {pix?.direct && !pix.pix_key && <PlaceRow icon="cash-fast" color={C.amber} title="Falta sua chave Pix" detail="Sem ela você não recebe corridas em Pix. Toque para cadastrar." onPress={onWallet} />}
       {!!toRate && <Rate by="driver" ride={toRate} onDone={() => setToRate(null)} />}
       {'photo_path' in driver && <Photo driver={driver} busy={sending} pick={pickPhoto} />}

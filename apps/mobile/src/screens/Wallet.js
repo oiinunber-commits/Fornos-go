@@ -32,7 +32,7 @@ export default function Wallet() {
   };
   usePolling(load, 5000);
   if (!w) return <Page title="Ganhos" top={top}><ActivityIndicator color={C.white} /></Page>;
-  const bal = Number(w.balance), waiting = payout?.status === 'requested';
+  const bal = Number(w.balance), fee = Number(w.app_fee ?? 1), waiting = payout?.status === 'requested';
   const open = (m) => { setMode(mode === m ? null : m); setPix(null); setAmount(m === 'out' ? bal.toFixed(2).replace('.', ',') : ''); };
   const topup = (v) => run(async () => { if (!v) throw new Error('Informe o valor'); setPix(await createPix({ topup: v })); });
   const ask = () => run(async () => {
@@ -47,8 +47,8 @@ export default function Wallet() {
       <View style={s.card}>
         <Text style={s.muted}>{pixKey?.direct ? 'Seu crédito' : 'Seu saldo'}</Text>
         <Text style={[s.price, { fontSize: 36, marginVertical: 0, color: bal < 0 ? C.danger : C.white }]}>{money(bal)}</Text>
-        {w.cash_limit != null && <Text style={[s.muted, { marginTop: 8 }]}>{Number(w.cash_limit) > 0
-          ? `Seu crédito cobre corridas de até ${money(w.cash_limit)}.` : 'Recarregue para receber corridas.'}</Text>}
+        {w.cash_limit != null && fee > 0 && <Text style={[s.muted, { marginTop: 8 }]}>{bal >= fee
+          ? `Seu crédito cobre a taxa de ${Math.floor(bal / fee)} ${Math.floor(bal / fee) === 1 ? 'corrida' : 'corridas'}.` : 'Recarregue para receber corridas.'}</Text>}
         <View style={s.row}>
           <View style={{ flex: 1 }}><Btn title={mode === 'in' ? 'Fechar recarga' : 'Recarregar com Pix'} secondary={mode === 'out'} onPress={() => open('in')} /></View>
           {!pixKey?.direct && <View style={{ flex: 1 }}><Btn title="Sacar" secondary={mode !== 'out'} disabled={waiting || bal < Number(w.min_payout)} onPress={() => open('out')} /></View>}
@@ -77,7 +77,7 @@ export default function Wallet() {
           <Btn title="Voltar" secondary disabled={busy} onPress={() => setEditKey(false)} />
         </> : <Btn title={pixKey.pix_key ? 'Trocar chave' : 'Cadastrar chave Pix'} secondary={!!pixKey.pix_key} onPress={() => { setKey(''); setEditKey(true); }} />}
       </View>}
-      <Text style={s.note}>A taxa é de {Number(w.commission_percent)}% por corrida.{pixKey?.direct ? ' Você recebe o valor cheio do passageiro, e a taxa sai do seu crédito.' : ' Em dinheiro, ela sai do seu crédito. Em Pix, já entra no saldo descontada.'}</Text>
+      <Text style={s.note}>Você recebe o valor da corrida cheio. A taxa de {money(fee)} por corrida já vem no preço que o passageiro paga{pixKey?.direct ? ' e sai do seu crédito.' : ': em dinheiro ela sai do seu crédito, e no Pix pela plataforma ela já vem separada.'}</Text>
       <Text style={s.heading}>Extrato</Text>
       {!entries.length && <Text style={s.muted}>Nada por aqui ainda.</Text>}
       {entries.map((e) => (
