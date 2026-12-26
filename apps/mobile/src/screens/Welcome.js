@@ -69,14 +69,14 @@ function Pagina1({ width, height, top, u, aoPular }) {
             style={{ color: MUSGO, fontSize: 14, fontWeight: '800', paddingVertical: 5 }}>Pular</Text>
         </View>
       </View>
-      <View style={{ marginHorizontal: 18, marginTop: 12, borderRadius: 28, overflow: 'hidden', backgroundColor: CLARO2 }}>
+      <View style={{ width: '100%', marginTop: 12, overflow: 'hidden', backgroundColor: CLARO2 }}>
         <Image source={{ uri: WELCOME_STREET }} resizeMode="cover" accessibilityIgnoresInvertColors
           accessibilityLabel="Rua de Paragominas com carro e moto da AEL"
           style={{ width: '100%', height: fotoAltura }} />
       </View>
 
       <View style={{ paddingHorizontal: 22 }}>
-        <Text style={[titulo(u), { marginTop: 2 }]}>A AEL chegou para inovar <Text style={destaque}>Paragominas</Text></Text>
+        <Text style={[titulo(u), { marginTop: 14 }]}>A AEL chegou para inovar <Text style={destaque}>Paragominas</Text></Text>
         <Text style={texto(u)}>Mobilidade, entregas e praticidade em um só app, feito para a nossa cidade.</Text>
         <View style={{ flexDirection: 'row', gap: 9, marginTop: 14 * u }}>
           {categorias.map(([foto, nome, detalhe]) => (
