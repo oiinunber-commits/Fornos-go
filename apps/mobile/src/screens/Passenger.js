@@ -334,7 +334,7 @@ function NewRide({ userId, name, me, city, recents, favorites, target, center, s
                 <View style={{ width: 26, height: 26, borderRadius: 13, borderWidth: 2, borderColor: on ? '#e8edd9' : C.edge, backgroundColor: on ? '#e8edd9' : 'transparent', alignItems: 'center', justifyContent: 'center' }}>{on && <Icon name="check-bold" size={15} color="#33401d" />}</View>
               </View>
             </> : <>
-              <View style={{ height: 76, borderRadius: 16, backgroundColor: '#f3efe3', overflow: 'hidden' }}>
+              <View style={{ height: 76, alignItems: 'center', justifyContent: 'center' }}>
                 <Image source={{ uri: v === 'car' ? HOME_CARRO : v === 'delivery' ? HOME_ENTREGA : HOME_MOTO }} resizeMode="contain" accessibilityIgnoresInvertColors
                   accessibilityLabel={v === 'car' ? 'Carro verde musgo moderno' : v === 'delivery' ? 'Moto de entrega com bau verde musgo' : 'Moto verde musgo simples, sem bau'} style={{ width: '100%', height: '100%' }} />
               </View>

@@ -76,8 +76,8 @@ export default function Searching({ ride, near, waited, arrive, onCancel }) {
 
       <View style={{ alignItems: 'center', justifyContent: 'center', height: 248 * u, marginTop: 6 * u }}>
         {ring(0.18)}{ring(0.06, true)}{ring(0)}
-        <View style={{ width: 158 * u, height: 158 * u, borderRadius: 79 * u, backgroundColor: '#f3efe3', alignItems: 'center', justifyContent: 'center', borderWidth: 4, borderColor: BRANCO, overflow: 'hidden', elevation: 4 }}>
-          <Image source={{ uri: art }} resizeMode="contain" accessibilityIgnoresInvertColors accessibilityLabel={artLabel} style={{ width: '100%', height: '100%' }} />
+        <View style={{ width: 158 * u, height: 158 * u, borderRadius: 79 * u, backgroundColor: CLARO2, alignItems: 'center', justifyContent: 'center', borderWidth: 4, borderColor: CLARO, overflow: 'hidden', elevation: 4 }}>
+          <Image source={{ uri: art }} resizeMode="contain" accessibilityIgnoresInvertColors accessibilityLabel={artLabel} style={{ width: '92%', height: '92%' }} />
         </View>
         {chip('radar', 'Buscando por perto...', { left: 0, top: 128 * u })}
         {!!arrive && chip('clock-outline', `chega em ${arrive} min`, { right: 0, top: 76 * u })}

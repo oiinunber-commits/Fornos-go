@@ -17,10 +17,10 @@ export default function Welcome({ onChoose, onGoogle }) {
       <Logo size={34} color={ESCURO} style={{ alignItems: 'flex-start', paddingHorizontal: 0, marginLeft: -6 }} />
       <View style={{ flex: 1, justifyContent: 'center' }}>
         <View style={{ flexDirection: 'row', gap: 10, marginBottom: 26 }}>
-          <View style={{ flex: 1.25, height: 150, borderRadius: 26, backgroundColor: '#fffdf6', overflow: 'hidden', elevation: 2 }}>
+          <View style={{ flex: 1.25, height: 150, alignItems: 'center', justifyContent: 'center' }}>
             <Image source={{ uri: HOME_CARRO }} resizeMode="contain" accessibilityLabel="Carro verde musgo" style={{ width: '100%', height: '100%' }} />
           </View>
-          <View style={{ flex: 1, height: 150, borderRadius: 26, backgroundColor: '#fffdf6', overflow: 'hidden', elevation: 2 }}>
+          <View style={{ flex: 1, height: 150, alignItems: 'center', justifyContent: 'center' }}>
             <Image source={{ uri: HOME_MOTO }} resizeMode="contain" accessibilityLabel="Moto verde musgo" style={{ width: '100%', height: '100%' }} />
           </View>
         </View>

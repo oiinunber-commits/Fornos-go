@@ -109,8 +109,8 @@ export function Activity({ rides, driver, onRepeat, favorites = [], onStar, onHi
               {(over || !driver) && <Text style={[s.muted, { marginTop: 6, marginBottom: 0 }]}>{over ? 'Código da corrida' : 'Fale ao motorista o código'} <Text style={{ color: C.white, fontWeight: '900', letterSpacing: 1.5 }}>{rideCode(r.id)}</Text></Text>}
               {over && <View style={{ flexDirection: 'row', alignItems: 'center', borderTopWidth: 1, borderTopColor: C.edge, marginTop: 14, paddingTop: 12, gap: 4 }}>
                 {!!onRepeat && r.destination_lat != null && <TouchableOpacity accessibilityRole="button" accessibilityLabel="Ir de novo" onPress={() => onRepeat({ lat: r.destination_lat, lng: r.destination_lng, text: r.destination_text })}
-                  style={{ flex: 1.25, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: '#3f4d24', borderRadius: 16, paddingVertical: 15 }}>
-                  <Icon name="refresh" size={21} color="#f6f5ef" /><Text style={{ color: '#f6f5ef', fontSize: 16, fontWeight: '900' }}>Ir de novo</Text>
+                  style={{ flex: 1.7, minWidth: 0, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, backgroundColor: '#3f4d24', borderRadius: 16, paddingVertical: 15, paddingHorizontal: 10 }}>
+                  <Icon name="refresh" size={19} color="#f6f5ef" /><Text numberOfLines={1} adjustsFontSizeToFit allowFontScaling={false} style={{ color: '#f6f5ef', fontSize: 15, fontWeight: '900' }}>Ir de novo</Text>
                 </TouchableOpacity>}
                 {!!onStar && r.destination_lat != null && <Act icon={star ? 'heart' : 'heart-outline'} color={star ? C.danger : C.ink} label={star ? 'Favorito' : 'Favoritar'} onPress={() => onStar({ lat: r.destination_lat, lng: r.destination_lng, text: r.destination_text })} />}
                 {!!onHide && <Act icon="trash-can-outline" label="Excluir" onPress={() => hide(r)} />}
