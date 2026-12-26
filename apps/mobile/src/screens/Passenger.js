@@ -89,7 +89,7 @@ export default function Passenger({ userId, profile, onProfile, onSignOut }) {
         <MapScreen face={{ uri: face, name: profile.full_name, onPress: () => setTab('menu') }} own={!!rides && !active} toPickup="até você" map={{ ...map, me: active ? gps : me, city: active ? null : city }} onCenter={setCenter}>
           {!rides ? <ActivityIndicator color={C.white} style={{ margin: 30 }} />
             : active ? <ActiveRide key={active.id} ride={active} reload={load} setMap={setMap} />
-            : <NewRide key={prefs.city?.name || 'gps'} {...{ userId, me, city, recents, favorites, target, center, setMap, scheduled }} name={firstName(profile.full_name)} lastDone={done ? null : rides.find((r) => r.status === 'completed')?.id} reload={load} />}
+            : <NewRide key={prefs.city?.name || 'gps'} {...{ userId, me, city, recents, favorites, target, center, setCenter, setMap, scheduled }} name={firstName(profile.full_name)} lastDone={done ? null : rides.find((r) => r.status === 'completed')?.id} reload={load} />}
         </MapScreen>
         {tab !== 'home' && <View style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }}>
           {tab === 'rides' && <Activity rides={shown} favorites={favorites} onRepeat={goTo} onStar={(p) => runStar(() => star(p))} onHide={(r) => forget({ ...gone, rides: [...gone.rides, r.id].slice(-200) })} />}
@@ -104,7 +104,7 @@ export default function Passenger({ userId, profile, onProfile, onSignOut }) {
   );
 }
 
-function NewRide({ userId, name, me, city, recents, favorites, target, center, setMap, scheduled = [], reload, lastDone }) {
+function NewRide({ userId, name, me, city, recents, favorites, target, center, setCenter, setMap, scheduled = [], reload, lastDone }) {
   const [from, setFrom] = useState(null), [to, setTo] = useState(null);
   const [search, setSearch] = useState(null), [picking, setPicking] = useState(null), [pinText, setPinText] = useState(''), [quick, setQuick] = useState('');
   const [category, setCategory] = useState('moto'), [pack, setPack] = useState(NO_PACK), [payment, setPayment] = useState('pix');
@@ -174,6 +174,8 @@ function NewRide({ userId, name, me, city, recents, favorites, target, center, s
   const choose = (field, p) => {
     if (field === 'casa' || field === 'trab') { const next = { ...spots, [field]: { lat: p.lat, lng: p.lng, text: p.text } }; setSpots(next); setSearch(null); AsyncStorage.setItem('atalhos-' + userId, JSON.stringify(next)).catch(() => {}); return; }
     field === 'from' ? setFrom({ ...p, chosen: true }) : setTo(p); setSearch(null); setPicking(null); };
+  // pino no mapa: limpa o ponto antigo para nunca confirmar o lugar errado
+  const openPicking = (field) => { setCenter(null); setPinText('Procurando endereço…'); setPicking(field); };
   const parcel = category === 'delivery'; // a entrega vai de moto, com desconto para ganhar da concorrência
   const sizeFee = parcel ? Number(pack.size === 'medium' ? prices?.delivery_medium_fee ?? 2 : pack.size === 'large' ? prices?.delivery_large_fee ?? 4 : 0) : 0;
   // entrega: desconto sobre o preço da moto, com valor mínimo para o motorista
@@ -205,10 +207,10 @@ function NewRide({ userId, name, me, city, recents, favorites, target, center, s
 
   if (picking) return (
     <View style={{ padding: 16 }}>
-      <Text style={[s.heading, { marginTop: 0 }]}>{picking === 'from' ? 'Onde buscar você?' : 'Para onde vamos?'}</Text>
-      <Text style={s.muted}>Arraste o mapa e deixe o pino no lugar certo.</Text>
-      <Text numberOfLines={1} style={s.bold}>{pinText}</Text>
-      <Btn title="Confirmar este lugar" disabled={!center} onPress={() => choose(picking, { ...center, text: pinText.startsWith('Procurando') ? 'Ponto no mapa' : pinText })} />
+      <Text style={[s.heading, { marginTop: 0 }]}>{picking === 'from' ? 'Ajustar a partida no mapa' : 'Ajustar o destino no mapa'}</Text>
+      <Text style={s.muted}>Arraste o mapa e deixe o pino verde no lugar certinho. O endereço atualiza sozinho.</Text>
+      <Text numberOfLines={2} style={s.bold}>{pinText || 'Procurando endereço…'}</Text>
+      <Btn title={picking === 'from' ? 'Confirmar partida aqui' : 'Confirmar destino aqui'} disabled={!center} onPress={() => choose(picking, { ...center, text: pinText.startsWith('Procurando') ? 'Ponto no mapa' : pinText })} />
       <Btn title="Voltar" secondary onPress={() => setPicking(null)} />
     </View>
   );
@@ -226,7 +228,7 @@ function NewRide({ userId, name, me, city, recents, favorites, target, center, s
       <Modal visible={!!search} animationType="slide" onRequestClose={() => { setSearch(null); setQuick(''); }} statusBarTranslucent>
         {!!search && <SearchScreen field={['casa', 'trab'].includes(search) ? 'fav' : search} near={from || here || city} {...{ recents, favorites }} initial={search === 'to' ? quick : ''}
           onPick={(p) => { setQuick(''); choose(search, p); }}
-          onMap={['casa', 'trab'].includes(search) ? undefined : () => { setPicking(search); setSearch(null); setQuick(''); }} onClose={() => { setSearch(null); setQuick(''); }} />}
+          onMap={['casa', 'trab'].includes(search) ? undefined : () => { openPicking(search); setSearch(null); setQuick(''); }} onClose={() => { setSearch(null); setQuick(''); }} />}
       </Modal>
       <ScrollView style={{ flexGrow: 0, flexShrink: 1 }} keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 16, paddingBottom: to ? 6 : 14 }}>
       {scheduled.map((r) => <View key={r.id} style={{ backgroundColor: '#e6e9da', borderWidth: 1.5, borderColor: '#556B2F', borderRadius: 24, padding: 16, marginBottom: 12 }}>
@@ -248,13 +250,13 @@ function NewRide({ userId, name, me, city, recents, favorites, target, center, s
         <View style={{ flex: 1 }}><Text style={{ color: C.muted, fontSize: 12 }}>Partida</Text>
           <Text numberOfLines={1} style={{ color: C.white, fontWeight: '700' }}>{from ? short(from)[0] : me ? 'Localizando…' : 'Escolha onde buscar você'}</Text>
           {!to && !!from && !!short(from)[1] && <Text numberOfLines={1} style={{ color: C.muted, fontSize: 12 }}>{short(from)[1]}</Text>}</View>
-        <Icon name="pencil" size={18} color={C.muted} />
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel="Ajustar partida no mapa" onPress={() => openPicking('from')} style={{ width: 40, height: 40, borderRadius: 13, borderWidth: 1, borderColor: C.line, alignItems: 'center', justifyContent: 'center' }}><Icon name="map-marker-radius" color={C.ink} /></TouchableOpacity>
       </TouchableOpacity>
       <TouchableOpacity accessibilityRole="button" style={[box, !to && { borderWidth: 1.5, borderColor: C.ink }]} onPress={() => setSearch('to')}>
         {to ? <Icon name="flag-checkered" color={C.danger} /> : <View style={{ width: 38, height: 38, borderRadius: 19, backgroundColor: C.mine, alignItems: 'center', justifyContent: 'center', marginLeft: -4 }}><Icon name="magnify" color={C.ink} /></View>}
         <View style={{ flex: 1 }}><Text numberOfLines={2} style={{ color: C.white, fontWeight: '800', fontSize: to ? 15 : 19 }}>{to ? short(to)[0] : 'Para onde?'}</Text>
           {!!to && !!short(to)[1] && <Text numberOfLines={1} style={{ color: C.muted, fontSize: 12 }}>{short(to)[1]}</Text>}</View>
-        {to ? <TouchableOpacity accessibilityLabel="Limpar destino" onPress={() => setTo(null)}><Icon name="close" color={C.muted} /></TouchableOpacity> : <TouchableOpacity accessibilityRole="button" accessibilityLabel="Escolher no mapa" onPress={() => setPicking('to')} style={{ width: 40, height: 40, borderRadius: 13, borderWidth: 1, borderColor: C.line, alignItems: 'center', justifyContent: 'center' }}><Icon name="map-marker-radius" color={C.ink} /></TouchableOpacity>}
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}><TouchableOpacity accessibilityRole="button" accessibilityLabel="Ajustar destino no mapa" onPress={() => openPicking('to')} style={{ width: 40, height: 40, borderRadius: 13, borderWidth: 1, borderColor: C.line, alignItems: 'center', justifyContent: 'center' }}><Icon name="map-marker-radius" color={C.ink} /></TouchableOpacity>{!!to && <TouchableOpacity accessibilityLabel="Limpar destino" onPress={() => setTo(null)} style={{ padding: 4 }}><Icon name="close" color={C.muted} /></TouchableOpacity>}</View>
       </TouchableOpacity>
       {failed && !!to && <View style={[s.card, { marginTop: 0, borderColor: C.danger }]}><Text style={[s.price, { fontSize: 19, marginVertical: 0 }]}>Nenhum motorista disponível</Text>
         <Text style={[s.muted, { marginBottom: 0 }]}>Ninguém aceitou em 1 minuto. Você não pagou nada. Tente novamente ou troque moto por carro.</Text>
