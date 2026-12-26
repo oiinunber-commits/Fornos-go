@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { StatusBar } from 'expo-status-bar';
 import { C, s } from './theme';
-import { CAR_ART, MOTO_ART } from './categoryArt';
+import { CAR_ART, DELIVERY_ART, MOTO_ART } from './categoryArt';
 
 export { C, s };
 /** "EVANDERSOM SILVA" vira "Evandersom". */
@@ -61,11 +61,11 @@ export function Logo({ size = 44, color, style }) {
     </View>
   );
 }
-/** Moto e carro de lado nos cartões de categoria; entrega mantém o ícone de pacote. */
+/** Moto, carro e entrega (motoboy na porta) de lado nos cartões de categoria. */
 export function CategoryIcon({ kind, size = 64, selected, style, wide }) {
   const icon = kind === 'car' ? 'car' : kind === 'delivery' ? 'package-variant-closed' : 'motorbike';
   if (wide) {
-    const art = kind === 'car' ? CAR_ART : kind === 'moto' ? MOTO_ART : null;
+    const art = kind === 'car' ? CAR_ART : kind === 'moto' ? MOTO_ART : kind === 'delivery' ? DELIVERY_ART : null;
     return (
       <View style={[{ width: Math.round(size * 1.62), height: size, borderRadius: 18, backgroundColor: '#f6f5ef', borderWidth: 1, borderColor: selected ? '#e8edd9' : '#e6e9da', overflow: 'hidden', alignItems: 'center', justifyContent: 'center' }, style]}>
         {art ? <Image source={{ uri: art }} resizeMode="cover" accessibilityIgnoresInvertColors style={{ width: '100%', height: '100%' }} />
