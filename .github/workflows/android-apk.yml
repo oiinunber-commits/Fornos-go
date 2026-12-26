@@ -38,7 +38,7 @@ jobs:
             args+=("-Pandroid.injected.signing.store.file=$RUNNER_TEMP/release.p12" "-Pandroid.injected.signing.store.password=$senha"
                    "-Pandroid.injected.signing.key.alias=fornosgo" "-Pandroid.injected.signing.key.password=$senha")
           fi
-          cd android && ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=armeabi-v7a,arm64-v8a "${args[@]}"
+          cd android && ./gradlew assembleRelease bundleRelease --no-daemon -PreactNativeArchitectures=armeabi-v7a,arm64-v8a "${args[@]}"
       - name: Conferir e publicar
         env: { GH_TOKEN: '${{ github.token }}' }
         run: |
@@ -47,9 +47,22 @@ jobs:
           "$tools/apksigner" verify --print-certs "$apk"
           "$tools/aapt2" dump badging "$apk" | grep -E "^package|targetSdk|uses-permission"
           kind=teste; [ "$HAS_KEYSTORE" = true ] && kind=assinado
-                    cp "$apk" "ael-$kind.apk"
-          gh release create "apk-${{ github.run_number }}" "ael-$kind.apk" --prerelease --target "$GITHUB_SHA" \
-            --title "AEL APK ${{ github.run_number }} ($kind)" --notes "Baixe o arquivo .apk abaixo no celular Android e abra para instalar."
+          cp "$apk" "ael-$kind.apk"
+          # AAB assinado para a Play Store (mesma chave do APK)
+          aab=android/app/build/outputs/bundle/release/app-release.aab
+          ls -lh "$aab"
+          if [ "$HAS_KEYSTORE" = true ]; then
+            jarsigner -verify "$aab" | tail -3 || true
+            cp "$aab" ael-playstore.aab
+            gh release create "apk-${{ github.run_number }}" "ael-$kind.apk" ael-playstore.aab --prerelease --target "$GITHUB_SHA" \
+              --title "AEL APK ${{ github.run_number }} ($kind)" --notes "Baixe o arquivo .apk abaixo no celular Android e abra para instalar. O arquivo .aab e para enviar na Play Store."
+            # link fixo da Play Store: sempre o AAB assinado mais novo
+            gh release view playstore >/dev/null 2>&1 || gh release create playstore --title "AEL Play Store (AAB)" --notes "Arquivo .aab assinado para enviar na Google Play. Veja o guia PLAYSTORE.md no repositorio."
+            gh release upload playstore ael-playstore.aab --clobber
+          else
+            gh release create "apk-${{ github.run_number }}" "ael-$kind.apk" --prerelease --target "$GITHUB_SHA" \
+              --title "AEL APK ${{ github.run_number }} ($kind)" --notes "Baixe o arquivo .apk abaixo no celular Android e abra para instalar."
+          fi
           # link fixo do QR Code dos cartazes: sempre a versão mais nova
           cp "$apk" ael.apk
           gh release view app >/dev/null 2>&1 || gh release create app --title "Baixar AEL" --notes "Versão mais nova do aplicativo para Android."
